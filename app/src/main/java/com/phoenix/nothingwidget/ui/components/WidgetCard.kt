@@ -122,7 +122,7 @@ fun WidgetCard(
         if (onCustomizeClick != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 SecondaryActionButton(
-                    text = "Customize",
+                    text = "Edit widget",
                     onClick = onCustomizeClick,
                     modifier = Modifier.weight(1f),
                 )

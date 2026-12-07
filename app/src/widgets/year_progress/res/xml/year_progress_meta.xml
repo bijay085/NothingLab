@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<widget description="Live year progress shown as a dot matrix">
+    <tag label="5×3" />
+    <tag label="Resizable" />
+    <tag label="Daily progress" />
+</widget>

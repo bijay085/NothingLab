@@ -2,7 +2,6 @@ package com.phoenix.nothingwidget.widgets.fidget_spinner
 
 import android.content.Context
 import android.widget.RemoteViews
-import com.phoenix.nothingwidget.core.widget_config.ColorChoice
 import com.phoenix.nothingwidget.core.widget_config.ElementProperty
 import com.phoenix.nothingwidget.core.widget_config.ElementSpec
 import com.phoenix.nothingwidget.core.widget_config.ElementStyleConfig
@@ -15,6 +14,8 @@ object FidgetSpinnerCustomization : WidgetCustomization {
     const val ELEMENT_SPINNER = "spinner"
     const val STYLE_RED = "red_accent"
     const val STYLE_MONO = "monochrome"
+    const val STYLE_PIXELATED = "pixelated"
+    const val STYLE_NO_BORDER = "no_border"
 
     const val COLOR_DARK = 0xFF0B0B0D.toInt()
     const val COLOR_BLACK = 0xFF000000.toInt()
@@ -35,10 +36,7 @@ object FidgetSpinnerCustomization : WidgetCustomization {
         ),
     )
 
-    override val backgroundChoices = listOf(
-        ColorChoice("Dark", COLOR_DARK),
-        ColorChoice("Black", COLOR_BLACK),
-    )
+    override val backgroundChoices: List<com.phoenix.nothingwidget.core.widget_config.ColorChoice> = emptyList()
 
     override val elementSpecs = listOf(
         ElementSpec(
@@ -48,6 +46,8 @@ object FidgetSpinnerCustomization : WidgetCustomization {
             iconStyleChoices = listOf(
                 IconStyleChoice("Red accent", STYLE_RED),
                 IconStyleChoice("Monochrome", STYLE_MONO),
+                IconStyleChoice("Pixelated", STYLE_PIXELATED),
+                IconStyleChoice("No border", STYLE_NO_BORDER),
             ),
         ),
     )

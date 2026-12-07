@@ -8,7 +8,12 @@ import android.content.Intent
 class CalendarWidgetReceiver : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        if (intent.action == CalendarConfig.ACTION_REFRESH) CalendarRenderer.renderAll(context)
+        if (
+            intent.action == CalendarConfig.ACTION_REFRESH ||
+            intent.action == Intent.ACTION_MY_PACKAGE_REPLACED
+        ) {
+            CalendarRenderer.renderAll(context)
+        }
     }
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {

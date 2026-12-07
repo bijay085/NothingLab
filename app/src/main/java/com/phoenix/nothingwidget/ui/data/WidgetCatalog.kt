@@ -19,6 +19,9 @@ import com.phoenix.nothingwidget.widgets.screen_time_large.ScreenTimeLargeWidget
 import com.phoenix.nothingwidget.widgets.device_health.DeviceHealthConfig
 import com.phoenix.nothingwidget.widgets.device_health.DeviceHealthCustomization
 import com.phoenix.nothingwidget.widgets.device_health.DeviceHealthWidgetReceiver
+import com.phoenix.nothingwidget.widgets.bottle_flip.BottleFlipConfig
+import com.phoenix.nothingwidget.widgets.bottle_flip.BottleFlipCustomization
+import com.phoenix.nothingwidget.widgets.bottle_flip.BottleFlipWidgetReceiver
 import com.phoenix.nothingwidget.widgets.fidget_spinner.FidgetSpinnerConfig
 import com.phoenix.nothingwidget.widgets.fidget_spinner.FidgetSpinnerCustomization
 import com.phoenix.nothingwidget.widgets.fidget_spinner.FidgetSpinnerWidgetReceiver
@@ -28,6 +31,12 @@ import com.phoenix.nothingwidget.widgets.quick_actions.QuickActionsWidgetReceive
 import com.phoenix.nothingwidget.widgets.weather.WeatherConfig
 import com.phoenix.nothingwidget.widgets.weather.WeatherCustomization
 import com.phoenix.nothingwidget.widgets.weather.WeatherWidgetReceiver
+import com.phoenix.nothingwidget.widgets.year_progress.YearProgressConfig
+import com.phoenix.nothingwidget.widgets.year_progress.YearProgressCustomization
+import com.phoenix.nothingwidget.widgets.year_progress.YearProgressWidgetReceiver
+import com.phoenix.nothingwidget.widgets.calendar.CalendarAgendaConfig
+import com.phoenix.nothingwidget.widgets.calendar.CalendarAgendaCustomization
+import com.phoenix.nothingwidget.widgets.calendar.CalendarAgendaWidgetReceiver
 import com.phoenix.nothingwidget.widgets.calendar.CalendarConfig
 import com.phoenix.nothingwidget.widgets.calendar.CalendarCustomization
 import com.phoenix.nothingwidget.widgets.calendar.CalendarWidgetReceiver
@@ -41,7 +50,10 @@ object WidgetCatalog {
     const val ID_QUICK_ACTIONS = QuickActionsConfig.WIDGET_ID
     const val ID_DEVICE_HEALTH = DeviceHealthConfig.WIDGET_ID
     const val ID_FIDGET_SPINNER = FidgetSpinnerConfig.WIDGET_ID
+    const val ID_BOTTLE_FLIP = BottleFlipConfig.WIDGET_ID
     const val ID_CALENDAR = CalendarConfig.WIDGET_ID
+    const val ID_CALENDAR_AGENDA = CalendarAgendaConfig.WIDGET_ID
+    const val ID_YEAR_PROGRESS = YearProgressConfig.WIDGET_ID
 
     /** Description and tags come from each widget's own `res/xml/<widget>_meta.xml`. */
     fun all(context: Context): List<WidgetItem> {
@@ -137,6 +149,17 @@ object WidgetCatalog {
                 customization = FidgetSpinnerCustomization,
             ),
             WidgetItem(
+                id = ID_BOTTLE_FLIP,
+                name = "Bottle Flip",
+                category = WidgetCategory.Character,
+                metadata = WidgetMetadata.read(context, R.xml.bottle_flip_meta),
+                addedAtMillis = now,
+                providerClassName = BottleFlipWidgetReceiver::class.java.name,
+                previewResId = R.drawable.bottle_flip,
+                previewCircular = false,
+                customization = BottleFlipCustomization,
+            ),
+            WidgetItem(
                 id = ID_CALENDAR,
                 name = "Calendar",
                 category = WidgetCategory.Calendar,
@@ -146,6 +169,28 @@ object WidgetCatalog {
                 previewResId = R.drawable.calendar_preview,
                 previewCircular = false,
                 customization = CalendarCustomization,
+            ),
+            WidgetItem(
+                id = ID_CALENDAR_AGENDA,
+                name = "Agenda Calendar",
+                category = WidgetCategory.Calendar,
+                metadata = WidgetMetadata.read(context, R.xml.calendar_agenda_meta),
+                addedAtMillis = now,
+                providerClassName = CalendarAgendaWidgetReceiver::class.java.name,
+                previewResId = R.drawable.calendar_agenda_preview,
+                previewCircular = false,
+                customization = CalendarAgendaCustomization,
+            ),
+            WidgetItem(
+                id = ID_YEAR_PROGRESS,
+                name = "Year Progress",
+                category = WidgetCategory.System,
+                metadata = WidgetMetadata.read(context, R.xml.year_progress_meta),
+                addedAtMillis = now,
+                providerClassName = YearProgressWidgetReceiver::class.java.name,
+                previewResId = R.drawable.year_progress_preview,
+                previewCircular = false,
+                customization = YearProgressCustomization,
             ),
         )
     }

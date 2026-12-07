@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="calendar_agenda_preview" type="drawable">@drawable/calendar_preview</item>
+</resources>

@@ -1,0 +1,4 @@
+<resources>
+    <string name="widget_bottle_flip_name">Bottle Flip</string>
+    <string name="widget_bottle_flip_description">Tap to flip the bottle smoothly</string>
+</resources>

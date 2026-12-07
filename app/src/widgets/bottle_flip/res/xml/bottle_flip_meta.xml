@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<widget description="Tap to flip a bottle">
+    <tag label="2×2" />
+    <tag label="Interactive" />
+    <tag label="Smooth flip" />
+</widget>

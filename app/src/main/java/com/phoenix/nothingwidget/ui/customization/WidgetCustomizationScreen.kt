@@ -111,11 +111,13 @@ fun WidgetCustomizationScreen(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(dimensions.medium),
         ) {
-            BackgroundSection(
-                presets = customization.backgroundChoices,
-                color = config.backgroundColor,
-                onColorChange = { draft = config.withBackground(it) },
-            )
+            if (customization.backgroundChoices.isNotEmpty()) {
+                BackgroundSection(
+                    presets = customization.backgroundChoices,
+                    color = config.backgroundColor,
+                    onColorChange = { draft = config.withBackground(it) },
+                )
+            }
 
             customization.elementSpecs.forEach { spec ->
                 // Info-only rows (no properties): secondary note below action pickers.
@@ -158,9 +160,10 @@ fun WidgetCustomizationScreen(
                 modifier = Modifier.fillMaxWidth(),
                 accent = false,
                 onClick = {
+                    val defaults = customization.defaults
+                    draft = defaults
                     scope.launch {
                         WidgetCustomizationRepository.reset(context, customization)
-                        draft = customization.defaults
                     }
                 },
             )

@@ -1,0 +1,479 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_year_progress_root"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="18dp"
+    android:background="@drawable/year_progress_background">
+
+    <TextView
+        android:id="@+id/year_progress_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="serif"
+        android:text="2026 PROGRESS"
+        android:textColor="#A5A5A5"
+        android:textSize="16sp" />
+
+    <TextView
+        android:id="@+id/year_progress_percent"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:fontFamily="serif"
+        android:text="93.4%"
+        android:textColor="#FFFFFF"
+        android:textSize="48sp"
+        android:textStyle="bold" />
+
+    <LinearLayout
+        android:id="@+id/year_progress_grid"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="vertical">
+        <GridLayout
+            android:layout_width="wrap_content"
+            android:layout_height="12dp"
+            android:columnCount="31">
+            <TextView android:id="@+id/progress_dot_001" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_002" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_003" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_004" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_005" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_006" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_007" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_008" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_009" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_010" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_011" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_012" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_013" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_014" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_015" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_016" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_017" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_018" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_019" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_020" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_021" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_022" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_023" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_024" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_025" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_026" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_027" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_028" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_029" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_030" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_031" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+        </GridLayout>
+        <GridLayout
+            android:layout_width="wrap_content"
+            android:layout_height="12dp"
+            android:columnCount="31">
+            <TextView android:id="@+id/progress_dot_032" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_033" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_034" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_035" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_036" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_037" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_038" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_039" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_040" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_041" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_042" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_043" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_044" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_045" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_046" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_047" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_048" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_049" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_050" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_051" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_052" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_053" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_054" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_055" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_056" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_057" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_058" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_059" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_060" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_061" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_062" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+        </GridLayout>
+        <GridLayout
+            android:layout_width="wrap_content"
+            android:layout_height="12dp"
+            android:columnCount="31">
+            <TextView android:id="@+id/progress_dot_063" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_064" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_065" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_066" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_067" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_068" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_069" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_070" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_071" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_072" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_073" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_074" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_075" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_076" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_077" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_078" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_079" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_080" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_081" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_082" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_083" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_084" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_085" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_086" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_087" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_088" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_089" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_090" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_091" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_092" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_093" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+        </GridLayout>
+        <GridLayout
+            android:layout_width="wrap_content"
+            android:layout_height="12dp"
+            android:columnCount="31">
+            <TextView android:id="@+id/progress_dot_094" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_095" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_096" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_097" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_098" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_099" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_100" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_101" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_102" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_103" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_104" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_105" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_106" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_107" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_108" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_109" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_110" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_111" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_112" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_113" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_114" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_115" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_116" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_117" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_118" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_119" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_120" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_121" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_122" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_123" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_124" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+        </GridLayout>
+        <GridLayout
+            android:layout_width="wrap_content"
+            android:layout_height="12dp"
+            android:columnCount="31">
+            <TextView android:id="@+id/progress_dot_125" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_126" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_127" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_128" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_129" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_130" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_131" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_132" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_133" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_134" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_135" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_136" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_137" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_138" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_139" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_140" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_141" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_142" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_143" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_144" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_145" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_146" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_147" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_148" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_149" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_150" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_151" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_152" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_153" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_154" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_155" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+        </GridLayout>
+        <GridLayout
+            android:layout_width="wrap_content"
+            android:layout_height="12dp"
+            android:columnCount="31">
+            <TextView android:id="@+id/progress_dot_156" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_157" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_158" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_159" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_160" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_161" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_162" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_163" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_164" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_165" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_166" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_167" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_168" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_169" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_170" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_171" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_172" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_173" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_174" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_175" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_176" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_177" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_178" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_179" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_180" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_181" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_182" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_183" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_184" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_185" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_186" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+        </GridLayout>
+        <GridLayout
+            android:layout_width="wrap_content"
+            android:layout_height="12dp"
+            android:columnCount="31">
+            <TextView android:id="@+id/progress_dot_187" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_188" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_189" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_190" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_191" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_192" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_193" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_194" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_195" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_196" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_197" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_198" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_199" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_200" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_201" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_202" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_203" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_204" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_205" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_206" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_207" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_208" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_209" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_210" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_211" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_212" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_213" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_214" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_215" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_216" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_217" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+        </GridLayout>
+        <GridLayout
+            android:layout_width="wrap_content"
+            android:layout_height="12dp"
+            android:columnCount="31">
+            <TextView android:id="@+id/progress_dot_218" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_219" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_220" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_221" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_222" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_223" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_224" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_225" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_226" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_227" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_228" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_229" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_230" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_231" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_232" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_233" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_234" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_235" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_236" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_237" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_238" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_239" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_240" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_241" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_242" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_243" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_244" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_245" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_246" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_247" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_248" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+        </GridLayout>
+        <GridLayout
+            android:layout_width="wrap_content"
+            android:layout_height="12dp"
+            android:columnCount="31">
+            <TextView android:id="@+id/progress_dot_249" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_250" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_251" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_252" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_253" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_254" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_255" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_256" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_257" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_258" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_259" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_260" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_261" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_262" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_263" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_264" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_265" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_266" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_267" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_268" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_269" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_270" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_271" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_272" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_273" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_274" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_275" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_276" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_277" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_278" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_279" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+        </GridLayout>
+        <GridLayout
+            android:layout_width="wrap_content"
+            android:layout_height="12dp"
+            android:columnCount="31">
+            <TextView android:id="@+id/progress_dot_280" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_281" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_282" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_283" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_284" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_285" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_286" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_287" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_288" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_289" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_290" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_291" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_292" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_293" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_294" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_295" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_296" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_297" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_298" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_299" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_300" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_301" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_302" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_303" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_304" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_305" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_306" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_307" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_308" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_309" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_310" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+        </GridLayout>
+        <GridLayout
+            android:layout_width="wrap_content"
+            android:layout_height="12dp"
+            android:columnCount="31">
+            <TextView android:id="@+id/progress_dot_311" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_312" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_313" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_314" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_315" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_316" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_317" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_318" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_319" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_320" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_321" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_322" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_323" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_324" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_325" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_326" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_327" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_328" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_329" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_330" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_331" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_332" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_333" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_334" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_335" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_336" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_337" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_338" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_339" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_340" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_341" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+        </GridLayout>
+        <GridLayout
+            android:layout_width="wrap_content"
+            android:layout_height="12dp"
+            android:columnCount="31">
+            <TextView android:id="@+id/progress_dot_342" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_343" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_344" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_345" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_346" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_347" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_348" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_349" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_350" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_351" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_352" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_353" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_354" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_355" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_356" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_357" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_358" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_359" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_360" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_361" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_362" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_363" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_364" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_365" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_366" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_367" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_368" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_369" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_370" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_371" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+            <TextView android:id="@+id/progress_dot_372" android:layout_width="8dp" android:layout_height="12dp" android:gravity="center" android:text="•" android:textColor="#333333" android:textSize="10sp" />
+        </GridLayout>
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/year_progress_remaining"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:fontFamily="serif"
+        android:text="24 DAYS REMAINING"
+        android:textColor="#A5A5A5"
+        android:textSize="16sp" />
+</LinearLayout>

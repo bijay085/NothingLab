@@ -1,5 +1,6 @@
 package dev.personal.glyphlab
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,9 +15,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
@@ -36,10 +37,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.phoenix.nothingwidget.ui.components.PrimaryActionButton
@@ -59,7 +58,6 @@ fun GlyphLibraryScreen(
     dynamicRevision: Int,
     selectedId: String,
     pattern: PixelPattern,
-    customPattern: PixelPattern,
     pendingImportPattern: PixelPattern?,
     brightness: Int,
     connected: Boolean,
@@ -90,137 +88,145 @@ fun GlyphLibraryScreen(
     var showControls by rememberSaveable { mutableStateOf(false) }
     var showBatteryBlinkSettings by rememberSaveable { mutableStateOf(false) }
 
-    Column(
+    val selectableEntries = remember { GlyphPatterns.entries.filterNot { it.id == "custom" } }
+    val categories = remember(selectableEntries) {
+        listOf("All") + selectableEntries.map { it.category }.distinct()
+    }
+    var selectedCategory by rememberSaveable { mutableStateOf("All") }
+    val visibleGroups = remember(selectableEntries, selectedCategory) {
+        selectableEntries
+            .filter { selectedCategory == "All" || it.category == selectedCategory }
+            .groupBy { it.category }
+    }
+
+    LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
-            .verticalScroll(rememberScrollState())
             .padding(horizontal = dimensions.large)
             .padding(top = dimensions.small, bottom = dimensions.large * 2),
         verticalArrangement = Arrangement.spacedBy(dimensions.itemSpacing),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Text("Rear Glyph", style = AppTheme.typography.title, color = colors.textPrimary, modifier = Modifier.weight(1f))
-            TextButton(onClick = onImportImage) {
-                Text("Import", style = AppTheme.typography.button, color = colors.primary)
-            }
-            IconButton(onClick = { showControls = true }, modifier = Modifier.size(44.dp)) {
-                Icon(
-                    imageVector = Icons.Default.Settings,
-                    contentDescription = "Settings",
-                    tint = colors.textPrimary,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
-            ThemeToggleIcon(
-                themeMode = themeMode,
-                onToggle = {
-                    onThemeModeChange(
-                        when (themeMode) {
-                            AppThemeMode.NOTHING_PREMIUM -> AppThemeMode.STUDIO_CLEAN
-                            AppThemeMode.STUDIO_CLEAN -> AppThemeMode.NOTHING_PREMIUM
+        item(key = "glyph-header", contentType = "header") {
+            Column(verticalArrangement = Arrangement.spacedBy(dimensions.itemSpacing)) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Text("Rear Glyph", style = AppTheme.typography.title, color = colors.textPrimary, modifier = Modifier.weight(1f))
+                    TextButton(onClick = onImportImage) {
+                        Text("Import", style = AppTheme.typography.button, color = colors.primary)
+                    }
+                    IconButton(onClick = { showControls = true }, modifier = Modifier.size(44.dp)) {
+                        Icon(
+                            imageVector = Icons.Default.Settings,
+                            contentDescription = "Settings",
+                            tint = colors.textPrimary,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                    ThemeToggleIcon(
+                        themeMode = themeMode,
+                        onToggle = {
+                            onThemeModeChange(
+                                when (themeMode) {
+                                    AppThemeMode.NOTHING_PREMIUM -> AppThemeMode.STUDIO_CLEAN
+                                    AppThemeMode.STUDIO_CLEAN -> AppThemeMode.NOTHING_PREMIUM
+                                },
+                            )
                         },
                     )
-                },
-            )
+                }
+                Text(
+                    "Choose what appears on the back of your phone.",
+                    style = AppTheme.typography.subtitle,
+                    color = colors.textSecondary,
+                )
+                GlyphCatalogCard(
+                    title = selected.title,
+                    pattern = pattern,
+                    tags = buildList {
+                        add("Selected design")
+                        add(if (!glyphEnabled) "Glyph disabled" else if (connected) "Previewing" else "Not showing")
+                        if (continuousRotation) add("Rotating")
+                        if (selectedId == "custom") add("Imported")
+                    },
+                    selected = true,
+                    secondaryAction = if (selectedId == "custom") "Edit" to onEditCustom else null,
+                    primaryAction = when {
+                        !glyphEnabled -> "Enable Glyph"
+                        connected -> "Refresh preview"
+                        else -> "Preview"
+                    } to if (glyphEnabled) onShowPattern else onOpenGlyphSettings,
+                )
+                Text(
+                    text = statusText,
+                    style = AppTheme.typography.subtitle,
+                    color = if (glyphEnabled) colors.textSecondary else colors.primary,
+                )
+                if (connected) {
+                    SecondaryActionButton(
+                        text = "Stop preview",
+                        onClick = onStopPreview,
+                        modifier = Modifier.fillMaxWidth(),
+                        accent = false,
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
+                Text("Choose a design", style = AppTheme.typography.section, color = colors.textPrimary)
+            }
         }
-        Text(
-            "Choose what appears on the back of your phone.",
-            style = AppTheme.typography.subtitle,
-            color = colors.textSecondary,
-        )
 
-        GlyphCatalogCard(
-            title = selected.title,
-            pattern = pattern,
-            tags = buildList {
-                add("Selected design")
-                add(if (!glyphEnabled) "Glyph disabled" else if (connected) "Previewing" else "Not showing")
-                if (continuousRotation) add("Rotating")
-                if (selectedId == "custom") add("Imported")
-            },
-            selected = true,
-            secondaryAction = if (selectedId == "custom") "Edit" to onEditCustom else null,
-            primaryAction = when {
-                !glyphEnabled -> "Enable Glyph"
-                connected -> "Refresh preview"
-                else -> "Preview"
-            } to if (glyphEnabled) onShowPattern else onOpenGlyphSettings,
-        )
-
-        Text(
-            text = statusText,
-            style = AppTheme.typography.subtitle,
-            color = if (glyphEnabled) colors.textSecondary else colors.primary,
-        )
-
-        if (connected) {
-            SecondaryActionButton(
-                text = "Stop preview",
-                onClick = onStopPreview,
+        item(key = "category-chips", contentType = "filters") {
+            CategoryChipRow(
+                categories = categories,
+                selected = selectedCategory,
+                onSelected = { selectedCategory = it },
                 modifier = Modifier.fillMaxWidth(),
-                accent = false,
+                contentPadding = PaddingValues(0.dp),
             )
         }
 
-        Spacer(Modifier.height(4.dp))
-        Text("Choose a design", style = AppTheme.typography.section, color = colors.textPrimary)
-
-        val selectableEntries = GlyphPatterns.entries.filterNot { it.id == "custom" }
-        val categories = remember(selectableEntries) {
-            listOf("All") + selectableEntries.map { it.category }.distinct()
-        }
-        var selectedCategory by rememberSaveable { mutableStateOf("All") }
-
-        CategoryChipRow(
-            categories = categories,
-            selected = selectedCategory,
-            onSelected = { selectedCategory = it },
-            modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(0.dp),
-        )
-
-        selectableEntries
-            .filter { selectedCategory == "All" || it.category == selectedCategory }
-            .groupBy { it.category }
-            .forEach { (category, entriesInCategory) ->
-                if (selectedCategory == "All") {
+        visibleGroups.forEach { (category, entriesInCategory) ->
+            if (selectedCategory == "All") {
+                item(key = "category-$category", contentType = "category") {
                     Text(category, style = AppTheme.typography.cardTitle, color = colors.textSecondary)
                 }
-                entriesInCategory.forEach { entry ->
-                    // Static shapes are built once and reused; only the dynamic ones (battery,
-                    // clock, etc.) rebuild when their revision ticks. Otherwise every unrelated
-                    // recomposition here (a slider drag, a chip tap) would redo the geometry for
-                    // all ~90 patterns, which is exactly what made selection feel laggy.
-                    val itemPattern = remember(entry.id, if (entry.id in ORIENTATION_SENSITIVE_IDS) dynamicRevision else -1) {
-                        GlyphPatterns.build(entry.id, context)
-                    }
-                    GlyphCatalogCard(
-                        title = entry.title,
-                        pattern = itemPattern,
-                        tags = when (entry.id) {
-                            "battery" -> listOf(
-                                "${DynamicGlyphPatterns.batteryPercent(context)}% battery",
-                                "8 levels",
-                                "Dynamic",
-                            )
-                            "volume" -> listOf("Live volume", "Dynamic")
-                            "day_progress" -> listOf("Live day progress", "Dynamic")
-                            else -> listOf("${itemPattern.encode().count { it == '1' }} pixels")
-                        } + if (entry.id == selectedId) listOf("Selected") else emptyList(),
-                        selected = entry.id == selectedId,
-                        secondaryAction = "Preview" to { onPreviewDesign(entry.id) },
-                        primaryAction = (if (entry.id == selectedId) "Selected" else "Select") to {
-                            onPatternSelected(entry.id)
-                        },
-                        primaryEnabled = entry.id != selectedId,
-                        extraAction = when (entry.id) {
-                            "battery" -> "Blink settings" to { showBatteryBlinkSettings = true }
-                            else -> null
-                        },
-                    )
-                }
             }
+            items(
+                items = entriesInCategory,
+                key = { it.id },
+                contentType = { "glyph-card" },
+            ) { entry ->
+                // Static shapes are built once and reused; dynamic ones rebuild only when
+                // their revision changes. The lazy list prevents off-screen cards from
+                // being composed and measured during launch or scrolling.
+                val itemPattern = remember(entry.id, if (entry.id in ORIENTATION_SENSITIVE_IDS) dynamicRevision else -1) {
+                    GlyphPatterns.build(entry.id, context)
+                }
+                GlyphCatalogCard(
+                    title = entry.title,
+                    pattern = itemPattern,
+                    tags = when (entry.id) {
+                        "battery" -> listOf(
+                            "${DynamicGlyphPatterns.batteryPercent(context)}% battery",
+                            "8 levels",
+                            "Dynamic",
+                        )
+                        "volume" -> listOf("Live volume", "Dynamic")
+                        "day_progress" -> listOf("Live day progress", "Dynamic")
+                        else -> listOf("${itemPattern.encode().count { it == '1' }} pixels")
+                    } + if (entry.id == selectedId) listOf("Selected") else emptyList(),
+                    selected = entry.id == selectedId,
+                    secondaryAction = "Preview" to { onPreviewDesign(entry.id) },
+                    primaryAction = (if (entry.id == selectedId) "Selected" else "Select") to {
+                        onPatternSelected(entry.id)
+                    },
+                    primaryEnabled = entry.id != selectedId,
+                    extraAction = when (entry.id) {
+                        "battery" -> "Blink settings" to { showBatteryBlinkSettings = true }
+                        else -> null
+                    },
+                )
+            }
+        }
     }
 
     if (showControls) {
@@ -240,18 +246,31 @@ fun GlyphLibraryScreen(
             ) {
                 Text("Settings", style = AppTheme.typography.section, color = colors.textPrimary)
                 Text("Brightness", style = AppTheme.typography.subtitle, color = colors.textSecondary)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "$brightness%",
-                        style = AppTheme.typography.cardTitle,
-                        color = colors.textPrimary,
-                        modifier = Modifier.width(56.dp),
-                    )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(colors.surfaceVariant)
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "Brightness",
+                            style = AppTheme.typography.subtitle,
+                            color = colors.textPrimary,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            "$brightness%",
+                            style = AppTheme.typography.cardTitle,
+                            color = colors.primary,
+                        )
+                    }
                     Slider(
                         value = brightness.toFloat(),
                         onValueChange = { onBrightnessChanged(it.toInt().coerceIn(1, 100)) },
                         valueRange = 1f..100f,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.fillMaxWidth(),
                         colors = SliderDefaults.colors(
                             thumbColor = colors.primary,
                             activeTrackColor = colors.primary,
@@ -259,7 +278,11 @@ fun GlyphLibraryScreen(
                         ),
                     )
                 }
-                SecondaryActionButton("Rotate once", onRotatePattern, Modifier.fillMaxWidth())
+                SecondaryActionButton(
+                    text = "Rotate pattern",
+                    onClick = onRotatePattern,
+                    modifier = Modifier.align(Alignment.End),
+                )
                 if (selectedId !in ORIENTATION_SENSITIVE_IDS) {
                     SettingsToggleRow(
                         label = "Rotate continuously",
@@ -317,18 +340,31 @@ fun GlyphLibraryScreen(
                     style = AppTheme.typography.subtitle,
                     color = colors.textSecondary,
                 )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "${chargingBlinkIntervalSec}s",
-                        style = AppTheme.typography.cardTitle,
-                        color = colors.textPrimary,
-                        modifier = Modifier.width(56.dp),
-                    )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(colors.surfaceVariant)
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "Blink interval",
+                            style = AppTheme.typography.subtitle,
+                            color = colors.textPrimary,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            "${chargingBlinkIntervalSec}s",
+                            style = AppTheme.typography.cardTitle,
+                            color = colors.primary,
+                        )
+                    }
                     Slider(
                         value = chargingBlinkIntervalSec.toFloat(),
                         onValueChange = { onChargingBlinkIntervalChanged(it.toInt().coerceIn(15, 180)) },
                         valueRange = 15f..180f,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.fillMaxWidth(),
                         colors = SliderDefaults.colors(
                             thumbColor = colors.primary,
                             activeTrackColor = colors.primary,
@@ -364,9 +400,8 @@ fun GlyphLibraryScreen(
                     color = colors.textSecondary,
                 )
                 Spacer(Modifier.height(dimensions.large))
-                AndroidView(
-                    factory = { GlyphGridView(it) },
-                    update = { it.pattern = importPattern },
+                GlyphPatternPreview(
+                    pattern = importPattern,
                     modifier = Modifier.size(220.dp),
                 )
                 Spacer(Modifier.height(dimensions.large))
@@ -383,6 +418,38 @@ fun GlyphLibraryScreen(
                         modifier = Modifier.weight(1f),
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GlyphPatternPreview(
+    pattern: PixelPattern,
+    modifier: Modifier = Modifier,
+) {
+    val colors = AppTheme.colors
+    Canvas(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(colors.surfaceVariant),
+    ) {
+        val side = size.minDimension
+        if (side <= 0f) return@Canvas
+        val pitch = side / PixelPattern.SIDE
+        val left = (size.width - side) / 2f
+        val top = (size.height - side) / 2f
+        val radius = pitch * 0.34f
+        for (y in 0 until PixelPattern.SIDE) {
+            for (x in 0 until PixelPattern.SIDE) {
+                drawCircle(
+                    color = if (pattern[x, y]) colors.primary else colors.cardBorder,
+                    radius = radius,
+                    center = androidx.compose.ui.geometry.Offset(
+                        left + (x + 0.5f) * pitch,
+                        top + (y + 0.5f) * pitch,
+                    ),
+                )
             }
         }
     }
@@ -406,12 +473,6 @@ private fun GlyphCatalogCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .shadow(
-                elevation = if (colors.isDark) 5.dp else 8.dp,
-                shape = shape,
-                ambientColor = colors.shadow.copy(alpha = if (colors.isDark) 0.20f else 0.10f),
-                spotColor = colors.shadow.copy(alpha = if (colors.isDark) 0.26f else 0.12f),
-            )
             .clip(shape)
             .background(colors.card)
             .cardDecoration()
@@ -419,9 +480,8 @@ private fun GlyphCatalogCard(
             .padding(dimensions.cardPadding),
     ) {
         Row(verticalAlignment = Alignment.Top) {
-            AndroidView(
-                factory = { GlyphGridView(it) },
-                update = { it.pattern = pattern },
+            GlyphPatternPreview(
+                pattern = pattern,
                 modifier = Modifier.size(dimensions.previewSize),
             )
             Spacer(Modifier.width(dimensions.medium))
@@ -474,14 +534,41 @@ private fun SettingsToggleRow(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Text(label, style = AppTheme.typography.subtitle, color = colors.textPrimary, modifier = Modifier.weight(1f))
-        Switch(
-            checked = checked,
-            onCheckedChange = if (interactive) onCheckedChange else null,
-            colors = SwitchDefaults.colors(
-                checkedTrackColor = colors.primary,
-                uncheckedTrackColor = colors.divider,
-            ),
+        Text(
+            label,
+            style = AppTheme.typography.subtitle,
+            color = colors.textPrimary,
+            modifier = Modifier.weight(1f),
         )
+        if (interactive) {
+            Switch(
+                checked = checked,
+                onCheckedChange = onCheckedChange,
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = colors.onPrimary,
+                    checkedTrackColor = colors.primary,
+                    uncheckedThumbColor = colors.textSecondary,
+                    uncheckedTrackColor = colors.surfaceVariant,
+                    uncheckedBorderColor = colors.divider,
+                ),
+            )
+        } else {
+            Text(
+                text = if (checked) "Active" else "Inactive",
+                style = AppTheme.typography.button,
+                color = if (checked) colors.primary else colors.textSecondary,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(
+                        if (checked) colors.primary.copy(alpha = 0.12f) else colors.surfaceVariant,
+                    )
+                    .border(
+                        1.dp,
+                        if (checked) colors.primary.copy(alpha = 0.35f) else colors.divider,
+                        RoundedCornerShape(10.dp),
+                    )
+                    .padding(horizontal = 12.dp, vertical = 7.dp),
+            )
+        }
     }
 }

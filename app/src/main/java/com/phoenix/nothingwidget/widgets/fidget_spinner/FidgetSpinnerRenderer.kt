@@ -9,6 +9,7 @@ import android.widget.RemoteViews
 import com.phoenix.nothingwidget.R
 import com.phoenix.nothingwidget.core.widget_config.WidgetCustomizationConfig
 import com.phoenix.nothingwidget.core.widget_config.WidgetCustomizationRepository
+import com.phoenix.nothingwidget.core.widget_config.setBackgroundRes
 import com.phoenix.nothingwidget.core.widget_config.setSolidBackground
 
 object FidgetSpinnerRenderer {
@@ -33,14 +34,19 @@ object FidgetSpinnerRenderer {
         }
     }
 
-    fun renderOne(context: Context, appWidgetId: Int, rotation: Float? = null) {
+    fun renderOne(
+        context: Context,
+        appWidgetId: Int,
+        rotation: Float? = null,
+        config: WidgetCustomizationConfig? = null,
+    ) {
         val manager = AppWidgetManager.getInstance(context)
-        val config = WidgetCustomizationRepository.config(context, FidgetSpinnerCustomization)
+        val resolvedConfig = config ?: WidgetCustomizationRepository.config(context, FidgetSpinnerCustomization)
         manager.updateAppWidget(
             appWidgetId,
             build(
                 context = context,
-                config = config,
+                config = resolvedConfig,
                 rotation = rotation ?: FidgetSpinnerStateStore.rotation(context, appWidgetId),
                 interactive = true,
                 appWidgetId = appWidgetId,
@@ -65,10 +71,11 @@ object FidgetSpinnerRenderer {
     ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_fidget_spinner)
         val spinner = config.element(FidgetSpinnerCustomization.ELEMENT_SPINNER)
-        val spinnerRes = if (spinner.iconStyle == FidgetSpinnerCustomization.STYLE_MONO) {
-            R.drawable.fidget_spinner_mono
-        } else {
-            R.drawable.fidget_spinner
+        val spinnerRes = when (spinner.iconStyle) {
+            FidgetSpinnerCustomization.STYLE_MONO -> R.drawable.fidget_spinner_mono
+            FidgetSpinnerCustomization.STYLE_PIXELATED -> R.drawable.fidget_spinner_pixelated
+            FidgetSpinnerCustomization.STYLE_NO_BORDER -> R.drawable.fidget_spinner_no_border
+            else -> R.drawable.fidget_spinner
         }
 
         views.setSolidBackground(
@@ -82,7 +89,18 @@ object FidgetSpinnerRenderer {
                     else -> null
                 }
             },
+            transparentRes = if (spinner.iconStyle == FidgetSpinnerCustomization.STYLE_NO_BORDER) {
+                R.drawable.fidget_spinner_background_transparent
+            } else {
+                null
+            },
         )
+        if (spinner.iconStyle == FidgetSpinnerCustomization.STYLE_NO_BORDER) {
+            views.setBackgroundRes(
+                R.id.widget_fidget_spinner_root,
+                R.drawable.fidget_spinner_background_transparent,
+            )
+        }
         views.setImageViewResource(R.id.fidget_spinner_image, spinnerRes)
         views.setFloat(R.id.fidget_spinner_image, "setRotation", rotation)
 

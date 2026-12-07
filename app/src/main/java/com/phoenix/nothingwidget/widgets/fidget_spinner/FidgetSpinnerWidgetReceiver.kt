@@ -5,6 +5,8 @@ import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
+import com.phoenix.nothingwidget.core.widget_config.WidgetCustomizationRepository
+import java.security.SecureRandom
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
@@ -16,7 +18,7 @@ class FidgetSpinnerWidgetReceiver : AppWidgetProvider() {
                 AppWidgetManager.INVALID_APPWIDGET_ID,
             )
             if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
-                toggle(context.applicationContext, appWidgetId)
+                startIfIdle(context.applicationContext, appWidgetId)
             }
             return
         }
@@ -44,48 +46,47 @@ class FidgetSpinnerWidgetReceiver : AppWidgetProvider() {
         currentAngles.clear()
     }
 
-    private fun toggle(context: Context, appWidgetId: Int) {
-        if (activeRuns.containsKey(appWidgetId)) {
-            stop(context, appWidgetId)
-        } else {
-            start(context, appWidgetId)
-        }
-    }
+    private fun startIfIdle(context: Context, appWidgetId: Int) {
+        if (activeRuns.containsKey(appWidgetId)) return
 
-    private fun stop(context: Context, appWidgetId: Int) {
-        activeRuns.remove(appWidgetId)
-        val angle = currentAngles.remove(appWidgetId)
-        if (angle != null) FidgetSpinnerStateStore.saveRotation(context, appWidgetId, angle)
-        FidgetSpinnerRenderer.renderOne(context, appWidgetId, angle)
-    }
-
-    private fun start(context: Context, appWidgetId: Int) {
         val app = context.applicationContext
         val runToken = nextRunToken.incrementAndGet()
         var angle = FidgetSpinnerStateStore.rotation(app, appWidgetId)
+        val startAngle = angle
+        val config = WidgetCustomizationRepository.config(app, FidgetSpinnerCustomization)
+        val duration = randomDuration(
+            FidgetSpinnerConfig.MIN_SPIN_DURATION_MS,
+            FidgetSpinnerConfig.MAX_SPIN_DURATION_MS,
+        )
+        val targetAngle = randomNonCornerAngle()
+        val turns = 3 + secureRandom.nextInt(4)
+        val remainingTurn = (targetAngle - angle + 360f) % 360f
+        val totalRotation = turns * 360f + remainingTurn
         activeRuns[appWidgetId] = runToken
         currentAngles[appWidgetId] = angle
-        FidgetSpinnerRenderer.renderOne(app, appWidgetId, angle)
+        FidgetSpinnerRenderer.renderOne(app, appWidgetId, angle, config)
 
         val pendingResult = goAsync()
         Thread {
             val startedAt = SystemClock.uptimeMillis()
             try {
-                while (
-                    activeRuns[appWidgetId] == runToken &&
-                    SystemClock.uptimeMillis() - startedAt < FidgetSpinnerConfig.MAX_SPIN_DURATION_MS
-                ) {
+                while (activeRuns[appWidgetId] == runToken) {
                     SystemClock.sleep(FidgetSpinnerConfig.FRAME_DELAY_MS)
                     if (activeRuns[appWidgetId] != runToken) break
-                    angle = (angle + FidgetSpinnerConfig.FRAME_STEP_DEGREES) % 360f
+                    val progress = (
+                        (SystemClock.uptimeMillis() - startedAt).toFloat() / duration
+                    ).coerceIn(0f, 1f)
+                    val eased = 1f - (1f - progress) * (1f - progress) * (1f - progress)
+                    angle = (startAngle + totalRotation * eased) % 360f
                     currentAngles[appWidgetId] = angle
-                    FidgetSpinnerRenderer.renderOne(app, appWidgetId, angle)
+                    FidgetSpinnerRenderer.renderOne(app, appWidgetId, angle, config)
+                    if (progress >= 1f) break
                 }
 
                 if (activeRuns.remove(appWidgetId, runToken)) {
                     currentAngles.remove(appWidgetId)
-                    FidgetSpinnerStateStore.saveRotation(app, appWidgetId, angle)
-                    FidgetSpinnerRenderer.renderOne(app, appWidgetId, angle)
+                    FidgetSpinnerStateStore.saveRotation(app, appWidgetId, targetAngle)
+                    FidgetSpinnerRenderer.renderOne(app, appWidgetId, targetAngle, config)
                 }
             } finally {
                 pendingResult.finish()
@@ -93,7 +94,21 @@ class FidgetSpinnerWidgetReceiver : AppWidgetProvider() {
         }.start()
     }
 
+    private fun randomDuration(minMs: Long, maxMs: Long): Long =
+        minMs + secureRandom.nextInt((maxMs - minMs + 1).toInt()).toLong()
+
+    private fun randomNonCornerAngle(): Float {
+        var angle: Float
+        do {
+            angle = secureRandom.nextFloat() * 360f
+            val withinQuarter = angle % 90f
+            val distance = minOf(withinQuarter, 90f - withinQuarter)
+        } while (distance < 18f)
+        return angle
+    }
+
     companion object {
+        private val secureRandom = SecureRandom()
         private val nextRunToken = AtomicLong(0L)
         private val activeRuns = ConcurrentHashMap<Int, Long>()
         private val currentAngles = ConcurrentHashMap<Int, Float>()

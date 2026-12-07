@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<widget description="Current week calendar with month progress">
+    <tag label="4×3" />
+    <tag label="Resizable" />
+    <tag label="Week view" />
+</widget>

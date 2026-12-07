@@ -20,8 +20,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
+import androidx.core.net.toUri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,6 +40,8 @@ import com.phoenix.nothingwidget.ui.MainScreen
 import com.phoenix.nothingwidget.ui.data.ThemePreferences
 import com.phoenix.nothingwidget.ui.theme.AppThemeMode
 import com.phoenix.nothingwidget.ui.theme.NothingWidgetTheme
+import com.phoenix.nothingwidget.widgets.calendar.CalendarAgendaRenderer
+import com.phoenix.nothingwidget.widgets.calendar.CalendarRenderer
 import com.phoenix.nothingwidget.widgets.screen_time.ScreenTimeRepository
 import com.phoenix.nothingwidget.widgets.screen_time.ScreenTimeWidgetReceiver
 import com.phoenix.nothingwidget.widgets.screen_time_large.ScreenTimeLargeWidgetReceiver
@@ -194,9 +195,9 @@ class NothingLabActivity : ComponentActivity() {
         Thread {
             val options = try {
                 DeviceVideos.list(applicationContext).map { video ->
-                    val (verdict, detail) = VideoWallpaperAnalyzer.describe(
+                    val verdict = VideoWallpaperAnalyzer.describe(
                         applicationContext, video.widthPx, video.heightPx,
-                    )
+                    ).first
                     DeviceVideoOption(
                         video = video,
                         tag = when (verdict) {
@@ -319,17 +320,12 @@ class NothingLabActivity : ComponentActivity() {
             val context = LocalContext.current
             val scope = rememberCoroutineScope()
             val themeFlow = remember { ThemePreferences.themeModeFlow(context) }
-            val themeMode by themeFlow.collectAsState(initial = AppThemeMode.NOTHING_PREMIUM)
+            val themeMode by themeFlow.collectAsState(initial = AppThemeMode.STUDIO_CLEAN)
             val onThemeModeChange: (AppThemeMode) -> Unit = { mode ->
                 scope.launch { ThemePreferences.setThemeMode(context, mode) }
             }
             var selectedTab by rememberSaveable { mutableIntStateOf(0) }
 
-            Crossfade(
-                targetState = themeMode,
-                animationSpec = tween(220),
-                label = "themeCrossfade",
-            ) { themeMode ->
             NothingWidgetTheme(themeMode = themeMode) {
                 Column(modifier = Modifier.fillMaxSize()) {
                     MainTabBar(
@@ -337,14 +333,14 @@ class NothingLabActivity : ComponentActivity() {
                         onTabSelected = { selectedTab = it },
                     )
                     Box(modifier = Modifier.weight(1f)) {
-                        if (selectedTab == 0) {
+                        when (selectedTab) {
+                            0 -> {
                             GlyphLibraryScreen(
                                 themeMode = themeMode,
                                 onThemeModeChange = onThemeModeChange,
                                 dynamicRevision = dynamicRevision,
                                 selectedId = selectedId,
                                 pattern = currentPattern(),
-                                customPattern = customPattern,
                                 pendingImportPattern = pendingImportPattern,
                                 brightness = brightness,
                                 connected = connected,
@@ -381,7 +377,8 @@ class NothingLabActivity : ComponentActivity() {
                                 },
                                 onOpenToySettings = ::openToySettings,
                             )
-                        } else if (selectedTab == 1) {
+                        }
+                            1 -> {
                             VideoWallpaperScreen(
                                 themeMode = themeMode,
                                 onThemeModeChange = onThemeModeChange,
@@ -396,7 +393,8 @@ class NothingLabActivity : ComponentActivity() {
                                 onApplyWallpaper = ::applyWallpaperVideo,
                                 onRemoveVideo = ::removeWallpaperVideo,
                             )
-                        } else {
+                        }
+                            else -> {
                             MainScreen(
                                 themeMode = themeMode,
                                 onThemeModeChange = onThemeModeChange,
@@ -404,14 +402,16 @@ class NothingLabActivity : ComponentActivity() {
                             )
                         }
                     }
+                        }
                 }
-            }
             }
         }
     }
 
     override fun onStart() {
         super.onStart()
+        CalendarRenderer.renderAll(this)
+        CalendarAgendaRenderer.renderAll(this)
         if (!batteryReceiverRegistered) {
             registerReceiver(
                 batteryReceiver,
@@ -604,13 +604,13 @@ class NothingLabActivity : ComponentActivity() {
                 "com.nothing.thirdparty",
                 "com.nothing.thirdparty.matrix.toys.manager.AodToySelectActivity",
             )))
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             try {
                 startActivity(Intent().setComponent(ComponentName(
                     "com.nothing.thirdparty",
                     "com.nothing.thirdparty.matrix.toys.manager.ToysManagerActivity",
                 )))
-            } catch (fallbackError: Exception) {
+            } catch (_: Exception) {
                 updateStatus("Open Glyph Interface > Always-on Glyph Toy and choose Nothing Lab.")
                 try {
                     startActivity(Intent(Settings.ACTION_SETTINGS))
@@ -630,7 +630,7 @@ class NothingLabActivity : ComponentActivity() {
 
     private fun readAlwaysOnActive(): Boolean? = try {
         contentResolver.query(
-            Uri.parse("content://com.nothing.glyphtoyprovider/active_aod_toy_name"),
+            "content://com.nothing.glyphtoyprovider/active_aod_toy_name".toUri(),
             null,
             null,
             null,

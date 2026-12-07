@@ -1,0 +1,4 @@
+<resources>
+    <string name="widget_year_progress_name">Year Progress</string>
+    <string name="widget_year_progress_description">Live year progress shown as a dot matrix</string>
+</resources>
