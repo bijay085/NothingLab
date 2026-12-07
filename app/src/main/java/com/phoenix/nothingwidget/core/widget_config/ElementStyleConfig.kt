@@ -55,6 +55,8 @@ data class ElementSpec(
     val sizeChoices: List<SizeChoice> = emptyList(),
     val toggleChoices: List<ToggleChoice> = emptyList(),
     val iconStyleChoices: List<IconStyleChoice> = emptyList(),
+    /** Optional free-form value action, such as a custom timer duration. */
+    val customInputLabel: String? = null,
 )
 
 fun ElementStyleConfig.isSelected(property: ElementProperty, choice: StyleChoice): Boolean =

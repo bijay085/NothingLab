@@ -34,6 +34,9 @@ import com.phoenix.nothingwidget.widgets.weather.WeatherWidgetReceiver
 import com.phoenix.nothingwidget.widgets.year_progress.YearProgressConfig
 import com.phoenix.nothingwidget.widgets.year_progress.YearProgressCustomization
 import com.phoenix.nothingwidget.widgets.year_progress.YearProgressWidgetReceiver
+import com.phoenix.nothingwidget.widgets.focus_session.FocusSessionConfig
+import com.phoenix.nothingwidget.widgets.focus_session.FocusSessionCustomization
+import com.phoenix.nothingwidget.widgets.focus_session.FocusSessionWidgetReceiver
 import com.phoenix.nothingwidget.widgets.calendar.CalendarAgendaConfig
 import com.phoenix.nothingwidget.widgets.calendar.CalendarAgendaCustomization
 import com.phoenix.nothingwidget.widgets.calendar.CalendarAgendaWidgetReceiver
@@ -54,6 +57,7 @@ object WidgetCatalog {
     const val ID_CALENDAR = CalendarConfig.WIDGET_ID
     const val ID_CALENDAR_AGENDA = CalendarAgendaConfig.WIDGET_ID
     const val ID_YEAR_PROGRESS = YearProgressConfig.WIDGET_ID
+    const val ID_FOCUS_SESSION = FocusSessionConfig.WIDGET_ID
 
     /** Description and tags come from each widget's own `res/xml/<widget>_meta.xml`. */
     fun all(context: Context): List<WidgetItem> {
@@ -191,6 +195,17 @@ object WidgetCatalog {
                 previewResId = R.drawable.year_progress_preview,
                 previewCircular = false,
                 customization = YearProgressCustomization,
+            ),
+            WidgetItem(
+                id = ID_FOCUS_SESSION,
+                name = "Focus Session",
+                category = WidgetCategory.System,
+                metadata = WidgetMetadata.read(context, R.xml.focus_session_meta),
+                addedAtMillis = now,
+                providerClassName = FocusSessionWidgetReceiver::class.java.name,
+                previewResId = R.drawable.focus_session_preview,
+                previewCircular = false,
+                customization = FocusSessionCustomization,
             ),
         )
     }

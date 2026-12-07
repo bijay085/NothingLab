@@ -1,6 +1,9 @@
 package com.phoenix.nothingwidget.ui.customization
 
 import android.widget.Toast
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -39,6 +42,7 @@ import com.phoenix.nothingwidget.core.widget_config.ColorChoice
 import com.phoenix.nothingwidget.core.widget_config.ElementProperty
 import com.phoenix.nothingwidget.core.widget_config.ElementSpec
 import com.phoenix.nothingwidget.core.widget_config.ElementStyleConfig
+import com.phoenix.nothingwidget.core.widget_config.IconStyleChoice
 import com.phoenix.nothingwidget.core.widget_config.StyleChoice
 import com.phoenix.nothingwidget.core.widget_config.StylePresets
 import com.phoenix.nothingwidget.core.widget_config.WidgetCustomization
@@ -200,6 +204,14 @@ private fun ElementSectionCard(
         val sizesVisible = spec.sizeChoices.withoutDefaultLabel()
         val togglesVisible = spec.toggleChoices.withoutDefaultLabel()
         val iconStylesVisible = spec.iconStyleChoices.withoutDefaultLabel()
+        val customChoiceKey = "__custom__"
+        val customSelected = style.iconStyle != null &&
+            iconStylesVisible.none { (it as? IconStyleChoice)?.key == style.iconStyle }
+        var showCustomDialog by remember(style.iconStyle) { mutableStateOf(false) }
+        var customMinutes by remember(style.iconStyle) {
+            mutableStateOf(if (customSelected) style.iconStyle else "25")
+        }
+        var customInputError by remember { mutableStateOf(false) }
 
         if (ElementProperty.COLOR in spec.properties) {
             PropertyRow("Color") {
@@ -240,11 +252,70 @@ private fun ElementSectionCard(
         if (ElementProperty.ICON_STYLE in spec.properties && iconStylesVisible.isNotEmpty()) {
             PropertyRow("Style") {
                 ChoiceChips(
-                    choices = iconStylesVisible,
-                    selected = { style.isSelected(ElementProperty.ICON_STYLE, it) },
-                    onSelect = { onChange(ElementProperty.ICON_STYLE, it) },
+                    choices = iconStylesVisible + if (spec.customInputLabel != null) {
+                        listOf(IconStyleChoice(spec.customInputLabel, customChoiceKey))
+                    } else {
+                        emptyList()
+                    },
+                    selected = {
+                        if (it is IconStyleChoice && it.key == customChoiceKey) {
+                            customSelected
+                        } else {
+                            style.isSelected(ElementProperty.ICON_STYLE, it)
+                        }
+                    },
+                    onSelect = {
+                        if (it is IconStyleChoice && it.key == customChoiceKey) {
+                            customInputError = false
+                            customMinutes = if (customSelected) style.iconStyle.orEmpty() else "25"
+                            showCustomDialog = true
+                        } else {
+                            onChange(ElementProperty.ICON_STYLE, it)
+                        }
+                    },
                 )
             }
+        }
+
+        if (showCustomDialog) {
+            AlertDialog(
+                onDismissRequest = { showCustomDialog = false },
+                title = { Text("Custom timer") },
+                text = {
+                    OutlinedTextField(
+                        value = customMinutes,
+                        onValueChange = {
+                            customMinutes = it.filter(Char::isDigit).take(3)
+                            customInputError = false
+                        },
+                        label = { Text("Minutes") },
+                        supportingText = {
+                            Text(if (customInputError) "Enter 1–180 minutes" else "")
+                        },
+                        isError = customInputError,
+                        singleLine = true,
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            val minutes = customMinutes.toLongOrNull()
+                            if (minutes == null || minutes !in 1L..180L) {
+                                customInputError = true
+                            } else {
+                                onChange(
+                                    ElementProperty.ICON_STYLE,
+                                    IconStyleChoice("Custom", minutes.toString()),
+                                )
+                                showCustomDialog = false
+                            }
+                        },
+                    ) { Text("Save") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showCustomDialog = false }) { Text("Cancel") }
+                },
+            )
         }
     }
 }

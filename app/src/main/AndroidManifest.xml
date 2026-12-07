@@ -17,6 +17,7 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.FLASHLIGHT" />
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-feature
         android:name="android.hardware.camera"
         android:required="false" />
@@ -120,6 +121,16 @@
             <meta-data
                 android:name="android.service.wallpaper"
                 android:resource="@xml/video_wallpaper" />
+        </service>
+
+        <service
+            android:name="dev.personal.glyphlab.WhatsAppNotificationService"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
         </service>
 
         <service android:name="dev.personal.glyphlab.GlyphToyService" android:exported="true">
@@ -358,6 +369,18 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_year_progress_info" />
+        </receiver>
+
+        <receiver
+            android:name="com.phoenix.nothingwidget.widgets.focus_session.FocusSessionWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_focus_session_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_focus_session_info" />
         </receiver>
 
         <activity

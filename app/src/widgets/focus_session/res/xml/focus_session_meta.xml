@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<widget description="Pomodoro focus timer with break sessions">
+    <tag label="4×2" />
+    <tag label="Interactive" />
+    <tag label="Pomodoro" />
+</widget>

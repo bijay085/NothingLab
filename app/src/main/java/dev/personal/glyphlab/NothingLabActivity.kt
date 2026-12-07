@@ -8,7 +8,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
-import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
@@ -55,19 +54,33 @@ class NothingLabActivity : ComponentActivity() {
     private var connected by mutableStateOf(false)
     private var glyphEnabled by mutableStateOf(true)
     private var alwaysOnActive by mutableStateOf<Boolean?>(null)
-    private var selectedId by mutableStateOf("heart")
+    private var selectedId by mutableStateOf("custom")
     private var brightness by mutableIntStateOf(55)
     private var chargingBlinkIntervalSec by mutableIntStateOf(60)
     private var dynamicRevision by mutableIntStateOf(0)
     private var batteryReceiverRegistered = false
     private var customPattern by mutableStateOf(PixelPattern.blank())
-    private var pendingImportPattern by mutableStateOf<PixelPattern?>(null)
     private var continuousRotation by mutableStateOf(false)
     private var hasWallpaperVideo by mutableStateOf(false)
+    private var wallpaperFitMode by mutableStateOf(WallpaperFitMode.SMART_CROP)
     private var wallpaperStatusText by mutableStateOf("Nothing selected yet.")
     private var hasMediaPermission by mutableStateOf(false)
+    private var hasImagePermission by mutableStateOf(false)
     private var deviceVideoOptions by mutableStateOf<List<DeviceVideoOption>>(emptyList())
+    private var deviceImageOptions by mutableStateOf<List<DeviceImageOption>>(emptyList())
+    private var deviceGifOptions by mutableStateOf<List<DeviceImageOption>>(emptyList())
     private var rotationDegrees = 0
+    private var activeAnimationId: String? = null
+    private var animationPlayer: GlyphAnimationPlayer? = null
+    private val animationHandler = Handler(Looper.getMainLooper())
+    private val animationTick = object : Runnable {
+        override fun run() {
+            if (!connected) return
+            val id = previewPatternId ?: selectedId
+            if (GlyphAnimationCatalog.find(id) == null) return
+            displayOnPhone()
+        }
+    }
     private val rotationHandler = Handler(Looper.getMainLooper())
     private val rotationTick = object : Runnable {
         override fun run() {
@@ -110,32 +123,50 @@ class NothingLabActivity : ComponentActivity() {
         previewAutoStopRunnable = null
     }
 
-    // Preview a specific design temporarily. If nothing was live before, it turns back off after
-    // PREVIEW_DURATION_MS; if the real selection was already showing, it just reverts to that.
-    private fun previewDesign(id: String) {
+    private fun previewDesign(id: String, forceForeground: Boolean = false) {
         val title = GlyphPatterns.entries.first { it.id == id }.title
-        toast("Previewing \"$title\" for 10s")
-        val returnToOff = !connected
+        if (connected) stopLive(updateStatus = false)
         previewPatternId = id
-        rotationHandler.removeCallbacks(rotationTick)
         cancelPreviewAutoStop()
-        if (connected) {
-            displayOnPhone()
+        if (alwaysOnActive == true || forceForeground) {
+            updateStatus("Previewing \"$title\" for 10 seconds.")
+            toast("Preview started")
+            startDirectPreview()
+            schedulePreviewAutoStop()
         } else {
-            nextConnectIsPreview = false
-            startLive()
-        }
-        val runnable = Runnable {
             previewPatternId = null
-            if (returnToOff) {
-                stopLive()
-            } else if (connected) {
-                displayOnPhone()
-                if (continuousRotation) rotationHandler.postDelayed(rotationTick, ROTATION_INTERVAL_MS)
-            }
+            updateStatus("Enable Nothing Lab in Always-on Glyph settings to preview this design.")
+            toast("Open Glyph settings to enable preview")
+            openToySettings()
         }
-        previewAutoStopRunnable = runnable
-        previewAutoStopHandler.postDelayed(runnable, PREVIEW_DURATION_MS)
+    }
+
+    private fun clearGlyph() {
+        stopLive(updateStatus = false)
+        val blank = PixelPattern.blank()
+        store.saveCustom(blank)
+        customPattern = blank
+        selectedId = "custom"
+        continuousRotation = false
+        updateStatus("Glyph cleared.")
+        toast("Glyph cleared")
+    }
+
+    private fun startDirectPreview() {
+        store.foregroundPreviewActive = true
+        nextConnectIsPreview = false
+        if (manager == null) {
+            try {
+                manager = GlyphMatrixManager.getInstance(applicationContext)
+                manager?.init(callback)
+            } catch (e: Exception) {
+                Log.e(TAG, "Could not initialize foreground Glyph preview", e)
+                updateStatus("Could not start Glyph preview: ${e.javaClass.simpleName}")
+                toast("Could not start Glyph preview")
+            }
+        } else if (connected) {
+            displayOnPhone()
+        }
     }
 
     private val batteryReceiver = object : BroadcastReceiver() {
@@ -144,34 +175,40 @@ class NothingLabActivity : ComponentActivity() {
             if ((previewPatternId ?: selectedId) == "battery" && connected) displayOnPhone()
         }
     }
-    private var statusText by mutableStateOf("Choose a pattern, then send it to your Glyph Matrix.")
+    private var statusText by mutableStateOf("Choose a design, then preview it on the rear Glyph.")
     private var uiReady = false
 
-    private val imagePicker = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+    private val jsonPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@registerForActivityResult
         try {
-            val source = ImageDecoder.createSource(contentResolver, uri)
-            val bitmap = ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
-                val longest = maxOf(info.size.width, info.size.height)
-                if (longest > 1024) {
-                    val scale = 1024f / longest
-                    decoder.setTargetSize(
-                        (info.size.width * scale).toInt().coerceAtLeast(1),
-                        (info.size.height * scale).toInt().coerceAtLeast(1),
-                    )
-                }
-                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+            val json = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                ?: throw IllegalArgumentException("The selected file could not be read")
+            if (json.length > MAX_CUSTOM_JSON_BYTES) {
+                throw IllegalArgumentException("The JSON file is too large")
             }
-            pendingImportPattern = ImagePatternConverter.convert(bitmap)
-            updateStatus("Image converted. Review the preview before applying.")
+            importCustomAnimationJson(json)
         } catch (e: Exception) {
-            Log.e(TAG, "Could not convert selected image", e)
-            updateStatus("Could not convert that image: ${e.javaClass.simpleName}")
+            Log.e(TAG, "Could not import custom Glyph JSON", e)
+            updateStatus("Invalid Glyph JSON: ${e.message ?: e.javaClass.simpleName}")
+            toast("Invalid Glyph JSON")
         }
     }
 
+    private var pendingWallpaperType = WallpaperMediaType.VIDEO
+
     private val videoPicker = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) copyVideoToWallpaperStore(uri)
+        if (uri == null) return@registerForActivityResult
+        val mimeType = contentResolver.getType(uri).orEmpty()
+        val valid = when (pendingWallpaperType) {
+            WallpaperMediaType.VIDEO -> mimeType.startsWith("video/")
+            WallpaperMediaType.IMAGE -> mimeType.startsWith("image/") && mimeType != "image/gif"
+            WallpaperMediaType.GIF -> mimeType == "image/gif"
+        }
+        if (valid) {
+            copyWallpaperAssetToStore(uri)
+        } else {
+            toast("Choose a ${pendingWallpaperType.label.lowercase()} file")
+        }
     }
 
     private val mediaPermissionLauncher = registerForActivityResult(
@@ -186,8 +223,52 @@ class NothingLabActivity : ComponentActivity() {
         }
     }
 
+    private val imagePermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        hasImagePermission = granted
+        if (granted) {
+            toast("Image access allowed")
+            loadDeviceImages()
+        } else {
+            toast("Image access denied - use \"Choose from gallery\" instead")
+        }
+    }
+
     private fun requestMediaPermission() {
         mediaPermissionLauncher.launch(Manifest.permission.READ_MEDIA_VIDEO)
+    }
+
+    private fun requestImagePermission() {
+        imagePermissionLauncher.launch(Manifest.permission.READ_MEDIA_IMAGES)
+    }
+
+    private fun openGlyphJsonPicker() {
+        jsonPicker.launch(arrayOf("application/json", "text/plain"))
+    }
+
+    /** Returns true only after the complete v4/137-LED file has parsed and was persisted. */
+    private fun importCustomAnimationJson(json: String): Boolean {
+        return try {
+            val normalized = json.trim()
+            require(normalized.isNotEmpty()) { "JSON is empty" }
+            require(normalized.length <= MAX_CUSTOM_JSON_BYTES) { "The JSON file is too large" }
+            val animation = GlyphAnimationJson.parse(normalized)
+            store.saveCustomAnimation(normalized)
+            selectedId = "custom_animation"
+            customPattern = PixelPattern.blank()
+            continuousRotation = store.continuousRotation(selectedId)
+            previewPatternId = null
+            cancelPreviewAutoStop()
+            updateStatus("Imported custom animation (${animation.frames.size} frames).")
+            toast("Custom Glyph animation imported")
+            true
+        } catch (e: Exception) {
+            Log.e(TAG, "Invalid custom Glyph JSON", e)
+            updateStatus("Invalid Glyph JSON: ${e.message ?: e.javaClass.simpleName}")
+            toast("Invalid Glyph JSON: ${e.message ?: "unsupported format"}")
+            false
+        }
     }
 
     private fun loadDeviceVideos() {
@@ -217,35 +298,92 @@ class NothingLabActivity : ComponentActivity() {
         }.start()
     }
 
-    private fun chooseWallpaperVideo() {
-        videoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
+    private fun loadDeviceImages() {
+        if (!hasImagePermission) return
+        Thread {
+            val images = try {
+                val imageOptions = toImageOptions(
+                    DeviceImages.list(applicationContext, gifOnly = false),
+                )
+                val gifOptions = toImageOptions(
+                    DeviceImages.list(applicationContext, gifOnly = true),
+                )
+                imageOptions to gifOptions
+            } catch (e: Exception) {
+                Log.e(TAG, "Could not list device images", e)
+                emptyList<DeviceImageOption>() to emptyList()
+            }
+            runOnUiThread {
+                deviceImageOptions = images.first
+                deviceGifOptions = images.second
+            }
+        }.start()
     }
 
-    private fun selectDeviceVideo(video: DeviceVideo) = copyVideoToWallpaperStore(video.uri)
+    private fun toImageOptions(images: List<DeviceImage>): List<DeviceImageOption> =
+        images.map { image ->
+            val verdict = VideoWallpaperAnalyzer.describe(
+                applicationContext, image.widthPx, image.heightPx,
+            ).first
+            DeviceImageOption(
+                image = image,
+                tag = when (verdict) {
+                    VideoSuitability.Verdict.GOOD -> "Good fit"
+                    VideoSuitability.Verdict.LOW_RESOLUTION -> "Low resolution"
+                    VideoSuitability.Verdict.WRONG_ASPECT -> "Wrong aspect ratio"
+                    VideoSuitability.Verdict.UNREADABLE -> "Unknown"
+                },
+                good = verdict == VideoSuitability.Verdict.GOOD,
+            )
+        }
 
-    private fun copyVideoToWallpaperStore(uri: Uri) {
-        wallpaperStatusText = "Copying video..."
-        toast("Copying video...")
+    private fun chooseWallpaper(type: WallpaperMediaType) {
+        pendingWallpaperType = type
+        val mediaType = when (type) {
+            WallpaperMediaType.VIDEO -> ActivityResultContracts.PickVisualMedia.ImageAndVideo
+            WallpaperMediaType.IMAGE -> ActivityResultContracts.PickVisualMedia.ImageOnly
+            WallpaperMediaType.GIF -> ActivityResultContracts.PickVisualMedia.SingleMimeType("image/gif")
+        }
+        videoPicker.launch(PickVisualMediaRequest(mediaType))
+    }
+
+    private fun selectDeviceVideo(video: DeviceVideo) = copyWallpaperAssetToStore(video.uri)
+
+    private fun copyWallpaperAssetToStore(uri: Uri) {
+        wallpaperStatusText = "Copying wallpaper..."
+        toast("Copying wallpaper...")
         Thread {
             try {
-                val dest = WallpaperStore.videoFile(applicationContext)
+                val mimeType = contentResolver.getType(uri)
+                    ?: throw IllegalStateException("Unknown wallpaper type")
+                val dest = WallpaperStore.assetFile(applicationContext)
                 contentResolver.openInputStream(uri)?.use { input ->
                     dest.outputStream().use { output -> input.copyTo(output) }
-                } ?: throw IllegalStateException("No input stream for selected video")
-                val suitability = VideoWallpaperAnalyzer.analyze(applicationContext, dest)
+                } ?: throw IllegalStateException("No input stream for selected wallpaper")
+                WallpaperStore.setMimeType(applicationContext, mimeType)
+                val detail = if (mimeType.startsWith("video/")) {
+                    VideoWallpaperAnalyzer.analyze(applicationContext, dest).detail
+                } else {
+                    "${if (mimeType == "image/gif") "GIF" else "Image"} ready to use as wallpaper."
+                }
                 runOnUiThread {
                     hasWallpaperVideo = true
-                    wallpaperStatusText = "${suitability.detail} Tap Apply as wallpaper to set it."
-                    toast("Video ready")
+                    wallpaperStatusText = "$detail Tap Set as wallpaper when ready."
+                    toast("Wallpaper ready")
                 }
             } catch (e: Exception) {
-                Log.e(TAG, "Could not copy selected video", e)
+                Log.e(TAG, "Could not copy selected wallpaper", e)
                 runOnUiThread {
-                    wallpaperStatusText = "Could not copy that video: ${e.javaClass.simpleName}"
-                    toast("Could not copy that video: ${e.javaClass.simpleName}")
+                    wallpaperStatusText = "Could not use that wallpaper: ${e.javaClass.simpleName}"
+                    toast("Could not use that wallpaper: ${e.javaClass.simpleName}")
                 }
             }
         }.start()
+    }
+
+    private fun updateWallpaperFitMode(mode: WallpaperFitMode) {
+        wallpaperFitMode = mode
+        WallpaperStore.setFitMode(applicationContext, mode)
     }
 
     private fun applyWallpaperVideo() {
@@ -262,10 +400,11 @@ class NothingLabActivity : ComponentActivity() {
     }
 
     private fun removeWallpaperVideo() {
-        val deleted = WallpaperStore.videoFile(applicationContext).delete()
+        val hadWallpaper = WallpaperStore.currentFile(applicationContext) != null
+        WallpaperStore.clear(applicationContext)
         hasWallpaperVideo = false
-        wallpaperStatusText = "Nothing selected yet."
-        toast(if (deleted) "Video removed" else "No video to remove")
+        wallpaperStatusText = "No wallpaper selected."
+        toast(if (hadWallpaper) "Wallpaper removed" else "No wallpaper to remove")
     }
 
     private val callback = object : GlyphMatrixManager.Callback {
@@ -309,11 +448,22 @@ class NothingLabActivity : ComponentActivity() {
         chargingBlinkIntervalSec = store.chargingBlinkIntervalSec
         continuousRotation = rotationAllowed(selectedId) && store.continuousRotation(selectedId)
         customPattern = store.custom()
-        hasWallpaperVideo = WallpaperStore.videoFile(this).exists()
-        if (hasWallpaperVideo) wallpaperStatusText = "Video ready. Tap Apply as wallpaper to set it."
+        hasWallpaperVideo = WallpaperStore.currentFile(this) != null
+        wallpaperFitMode = WallpaperStore.fitMode(this)
+        if (hasWallpaperVideo) {
+            wallpaperStatusText = "Wallpaper ready. Tap Set as wallpaper when ready."
+            pendingWallpaperType = when (WallpaperStore.mimeType(this).orEmpty()) {
+                "image/gif" -> WallpaperMediaType.GIF
+                in "image/jpeg", "image/png", "image/webp" -> WallpaperMediaType.IMAGE
+                else -> WallpaperMediaType.VIDEO
+            }
+        }
         hasMediaPermission = checkSelfPermission(Manifest.permission.READ_MEDIA_VIDEO) ==
             PackageManager.PERMISSION_GRANTED
+        hasImagePermission = checkSelfPermission(Manifest.permission.READ_MEDIA_IMAGES) ==
+            PackageManager.PERMISSION_GRANTED
         if (hasMediaPermission) loadDeviceVideos()
+        if (hasImagePermission) loadDeviceImages()
         uiReady = true
 
         setContent {
@@ -334,14 +484,13 @@ class NothingLabActivity : ComponentActivity() {
                     )
                     Box(modifier = Modifier.weight(1f)) {
                         when (selectedTab) {
-                            0 -> {
+                            2 -> {
                             GlyphLibraryScreen(
                                 themeMode = themeMode,
                                 onThemeModeChange = onThemeModeChange,
                                 dynamicRevision = dynamicRevision,
                                 selectedId = selectedId,
                                 pattern = currentPattern(),
-                                pendingImportPattern = pendingImportPattern,
                                 brightness = brightness,
                                 connected = connected,
                                 glyphEnabled = glyphEnabled,
@@ -351,50 +500,47 @@ class NothingLabActivity : ComponentActivity() {
                                 chargingBlinkIntervalSec = chargingBlinkIntervalSec,
                                 onPatternSelected = ::selectPattern,
                                 onPreviewDesign = ::previewDesign,
+                                onClearGlyph = ::clearGlyph,
                                 onBrightnessChanged = ::updateBrightness,
                                 onChargingBlinkIntervalChanged = ::updateChargingBlinkInterval,
                                 onRotatePattern = ::rotatePattern,
                                 onContinuousRotationChanged = ::updateContinuousRotation,
-                                onShowPattern = ::startLive,
+                                onShowPattern = { previewDesign(selectedId) },
                                 onOpenGlyphSettings = ::openGlyphSettings,
                                 onStopPreview = { stopLive() },
-                                onEditCustom = {
-                                    startActivity(Intent(this@NothingLabActivity, EditorActivity::class.java))
-                                },
-                                onImportImage = {
-                                    imagePicker.launch(
-                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
-                                    )
-                                },
-                                onApplyImportedImage = { imported ->
-                                    pendingImportPattern = null
-                                    saveAsCustom(imported, "Imported image applied.")
-                                    if (!connected) startLive()
-                                },
-                                onDismissImportedImage = {
-                                    pendingImportPattern = null
-                                    updateStatus("Image import cancelled.")
-                                },
+                                onImportJson = ::openGlyphJsonPicker,
+                                onImportJsonText = ::importCustomAnimationJson,
                                 onOpenToySettings = ::openToySettings,
+                                onOpenNotificationSettings = ::openNotificationSettings,
+                                notificationEnabled = ::notificationEnabled,
+                                onNotificationEnabledChanged = ::updateNotificationEnabled,
+                                onTestNotification = ::testNotification,
                             )
                         }
                             1 -> {
                             VideoWallpaperScreen(
                                 themeMode = themeMode,
                                 onThemeModeChange = onThemeModeChange,
+                                fitMode = wallpaperFitMode,
+                                onFitModeChange = ::updateWallpaperFitMode,
                                 hasVideo = hasWallpaperVideo,
                                 statusText = wallpaperStatusText,
                                 requirementText = remember { VideoWallpaperAnalyzer.requirement(applicationContext) },
                                 hasMediaPermission = hasMediaPermission,
                                 deviceVideos = deviceVideoOptions,
                                 onRequestMediaPermission = ::requestMediaPermission,
+                                onRequestImagePermission = ::requestImagePermission,
                                 onSelectDeviceVideo = ::selectDeviceVideo,
-                                onChooseVideo = ::chooseWallpaperVideo,
+                                onSelectDeviceImage = { image -> copyWallpaperAssetToStore(image) },
+                                hasImagePermission = hasImagePermission,
+                                deviceImages = deviceImageOptions,
+                                deviceGifs = deviceGifOptions,
+                                onChooseWallpaper = ::chooseWallpaper,
                                 onApplyWallpaper = ::applyWallpaperVideo,
                                 onRemoveVideo = ::removeWallpaperVideo,
                             )
                         }
-                            else -> {
+                            0 -> {
                             MainScreen(
                                 themeMode = themeMode,
                                 onThemeModeChange = onThemeModeChange,
@@ -438,12 +584,17 @@ class NothingLabActivity : ComponentActivity() {
             brightness = store.brightness
             chargingBlinkIntervalSec = store.chargingBlinkIntervalSec
             continuousRotation = rotationAllowed(selectedId) && store.continuousRotation(selectedId)
-            customPattern = store.custom()
+                customPattern = store.custom()
         }
     }
 
     private fun currentPattern(): PixelPattern =
-        if (selectedId == "custom") customPattern else GlyphPatterns.build(selectedId, this)
+        when {
+            selectedId == "custom" -> customPattern
+            GlyphAnimationCatalog.find(selectedId) != null ->
+                GlyphAnimationCatalog.previewPattern(this, selectedId)
+            else -> GlyphPatterns.build(selectedId, this)
+        }
 
     // Battery/clock faces are orientation-sensitive (numerals, fill direction), so rotation is
     // never offered or applied for them, even if a stale per-pattern preference says otherwise.
@@ -454,7 +605,7 @@ class NothingLabActivity : ComponentActivity() {
     // temporary; Select is the real, permanent "this is on the back of my phone" action.
     private fun selectPattern(id: String) {
         val title = GlyphPatterns.entries.first { it.id == id }.title
-        toast("Selected \"$title\" - now on your Glyph")
+        toast("\"$title\" is now your active design")
         store.selectedId = id
         selectedId = id
         continuousRotation = rotationAllowed(id) && store.continuousRotation(id)
@@ -466,8 +617,7 @@ class NothingLabActivity : ComponentActivity() {
             if (continuousRotation) rotationHandler.postDelayed(rotationTick, ROTATION_INTERVAL_MS)
             displayOnPhone()
         } else {
-            nextConnectIsPreview = false
-            startLive()
+            updateStatus("\"$title\" is ready for Always-on Glyph.")
         }
     }
 
@@ -486,7 +636,7 @@ class NothingLabActivity : ComponentActivity() {
     private fun rotatePattern() {
         val source = currentPattern()
         val rotated = PixelPattern.fromPixels { x, y -> source[y, PixelPattern.SIDE - 1 - x] }
-        saveAsCustom(rotated, "Rotated 90° and saved as My design.")
+        saveAsCustom(rotated)
     }
 
     private fun updateContinuousRotation(enabled: Boolean) {
@@ -509,13 +659,12 @@ class NothingLabActivity : ComponentActivity() {
         }
     }
 
-    private fun saveAsCustom(pattern: PixelPattern, message: String) {
-        toast(message)
+    private fun saveAsCustom(pattern: PixelPattern) {
         store.saveCustom(pattern)
         customPattern = pattern
         selectedId = "custom"
         continuousRotation = rotationAllowed("custom") && store.continuousRotation("custom")
-        updateStatus("$message Tap Send image to Glyph.")
+        updateStatus("Pattern updated.")
         if (connected) displayOnPhone()
     }
 
@@ -527,26 +676,14 @@ class NothingLabActivity : ComponentActivity() {
             openGlyphSettings()
             return
         }
-        if (connected) {
-            displayOnPhone()
-            return
-        }
-        if (manager != null) stopLive(updateStatus = false)
-        try {
-            val current = GlyphMatrixManager.getInstance(applicationContext)
-            if (current == null) {
-                updateStatus("Nothing Glyph Matrix service is unavailable")
-                toast("Nothing Glyph Matrix service is unavailable")
-                return
-            }
-            manager = current
-            updateStatus("Connecting to Glyph Matrix...")
-            current.init(callback)
-        } catch (e: Exception) {
-            Log.e(TAG, "Cannot start Glyph live preview", e)
-            updateStatus("Could not connect: ${e.javaClass.simpleName}")
-            toast("Could not connect: ${e.javaClass.simpleName}")
-            stopLive(updateStatus = false)
+        if (alwaysOnActive == true) {
+            updateStatus("Always-on Glyph is active. Previewing \"$selectedId\" now.")
+            toast("Preview started")
+            startDirectPreview()
+        } else {
+            updateStatus("Enable Nothing Lab in Always-on Glyph settings to use this design.")
+            toast("Open Glyph settings to enable Nothing Lab")
+            openToySettings()
         }
     }
 
@@ -560,14 +697,31 @@ class NothingLabActivity : ComponentActivity() {
         }
         try {
             val activeId = previewPatternId ?: selectedId
-            val pattern = if (activeId == "custom") customPattern else GlyphPatterns.build(activeId, this)
-            GlyphRenderer.sendFromActivity(applicationContext, current, pattern, store, rotationDegrees)
+            val animation = GlyphAnimationCatalog.find(activeId)
             val title = GlyphPatterns.entries.first { it.id == activeId }.title
+            if (animation != null) {
+                if (activeAnimationId != activeId) {
+                    activeAnimationId = activeId
+                    animationPlayer = GlyphAnimationPlayer(GlyphAnimationCatalog.load(this, activeId))
+                    animationPlayer?.reset(System.currentTimeMillis())
+                }
+                val player = animationPlayer ?: return
+                val frame = player.frameAt(System.currentTimeMillis())
+                GlyphRenderer.sendAnimationFrame(current, frame, store)
+                animationHandler.removeCallbacks(animationTick)
+                animationHandler.postDelayed(animationTick, frame.durationMs)
+            } else {
+                animationHandler.removeCallbacks(animationTick)
+                activeAnimationId = null
+                animationPlayer = null
+                val pattern = if (activeId == "custom") customPattern else GlyphPatterns.build(activeId, this)
+                GlyphRenderer.sendFromActivity(applicationContext, current, pattern, store, rotationDegrees)
+            }
             updateStatus(
                 if (previewAutoStopRunnable != null) {
-                    "Previewing '$title' - turns off automatically in 10s, or tap Stop preview."
+                    "Previewing '$title' · stops automatically in 10 seconds."
                 } else {
-                    "Showing '$title' on the rear Glyph Matrix."
+                    "'$title' is active on the rear Glyph."
                 },
             )
         } catch (e: Exception) {
@@ -579,8 +733,12 @@ class NothingLabActivity : ComponentActivity() {
 
     private fun stopLive(updateStatus: Boolean = true) {
         cancelPreviewAutoStop()
+        store.foregroundPreviewActive = false
         previewPatternId = null
         dynamicRefreshHandler.removeCallbacks(dynamicRefreshTick)
+        animationHandler.removeCallbacks(animationTick)
+        activeAnimationId = null
+        animationPlayer = null
         rotationDegrees = 0
         rotationHandler.removeCallbacks(rotationTick)
         val current = manager
@@ -637,15 +795,72 @@ class NothingLabActivity : ComponentActivity() {
             null,
         )?.use { cursor ->
             if (!cursor.moveToFirst() || cursor.columnCount == 0) return@use false
-            // Match only our package name. "GlyphToyService" is Nothing's sample class name -
-            // other third-party toys that never renamed it would false-positive as "us" too.
+            // Nothing OS exposes the active toy's label here, not its package name.
+            // Match both forms because the provider varies by Nothing OS version.
+            val packageMarker = packageName
+            val labelMarker = "Personal Glyph Lab"
             (0 until cursor.columnCount).any { column ->
-                cursor.getString(column).orEmpty().contains(packageName, ignoreCase = true)
+                val value = cursor.getString(column).orEmpty()
+                value.contains(packageMarker, ignoreCase = true) ||
+                    value.contains(labelMarker, ignoreCase = true)
             }
         }
     } catch (e: Exception) {
         Log.w(TAG, "Could not read active Always-on Glyph Toy", e)
         null
+    }
+
+    private fun notificationEnabled(id: String): Boolean = when (id) {
+        "whatsapp_notification" -> store.whatsappAlertsEnabled
+        "gmail_notification" -> store.gmailAlertsEnabled
+        "instagram_notification" -> store.instagramAlertsEnabled
+        "facebook_notification" -> store.facebookAlertsEnabled
+        "messenger_notification" -> store.messengerAlertsEnabled
+        "discord_notification" -> store.discordAlertsEnabled
+        "google_notification" -> store.googleAlertsEnabled
+        "xbox_notification" -> store.xboxAlertsEnabled
+        "youtube_notification" -> store.youtubeAlertsEnabled
+        "reddit_notification" -> store.redditAlertsEnabled
+        "viber_notification" -> store.viberAlertsEnabled
+        "outlook_notification" -> store.outlookAlertsEnabled
+        "x_notification" -> store.xAlertsEnabled
+        else -> false
+    }
+
+    private fun updateNotificationEnabled(id: String, enabled: Boolean) {
+        when (id) {
+            "whatsapp_notification" -> store.whatsappAlertsEnabled = enabled
+            "gmail_notification" -> store.gmailAlertsEnabled = enabled
+            "instagram_notification" -> store.instagramAlertsEnabled = enabled
+            "facebook_notification" -> store.facebookAlertsEnabled = enabled
+            "messenger_notification" -> store.messengerAlertsEnabled = enabled
+            "discord_notification" -> store.discordAlertsEnabled = enabled
+            "google_notification" -> store.googleAlertsEnabled = enabled
+            "xbox_notification" -> store.xboxAlertsEnabled = enabled
+            "youtube_notification" -> store.youtubeAlertsEnabled = enabled
+            "reddit_notification" -> store.redditAlertsEnabled = enabled
+            "viber_notification" -> store.viberAlertsEnabled = enabled
+            "outlook_notification" -> store.outlookAlertsEnabled = enabled
+            "x_notification" -> store.xAlertsEnabled = enabled
+        }
+        updateStatus("${GlyphPatterns.entries.firstOrNull { it.id == id }?.title ?: "Notification"} alerts ${if (enabled) "enabled" else "disabled"}.")
+    }
+
+    private fun testNotification(id: String) {
+        if (!notificationEnabled(id)) {
+            toast("Enable this notification Glyph first")
+            return
+        }
+        previewDesign(id, forceForeground = true)
+    }
+
+    private fun openNotificationSettings() {
+        try {
+            startActivity(Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"))
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not open notification access settings", e)
+            toast("Open Settings > Special app access > Notification access")
+        }
     }
 
     private fun openGlyphSettings() {
@@ -688,6 +903,7 @@ class NothingLabActivity : ComponentActivity() {
         const val DYNAMIC_REFRESH_INTERVAL_MS = 1000L
         const val PREVIEW_DURATION_MS = 10_000L
         const val GLYPH_ENABLED_SETTING = "led_effect_enable"
+        const val MAX_CUSTOM_JSON_BYTES = 2 * 1024 * 1024
         val DYNAMIC_PATTERN_IDS = setOf("battery", "volume", "day_progress")
     }
 }

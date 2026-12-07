@@ -1,69 +1,96 @@
-# Nothing Lab: Custom Glyph Matrix Patterns and Android Widgets
+# Nothing Lab
 
-[![Android](https://img.shields.io/badge/Android-Kotlin-3DDC84?logo=android&logoColor=white)](https://developer.android.com/)
-[![Minimum SDK](https://img.shields.io/badge/API-34%2B-blue)](https://developer.android.com/about/versions/14)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
-[![GitHub](https://img.shields.io/badge/GitHub-NothingLab-181717?logo=github)](https://github.com/bijay085/NothingLab)
+Nothing Lab is an open-source Android app for the Nothing Phone (4a) Pro. It combines Glyph Matrix animations, notification and time triggers, customizable Android widgets, and media wallpapers in one app.
 
-Nothing Lab is an open-source Android app for creating custom Glyph Matrix patterns and adding Nothing-style home-screen widgets. It is designed for the Nothing Phone (4a) Pro and combines a 13×13 Glyph editor, live device-status patterns, image-to-Glyph conversion, configurable Android widgets, and video wallpaper support.
+> Nothing Lab is an independent project and is not affiliated with Nothing Technology Limited. “Nothing Phone” and “Nothing OS” are trademarks of their respective owner.
 
-The project targets people searching for a **Nothing Phone Glyph Matrix app**, **custom Glyph patterns**, **Nothing Phone widgets**, or an **Android Glyph editor**. It uses the phone's monochrome Glyph hardware instead of attempting to reproduce the Glyph experience with an unrelated overlay or launcher replacement.
+## Features
 
-> Nothing Lab is an independent open-source project and is not affiliated with Nothing Technology Limited. “Nothing Phone” and “Nothing OS” are trademarks of their respective owner.
+### Glyph animations
 
-## What you can do
+- Phone (4a) Pro Glyph Museum v4 support with 137-LED animation frames.
+- Generic animation library with categorized filters:
+  - All
+  - Notification
+  - Trigger
+  - Animated
+  - Static
+- Animation previews choose a representative visible frame instead of an empty intro frame.
+- Custom JSON import with validation for the supported v4/137-LED format.
+- Brightness, rotation, preview, and Always-on Glyph Toy integration where supported.
 
-### Create custom Glyph Matrix patterns
+### Notification Glyphs
 
-- Draw on a 13×13 Glyph Matrix grid with 169 pixels.
-- Clear, fill, invert, preview, save, and reuse custom patterns.
-- Choose from categorized presets for shapes, weather, mood faces, festivals and religion, superhero-inspired designs, brands and games, and custom artwork.
-- Convert an image from Android's system photo picker into a local 13×13 monochrome Glyph preview before applying it.
-- Configure minimum and maximum pattern sizes for supported playback.
+Notification animations can be enabled or disabled individually and tested from their Edit action. Notification access is configured once from the app settings.
 
-### Display live Glyph information
+Supported notification integrations include:
 
-The live pattern system can represent current device state on the Glyph Matrix:
+- WhatsApp
+- Gmail
+- Instagram
+- Facebook
+- Messenger
+- Discord
+- Google
+- Xbox
+- YouTube
+- Reddit
+- Viber
+- Outlook
+- X
 
-- Battery percentage as a fill pattern
-- Charging state with a charging bolt and pulse behavior
-- Low-battery blink behavior
-- Media volume level
-- Progress through the current day
+### Trigger Glyphs
 
-Because the Glyph Matrix is monochrome, the app uses brightness, fill, and blink behavior rather than RGB colors.
+Trigger animations are disabled by default and can be configured individually:
 
-### Add Nothing-style Android widgets
+- Coffee/Tea time
+- Work notifications
+- Cigarette Puff
+- Weight Training
+- Charging
 
-Nothing Lab includes configurable home-screen widgets for:
+Scheduled triggers support multiple local time windows with 12-hour AM/PM time pickers. Charging triggers stop at the configured battery percentage and only run while the device is charging.
 
-- Round Clock
-- Rectangular Clock with date and alarm information
+### Widgets
+
+The app includes customizable Nothing-style widgets such as:
+
+- Round and rectangular clocks
+- Calendar and calendar agenda
 - Weather
 - Screen Time
-- Screen Time Large with top apps and privacy access
-- Device Health with battery, charging, health, and performance views
+- Device Health
 - Quick Actions
+- Year Progress
+- Focus Session
 - Fidget Spinner
+- Bottle Flip
 
-Widget settings and page state are persisted per widget instance where supported. Widgets use Android AppWidget and RemoteViews-compatible resources so they can be placed from the system launcher.
+Widget customization supports per-widget settings, previews, styles, transparent/no-border variants where available, and persistent configuration.
 
-### Use video wallpaper
+### Wallpapers
 
-The app includes a live wallpaper service for selecting a video to display behind the home and lock screens. Android's media permission and wallpaper flows are used for this feature.
+- Video, image, and GIF wallpaper selection.
+- Device media discovery with aspect-ratio and screen-fit guidance.
+- Smart crop and resize handling for different source dimensions.
+- Live wallpaper playback through Android's wallpaper service.
 
 ## Requirements
 
 - Android 14 or newer (API 34+)
 - Java 17
-- A compatible Nothing Phone for physical Glyph Matrix output
-- Nothing Glyph Matrix SDK 2.0 AAR supplied locally at `app/libs/glyph-matrix-sdk-2.0.aar`
+- A compatible Nothing Phone with Glyph Matrix hardware
+- Nothing Glyph Matrix SDK 2.0 AAR at:
 
-The SDK AAR is excluded from Git because it is a vendor binary. Obtain it through the appropriate Nothing developer distribution or place a licensed copy at the documented path before compiling.
+```
+app/libs/glyph-matrix-sdk-2.0.aar
+```
 
-## Build and test
+The vendor SDK binary is excluded from Git. Obtain it through the appropriate Nothing developer distribution and place a licensed copy at the documented path.
 
-Clone the repository and open it in Android Studio, or build from Windows PowerShell:
+## Build
+
+Open the project in Android Studio, or use Windows PowerShell:
 
 ```powershell
 git clone https://github.com/bijay085/NothingLab.git
@@ -71,44 +98,38 @@ cd NothingLab
 ./gradlew.bat :app:compileDebugKotlin
 ```
 
-Run the focused unit tests with:
+Focused unit tests:
 
 ```powershell
 ./gradlew.bat :app:testDebugUnitTest
 ```
 
-This project does not require building an APK to inspect or compile the Kotlin sources. A successful compile does not prove rear Glyph illumination, Nothing OS toy discovery, or Always-on behavior; those require testing on compatible physical hardware.
+A successful Kotlin compile does not prove rear Glyph illumination, Nothing OS toy discovery, Always-on behavior, or device-specific wallpaper behavior. Those require testing on compatible physical hardware.
+
+## Permissions
+
+Permissions are requested only when the related feature is used:
+
+- Notification access for notification Glyph triggers
+- Media access for wallpaper and image workflows
+- Location for weather
+- Usage access for Screen Time
+- Camera and flashlight access for relevant Quick Actions
+- Glyph Matrix access for rear Glyph output
+
+The app disables Android backup in its manifest.
 
 ## Project structure
 
 ```text
-app/src/main/java/dev/personal/glyphlab/       Glyph editor, presets, renderer, toy, wallpaper
-app/src/main/java/com/phoenix/nothingwidget/   Android home-screen widgets
+app/src/main/java/dev/personal/glyphlab/       Glyph library, parser, renderer, triggers, wallpaper
+app/src/main/java/com/phoenix/nothingwidget/   Widget implementations and customization
+app/src/main/assets/glyph/                     Validated Glyph animation JSON assets
 app/src/widgets/                               Widget resources and previews
 app/src/test/                                  Focused unit tests
 docs/PROJECT-REPORT.md                         Technical project report
 SETUP-WINDOWS.md                               Windows setup notes
 ```
-
-## Permissions and privacy
-
-Android may request permissions only when the related feature is used:
-
-- Internet and location for weather data
-- Usage access for Screen Time widgets
-- Media video access for video wallpaper and image/video workflows
-- Camera and flashlight access for relevant Quick Actions
-- Glyph Matrix access for rear Glyph output
-
-Review Android's permission prompts and grant only the access needed for the features you use. The app disables Android backup in its manifest.
-
-## Known hardware boundary
-
-The source includes the Glyph toy service and device integration, but hardware-specific behavior still needs validation on a physical compatible Nothing Phone. In particular, rear Glyph illumination, Nothing OS toy visibility, Always-on integration, and device-specific provider behavior should not be assumed from a successful source compilation alone.
-
-## Contributing
-
-Bug reports, widget ideas, Glyph pattern improvements, and pull requests are welcome. Keep new widgets isolated under `app/src/widgets`, reuse the existing visual system, and document any device-specific behavior.
 
 ## License
 

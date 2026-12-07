@@ -1,124 +1,319 @@
 package dev.personal.glyphlab
 
-import android.content.BroadcastReceiver
-import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Movie
+import android.graphics.Paint
+import android.graphics.RectF
 import android.media.MediaPlayer
-import android.os.BatteryManager
-import android.os.PowerManager
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.service.wallpaper.WallpaperService
 import android.util.Log
 import android.view.SurfaceHolder
+import kotlin.math.max
+import kotlin.math.min
 
 /**
- * Renders the chosen video behind the home (and, where the OS surfaces a separate keyguard
- * engine, lock) screen. The system creates one Engine per surface it needs to fill, so the
- * same code handles both without having to tell them apart.
+ * Renders the selected video, image, or GIF behind the home and lock screen.
  */
 class VideoWallpaperService : WallpaperService() {
-    override fun onCreateEngine(): Engine = VideoEngine()
+    override fun onCreateEngine(): Engine = WallpaperEngine()
 
-    private inner class VideoEngine : Engine() {
+    @Suppress("DEPRECATION")
+    private inner class WallpaperEngine : Engine() {
         private var player: MediaPlayer? = null
+        private var bitmap: Bitmap? = null
+        private var movie: Movie? = null
+        private var surfaceHolder: SurfaceHolder? = null
         private var surfaceReady = false
         private var visible = false
-        private var receiverRegistered = false
+        private var animationScheduled = false
+        private var videoLoading = false
+        private var videoPrepared = false
+        private var movieStartUptime = 0L
+        private var movieTimeMs = 0L
 
-        private val powerManager by lazy { getSystemService(POWER_SERVICE) as PowerManager }
-        private val batteryManager by lazy { getSystemService(BATTERY_SERVICE) as BatteryManager }
+        private val handler = Handler(Looper.getMainLooper())
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
 
-        private val batteryReceiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context?, intent: Intent?) = refreshPlayPauseState()
+        private val frameRunnable = object : Runnable {
+            override fun run() {
+                val currentMovie = movie ?: return
+                if (!shouldPlay()) {
+                    animationScheduled = false
+                    drawMovieFrame(currentMovie, movieTimeMs)
+                    return
+                }
+                val duration = currentMovie.duration().coerceAtLeast(DEFAULT_GIF_DURATION_MS)
+                movieTimeMs = ((SystemClock.uptimeMillis() - movieStartUptime) % duration).toLong()
+                drawMovieFrame(currentMovie, movieTimeMs)
+                handler.postDelayed(this, GIF_FRAME_INTERVAL_MS)
+            }
         }
 
         override fun onCreate(surfaceHolder: SurfaceHolder) {
             super.onCreate(surfaceHolder)
-            registerReceiver(
-                batteryReceiver,
-                IntentFilter().apply {
-                    addAction(Intent.ACTION_BATTERY_CHANGED)
-                    addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
-                },
-                RECEIVER_NOT_EXPORTED,
-            )
-            receiverRegistered = true
         }
 
         override fun onSurfaceCreated(holder: SurfaceHolder) {
             super.onSurfaceCreated(holder)
+            surfaceHolder = holder
             surfaceReady = true
-            startOrAttachPlayer(holder)
+            // Android's preview surface can be created before the first visibility callback.
+            visible = true
+            startOrAttachAsset(holder)
+            handler.post { refreshPlaybackState() }
         }
 
         override fun onSurfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
             super.onSurfaceChanged(holder, format, width, height)
-            player?.setSurface(holder.surface)
+            surfaceHolder = holder
+            surfaceReady = true
+            if (player == null) {
+                drawCurrentAsset()
+                handler.post { if (surfaceReady) drawCurrentAsset() }
+            }
+            refreshPlaybackState()
+        }
+
+        override fun onSurfaceRedrawNeeded(holder: SurfaceHolder) {
+            super.onSurfaceRedrawNeeded(holder)
+            surfaceHolder = holder
+            surfaceReady = true
+            visible = true
+            if (player == null && movie == null && bitmap == null) {
+                startOrAttachAsset(holder)
+            } else {
+                if (!videoPrepared && player == null) drawCurrentAsset()
+                refreshPlaybackState()
+            }
         }
 
         override fun onVisibilityChanged(visible: Boolean) {
             this.visible = visible
-            refreshPlayPauseState()
+            if (visible && player == null && movie == null && bitmap == null) {
+                surfaceHolder?.let { startOrAttachAsset(it) }
+            } else {
+                refreshPlaybackState()
+            }
         }
 
         override fun onSurfaceDestroyed(holder: SurfaceHolder) {
             surfaceReady = false
-            releasePlayer()
+            surfaceHolder = null
+            releaseAsset()
             super.onSurfaceDestroyed(holder)
         }
 
         override fun onDestroy() {
-            if (receiverRegistered) {
-                try {
-                    unregisterReceiver(batteryReceiver)
-                } catch (e: Exception) {
-                    Log.w(TAG, "Battery receiver already unregistered", e)
-                }
-                receiverRegistered = false
-            }
-            releasePlayer()
+            releaseAsset()
             super.onDestroy()
         }
 
-        private fun startOrAttachPlayer(holder: SurfaceHolder) {
-            val file = WallpaperStore.videoFile(this@VideoWallpaperService)
-            if (!file.exists()) return
-            releasePlayer()
+        private fun startOrAttachAsset(holder: SurfaceHolder) {
+            val file = WallpaperStore.currentFile(this@VideoWallpaperService) ?: return
+            val mimeType = WallpaperStore.mimeType(this@VideoWallpaperService).orEmpty()
+            if (mimeType.startsWith("video/") && (player != null || videoLoading)) return
+            releaseAsset()
+            try {
+                if (mimeType.startsWith("video/")) {
+                    startVideo(file, holder)
+                } else if (mimeType == "image/gif") {
+                    startGif(file)
+                } else {
+                    bitmap = BitmapFactory.decodeFile(file.absolutePath)
+                        ?: throw IllegalStateException("Could not decode image")
+                    drawCurrentAsset()
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Could not load wallpaper asset", e)
+                releaseAsset()
+            }
+        }
+
+        private fun startVideo(file: java.io.File, holder: SurfaceHolder) {
+            videoLoading = true
+            videoPrepared = false
             try {
                 player = MediaPlayer().apply {
                     setDataSource(file.absolutePath)
                     isLooping = true
-                    setSurface(holder.surface)
+                    setVideoScalingMode(
+                        when (WallpaperStore.fitMode(this@VideoWallpaperService)) {
+                            WallpaperFitMode.FIT -> MediaPlayer.VIDEO_SCALING_MODE_SCALE_TO_FIT
+                            WallpaperFitMode.FILL, WallpaperFitMode.SMART_CROP ->
+                                MediaPlayer.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING
+                        },
+                    )
                     setVolume(0f, 0f)
-                    prepare()
+                    setOnPreparedListener { prepared ->
+                        if (player === prepared) {
+                            videoLoading = false
+                            videoPrepared = true
+                            prepared.setSurface(holder.surface)
+                            bitmap?.let { if (!it.isRecycled) it.recycle() }
+                            bitmap = null
+                            if (shouldPlay()) {
+                                try {
+                                    prepared.start()
+                                } catch (e: Exception) {
+                                    Log.e(TAG, "Playback could not start after prepare", e)
+                                }
+                            }
+                        }
+                    }
+                    setOnErrorListener { _, what, extra ->
+                        Log.e(TAG, "Video playback failed: $what/$extra")
+                        videoLoading = false
+                        releaseAsset()
+                        true
+                    }
+                    prepareAsync()
                 }
-                refreshPlayPauseState()
             } catch (e: Exception) {
+                videoLoading = false
                 Log.e(TAG, "Could not start video wallpaper", e)
-                releasePlayer()
+                releaseAsset()
             }
         }
 
-        private fun refreshPlayPauseState() {
-            val current = player ?: return
-            val shouldPlay = visible && surfaceReady && !isBatteryConstrained()
+        private fun startGif(file: java.io.File) {
+            file.inputStream().use { input ->
+                movie = Movie.decodeStream(input)
+            }
+            if (movie == null) throw IllegalStateException("Could not decode GIF")
+            movieTimeMs = 0L
+            refreshPlaybackState()
+        }
+
+        private fun refreshPlaybackState() {
+            val current = player
+            if (current != null) {
+                if (!videoPrepared) return
+                val shouldPlay = shouldPlay()
+                try {
+                    if (shouldPlay && !current.isPlaying) {
+                        current.start()
+                    } else if (!shouldPlay && current.isPlaying) {
+                        current.pause()
+                    }
+                } catch (e: Exception) {
+                    Log.w(TAG, "Could not toggle video playback", e)
+                }
+                return
+            }
+
+            if (movie != null) {
+                if (shouldPlay()) {
+                    if (!animationScheduled) {
+                        movieStartUptime = SystemClock.uptimeMillis() - movieTimeMs
+                        animationScheduled = true
+                        handler.post(frameRunnable)
+                    }
+                } else {
+                    stopAnimation()
+                    drawCurrentAsset()
+                }
+            } else {
+                drawCurrentAsset()
+            }
+        }
+
+        private fun shouldPlay(): Boolean =
+            surfaceReady && visible
+
+        private fun stopAnimation() {
+            if (animationScheduled) {
+                handler.removeCallbacks(frameRunnable)
+                animationScheduled = false
+                movie?.let {
+                    val duration = it.duration().coerceAtLeast(DEFAULT_GIF_DURATION_MS)
+                    movieTimeMs = (SystemClock.uptimeMillis() - movieStartUptime) % duration
+                }
+            }
+        }
+
+        private fun drawCurrentAsset() {
+            movie?.let { drawMovieFrame(it, movieTimeMs) }
+                ?: bitmap?.let { drawBitmapFrame(it) }
+        }
+
+        private fun drawMovieFrame(currentMovie: Movie, timeMs: Long) {
+            currentMovie.setTime(timeMs.toInt())
+            drawToSurface { canvas ->
+                val scale = scaleFor(
+                    canvas.width,
+                    canvas.height,
+                    currentMovie.width(),
+                    currentMovie.height(),
+                )
+                val drawWidth = currentMovie.width() * scale
+                val drawHeight = currentMovie.height() * scale
+                canvas.save()
+                canvas.translate((canvas.width - drawWidth) / 2f, (canvas.height - drawHeight) / 2f)
+                canvas.scale(scale, scale)
+                currentMovie.draw(canvas, 0f, 0f)
+                canvas.restore()
+            }
+        }
+
+        private fun scaleFor(canvasWidth: Int, canvasHeight: Int, mediaWidth: Int, mediaHeight: Int): Float {
+            val widthScale = canvasWidth.toFloat() / mediaWidth.coerceAtLeast(1)
+            val heightScale = canvasHeight.toFloat() / mediaHeight.coerceAtLeast(1)
+            return when (WallpaperStore.fitMode(this@VideoWallpaperService)) {
+                WallpaperFitMode.FIT -> min(widthScale, heightScale)
+                WallpaperFitMode.FILL, WallpaperFitMode.SMART_CROP -> max(widthScale, heightScale)
+            }
+        }
+
+        private fun drawBitmapFrame(currentBitmap: Bitmap) {
+            drawToSurface { canvas ->
+                val scale = scaleFor(
+                    canvas.width,
+                    canvas.height,
+                    currentBitmap.width,
+                    currentBitmap.height,
+                )
+                val drawWidth = currentBitmap.width * scale
+                val drawHeight = currentBitmap.height * scale
+                canvas.drawBitmap(
+                    currentBitmap,
+                    null,
+                    RectF(
+                        (canvas.width - drawWidth) / 2f,
+                        (canvas.height - drawHeight) / 2f,
+                        (canvas.width + drawWidth) / 2f,
+                        (canvas.height + drawHeight) / 2f,
+                    ),
+                    paint,
+                )
+            }
+        }
+
+        private fun drawToSurface(draw: (Canvas) -> Unit) {
+            val holder = surfaceHolder ?: return
+            if (!holder.surface.isValid) {
+                handler.postDelayed({ if (surfaceReady) drawCurrentAsset() }, SURFACE_RETRY_DELAY_MS)
+                return
+            }
+            var canvas: Canvas? = null
             try {
-                if (shouldPlay && !current.isPlaying) current.start()
-                else if (!shouldPlay && current.isPlaying) current.pause()
+                canvas = holder.lockCanvas()
+                canvas?.drawColor(Color.BLACK)
+                canvas?.let(draw)
             } catch (e: Exception) {
-                Log.w(TAG, "Could not toggle video wallpaper playback", e)
+                Log.w(TAG, "Could not draw wallpaper frame", e)
+            } finally {
+                if (canvas != null) holder.unlockCanvasAndPost(canvas)
             }
         }
 
-        // Falls back to a frozen frame under battery saver or low battery, rather than letting
-        // the wallpaper itself be the thing that drains a phone that's already running low.
-        private fun isBatteryConstrained(): Boolean {
-            if (powerManager.isPowerSaveMode) return true
-            val level = batteryManager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
-            return level in 1..LOW_BATTERY_THRESHOLD
-        }
-
-        private fun releasePlayer() {
+        private fun releaseAsset() {
+            stopAnimation()
             player?.let {
                 try {
                     it.stop()
@@ -128,11 +323,18 @@ class VideoWallpaperService : WallpaperService() {
                 it.release()
             }
             player = null
+            videoLoading = false
+            videoPrepared = false
+            movie = null
+            bitmap?.let { if (!it.isRecycled) it.recycle() }
+            bitmap = null
         }
     }
 
     private companion object {
         const val TAG = "VideoWallpaper"
-        const val LOW_BATTERY_THRESHOLD = 15
+        const val GIF_FRAME_INTERVAL_MS = 33L
+        const val DEFAULT_GIF_DURATION_MS = 1000
+        const val SURFACE_RETRY_DELAY_MS = 100L
     }
 }

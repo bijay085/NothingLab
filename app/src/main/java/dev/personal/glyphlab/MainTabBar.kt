@@ -21,7 +21,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.phoenix.nothingwidget.ui.theme.AppTheme
 
-val MAIN_TAB_LABELS = listOf("Glyph Lab", "Wallpaper", "Widgets")
+val MAIN_TAB_LABELS = listOf("Widgets", "Wallpaper", "Glyph")
 
 @Composable
 fun MainTabBar(

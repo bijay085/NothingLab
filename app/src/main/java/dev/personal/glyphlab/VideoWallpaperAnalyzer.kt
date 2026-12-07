@@ -38,7 +38,9 @@ object VideoWallpaperAnalyzer {
             if (width <= 0 || height <= 0) {
                 return VideoSuitability(width, height, duration, VideoSuitability.Verdict.UNREADABLE, "Couldn't read this video's resolution.")
             }
-            return VideoSuitability(width, height, duration, verdict(context, width, height), detail(context, width, height))
+            val screen = screenSize(context)
+            val verdict = verdict(width, height, screen)
+            return VideoSuitability(width, height, duration, verdict, detail(width, height, screen, verdict))
         } finally {
             try {
                 retriever.release()
@@ -68,7 +70,9 @@ object VideoWallpaperAnalyzer {
         if (width <= 0 || height <= 0) {
             VideoSuitability.Verdict.UNREADABLE to "Resolution unknown"
         } else {
-            verdict(context, width, height) to detail(context, width, height)
+            val screen = screenSize(context)
+            val verdict = verdict(width, height, screen)
+            verdict to detail(width, height, screen, verdict)
         }
 
     private fun screenSize(context: Context): Pair<Int, Int> {
@@ -77,8 +81,12 @@ object VideoWallpaperAnalyzer {
         return bounds.width() to bounds.height()
     }
 
-    private fun verdict(context: Context, width: Int, height: Int): VideoSuitability.Verdict {
-        val (screenW, screenH) = screenSize(context)
+    private fun verdict(
+        width: Int,
+        height: Int,
+        screen: Pair<Int, Int>,
+    ): VideoSuitability.Verdict {
+        val (screenW, screenH) = screen
         val videoAspect = width.toDouble() / height
         val screenAspect = screenW.toDouble() / screenH
         if (kotlin.math.abs(videoAspect - screenAspect) / screenAspect > ASPECT_TOLERANCE) {
@@ -88,9 +96,14 @@ object VideoWallpaperAnalyzer {
         return VideoSuitability.Verdict.GOOD
     }
 
-    private fun detail(context: Context, width: Int, height: Int): String {
-        val (screenW, screenH) = screenSize(context)
-        return when (verdict(context, width, height)) {
+    private fun detail(
+        width: Int,
+        height: Int,
+        screen: Pair<Int, Int>,
+        verdict: VideoSuitability.Verdict,
+    ): String {
+        val (screenW, screenH) = screen
+        return when (verdict) {
             VideoSuitability.Verdict.GOOD ->
                 "${width}x$height - matches your ${screenW}x$screenH screen well."
             VideoSuitability.Verdict.LOW_RESOLUTION ->

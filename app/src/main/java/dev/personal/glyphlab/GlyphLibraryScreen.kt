@@ -1,5 +1,6 @@
 package dev.personal.glyphlab
 
+import android.app.TimePickerDialog
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -22,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
@@ -31,8 +33,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,6 +55,59 @@ import com.phoenix.nothingwidget.ui.theme.AppTheme
 import com.phoenix.nothingwidget.ui.theme.AppThemeMode
 
 private val ORIENTATION_SENSITIVE_IDS = setOf("battery", "volume", "day_progress")
+private val NOTIFICATION_GLYPH_IDS = setOf(
+    "whatsapp_notification",
+    "gmail_notification",
+    "instagram_notification",
+    "facebook_notification",
+    "messenger_notification",
+    "discord_notification",
+    "google_notification",
+    "xbox_notification",
+    "youtube_notification",
+    "reddit_notification",
+    "viber_notification",
+    "outlook_notification",
+    "x_notification",
+)
+private val TRIGGER_GLYPH_IDS = setOf(
+    "coffee_trigger",
+    "work_notification_trigger",
+    "cigarette_puff_trigger",
+    "charging_trigger",
+    "weight_training_trigger",
+)
+
+private fun parseTriggerWindows(value: String): List<Pair<Int, Int>> =
+    value.split(",").mapNotNull { raw ->
+        val parts = raw.trim().split("-")
+        if (parts.size != 2) return@mapNotNull null
+        fun parseTime(text: String): Int? {
+            val time = text.trim().split(":")
+            val hour = time.getOrNull(0)?.toIntOrNull() ?: return null
+            val minute = time.getOrNull(1)?.toIntOrNull() ?: return null
+            return if (hour in 0..23 && minute in 0..59) hour * 60 + minute else null
+        }
+        val start = parseTime(parts[0]) ?: return@mapNotNull null
+        val end = parseTime(parts[1]) ?: return@mapNotNull null
+        start to end
+    }.ifEmpty { listOf(7 * 60 to 7 * 60 + 30) }
+
+private fun formatTriggerTime(minutes: Int): String {
+    val hour24 = (minutes / 60) % 24
+    val minute = minutes % 60
+    val suffix = if (hour24 < 12) "AM" else "PM"
+    val hour12 = when (val hour = hour24 % 12) {
+        0 -> 12
+        else -> hour
+    }
+    return "%d:%02d %s".format(hour12, minute, suffix)
+}
+
+private fun encodeTriggerWindows(windows: List<Pair<Int, Int>>): String =
+    windows.joinToString(",") { (start, end) ->
+        "%02d:%02d-%02d:%02d".format(start / 60, start % 60, end / 60, end % 60)
+    }
 
 @Composable
 fun GlyphLibraryScreen(
@@ -58,7 +116,6 @@ fun GlyphLibraryScreen(
     dynamicRevision: Int,
     selectedId: String,
     pattern: PixelPattern,
-    pendingImportPattern: PixelPattern?,
     brightness: Int,
     connected: Boolean,
     glyphEnabled: Boolean,
@@ -68,6 +125,10 @@ fun GlyphLibraryScreen(
     chargingBlinkIntervalSec: Int,
     onPatternSelected: (String) -> Unit,
     onPreviewDesign: (String) -> Unit,
+    onClearGlyph: () -> Unit,
+    notificationEnabled: (String) -> Boolean,
+    onNotificationEnabledChanged: (String, Boolean) -> Unit,
+    onTestNotification: (String) -> Unit,
     onBrightnessChanged: (Int) -> Unit,
     onChargingBlinkIntervalChanged: (Int) -> Unit,
     onRotatePattern: () -> Unit,
@@ -75,27 +136,51 @@ fun GlyphLibraryScreen(
     onShowPattern: () -> Unit,
     onOpenGlyphSettings: () -> Unit,
     onStopPreview: () -> Unit,
-    onEditCustom: () -> Unit,
-    onImportImage: () -> Unit,
-    onApplyImportedImage: (PixelPattern) -> Unit,
-    onDismissImportedImage: () -> Unit,
+    onImportJson: () -> Unit,
+    onImportJsonText: (String) -> Boolean,
     onOpenToySettings: () -> Unit,
+    onOpenNotificationSettings: () -> Unit,
+
 ) {
     val context = LocalContext.current
     val colors = AppTheme.colors
     val dimensions = AppTheme.dimensions
-    val selected = GlyphPatterns.entries.first { it.id == selectedId }
-    var showControls by rememberSaveable { mutableStateOf(false) }
-    var showBatteryBlinkSettings by rememberSaveable { mutableStateOf(false) }
-
-    val selectableEntries = remember { GlyphPatterns.entries.filterNot { it.id == "custom" } }
-    val categories = remember(selectableEntries) {
-        listOf("All") + selectableEntries.map { it.category }.distinct()
+    val selected = GlyphPatterns.entries.firstOrNull { it.id == selectedId }
+        ?: GlyphPatterns.entries.first()
+    val activeTitle = if (selectedId == "custom" && pattern.encode().none { it == '1' }) {
+        "No active glyph"
+    } else {
+        selected.title
     }
+    var showControls by rememberSaveable { mutableStateOf(false) }
+    var notificationEditorId by rememberSaveable { mutableStateOf<String?>(null) }
+    var notificationEditorEnabled by rememberSaveable { mutableStateOf(true) }
+    var triggerEditorId by rememberSaveable { mutableStateOf<String?>(null) }
+    var triggerEditorEnabled by rememberSaveable { mutableStateOf(true) }
+    var triggerEditorValue by rememberSaveable { mutableStateOf("") }
+    var showBatteryBlinkSettings by rememberSaveable { mutableStateOf(false) }
+    var showJsonPaste by rememberSaveable { mutableStateOf(false) }
+    var pastedJson by rememberSaveable { mutableStateOf("") }
+
+    val selectableEntries = remember {
+        GlyphPatterns.selectableEntries().filterNot { it.id == "custom" || it.id == "custom_animation" }
+    }
+    val filterTabs = listOf("All", "Notification", "Trigger", "Animated", "Static")
     var selectedCategory by rememberSaveable { mutableStateOf("All") }
-    val visibleGroups = remember(selectableEntries, selectedCategory) {
+    val activeFilter = selectedCategory.takeIf { it in filterTabs } ?: "All"
+    val visibleGroups = remember(selectableEntries, activeFilter) {
         selectableEntries
-            .filter { selectedCategory == "All" || it.category == selectedCategory }
+            .filter { entry ->
+                when (activeFilter) {
+                    "Notification" -> entry.category == "Notifications"
+                    "Animated" -> entry.category !in setOf("Notifications", "Triggers") &&
+                        GlyphAnimationCatalog.find(entry.id) != null
+                    "Static" -> entry.category !in setOf("Notifications", "Triggers") &&
+                        GlyphAnimationCatalog.find(entry.id) == null
+                    "Trigger" -> entry.category == "Triggers"
+                    else -> entry.category !in setOf("Notifications", "Triggers")
+                }
+            }
             .groupBy { it.category }
     }
 
@@ -110,9 +195,12 @@ fun GlyphLibraryScreen(
         item(key = "glyph-header", contentType = "header") {
             Column(verticalArrangement = Arrangement.spacedBy(dimensions.itemSpacing)) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Text("Rear Glyph", style = AppTheme.typography.title, color = colors.textPrimary, modifier = Modifier.weight(1f))
-                    TextButton(onClick = onImportImage) {
-                        Text("Import", style = AppTheme.typography.button, color = colors.primary)
+                    Text("Glyph", style = AppTheme.typography.title, color = colors.textPrimary, modifier = Modifier.weight(1f))
+                    TextButton(onClick = onImportJson) {
+                        Text("JSON file", style = AppTheme.typography.button, color = colors.primary)
+                    }
+                    TextButton(onClick = { showJsonPaste = true }) {
+                        Text("Paste JSON", style = AppTheme.typography.button, color = colors.primary)
                     }
                     IconButton(onClick = { showControls = true }, modifier = Modifier.size(44.dp)) {
                         Icon(
@@ -135,25 +223,32 @@ fun GlyphLibraryScreen(
                     )
                 }
                 Text(
-                    "Choose what appears on the back of your phone.",
+                    "Choose an animation or live pattern for your rear Glyph.",
                     style = AppTheme.typography.subtitle,
                     color = colors.textSecondary,
                 )
                 GlyphCatalogCard(
-                    title = selected.title,
+                    title = activeTitle,
                     pattern = pattern,
                     tags = buildList {
-                        add("Selected design")
-                        add(if (!glyphEnabled) "Glyph disabled" else if (connected) "Previewing" else "Not showing")
+                        add("Active glyph")
+                        add(
+                            when {
+                                !glyphEnabled -> "Glyph disabled"
+                                connected -> "Live preview active"
+                                alwaysOnActive == true -> "Ready for Always-on"
+                                else -> "Ready to preview"
+                            },
+                        )
                         if (continuousRotation) add("Rotating")
                         if (selectedId == "custom") add("Imported")
                     },
                     selected = true,
-                    secondaryAction = if (selectedId == "custom") "Edit" to onEditCustom else null,
+                    secondaryAction = "Clear" to onClearGlyph,
                     primaryAction = when {
                         !glyphEnabled -> "Enable Glyph"
-                        connected -> "Refresh preview"
-                        else -> "Preview"
+                        connected -> "Preview active"
+                        else -> "Preview active"
                     } to if (glyphEnabled) onShowPattern else onOpenGlyphSettings,
                 )
                 Text(
@@ -170,14 +265,14 @@ fun GlyphLibraryScreen(
                     )
                 }
                 Spacer(Modifier.height(4.dp))
-                Text("Choose a design", style = AppTheme.typography.section, color = colors.textPrimary)
+                Text("Available designs", style = AppTheme.typography.section, color = colors.textPrimary)
             }
         }
 
         item(key = "category-chips", contentType = "filters") {
             CategoryChipRow(
-                categories = categories,
-                selected = selectedCategory,
+                categories = filterTabs,
+                selected = activeFilter,
                 onSelected = { selectedCategory = it },
                 modifier = Modifier.fillMaxWidth(),
                 contentPadding = PaddingValues(0.dp),
@@ -185,7 +280,7 @@ fun GlyphLibraryScreen(
         }
 
         visibleGroups.forEach { (category, entriesInCategory) ->
-            if (selectedCategory == "All") {
+            if (activeFilter == "All") {
                 item(key = "category-$category", contentType = "category") {
                     Text(category, style = AppTheme.typography.cardTitle, color = colors.textSecondary)
                 }
@@ -195,25 +290,46 @@ fun GlyphLibraryScreen(
                 key = { it.id },
                 contentType = { "glyph-card" },
             ) { entry ->
-                // Static shapes are built once and reused; dynamic ones rebuild only when
-                // their revision changes. The lazy list prevents off-screen cards from
-                // being composed and measured during launch or scrolling.
-                val itemPattern = remember(entry.id, if (entry.id in ORIENTATION_SENSITIVE_IDS) dynamicRevision else -1) {
-                    GlyphPatterns.build(entry.id, context)
+                // Keep JSON parsing off the main thread. Large animation assets must not
+                // block Compose while the Glyph tab is opening or scrolling.
+                val animationEntry = remember(entry.id) { GlyphAnimationCatalog.find(entry.id) }
+                val animation = produceState<GlyphAnimation?>(
+                    initialValue = null,
+                    key1 = entry.id,
+                ) {
+                    if (animationEntry != null) {
+                        value = withContext(Dispatchers.Default) {
+                            runCatching { GlyphAnimationCatalog.load(context, entry.id) }.getOrNull()
+                        }
+                    }
+                }
+                val itemPattern = remember(
+                    entry.id,
+                    animation.value,
+                    if (entry.id in ORIENTATION_SENSITIVE_IDS) dynamicRevision else -1,
+                ) {
+                    animation.value?.let { loaded ->
+                        val frame = loaded.representativeFrame()
+                        PixelPattern.fromPixels { x, y -> frame.brightnessAt(x, y) >= 24 }
+                    } ?: GlyphPatterns.build(entry.id, context)
                 }
                 GlyphCatalogCard(
                     title = entry.title,
                     pattern = itemPattern,
-                    tags = when (entry.id) {
-                        "battery" -> listOf(
+                    tags = when {
+                        animationEntry != null -> listOf(
+                            "Animated",
+                            animation.value?.let { "${it.frames.size} frames" } ?: "Loading",
+                        )
+                        entry.id == "battery" -> listOf(
                             "${DynamicGlyphPatterns.batteryPercent(context)}% battery",
                             "8 levels",
                             "Dynamic",
                         )
-                        "volume" -> listOf("Live volume", "Dynamic")
-                        "day_progress" -> listOf("Live day progress", "Dynamic")
+                        entry.id == "volume" -> listOf("Live volume", "Dynamic")
+                        entry.id == "day_progress" -> listOf("Live day progress", "Dynamic")
                         else -> listOf("${itemPattern.encode().count { it == '1' }} pixels")
-                    } + if (entry.id == selectedId) listOf("Selected") else emptyList(),
+                    } + if (entry.id == selectedId) listOf("Active") else emptyList(),
                     selected = entry.id == selectedId,
                     secondaryAction = "Preview" to { onPreviewDesign(entry.id) },
                     primaryAction = (if (entry.id == selectedId) "Selected" else "Select") to {
@@ -222,6 +338,15 @@ fun GlyphLibraryScreen(
                     primaryEnabled = entry.id != selectedId,
                     extraAction = when (entry.id) {
                         "battery" -> "Blink settings" to { showBatteryBlinkSettings = true }
+                        in NOTIFICATION_GLYPH_IDS -> "Edit" to {
+                            notificationEditorId = entry.id
+                            notificationEditorEnabled = notificationEnabled(entry.id)
+                        }
+                        in TRIGGER_GLYPH_IDS -> "Edit" to {
+                            triggerEditorId = entry.id
+                            triggerEditorEnabled = PatternStore(context).triggerEnabled(entry.id)
+                            triggerEditorValue = PatternStore(context).triggerSetting(entry.id)
+                        }
                         else -> null
                     },
                 )
@@ -315,6 +440,221 @@ fun GlyphLibraryScreen(
                     color = colors.textSecondary,
                     modifier = Modifier.clickable { onOpenToySettings() },
                 )
+                SecondaryActionButton(
+                    text = "Notification Access",
+                    onClick = onOpenNotificationSettings,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+    }
+
+    if (notificationEditorId != null) {
+        val editingId = notificationEditorId!!
+        val editingTitle = GlyphPatterns.entries.firstOrNull { it.id == editingId }?.title ?: "Notification Glyph"
+        Dialog(
+            onDismissRequest = { notificationEditorId = null },
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
+            Column(
+                modifier = Modifier
+                    .padding(24.dp)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(dimensions.cornerRadius))
+                    .background(colors.card)
+                    .border(1.dp, colors.cardBorder, RoundedCornerShape(dimensions.cornerRadius))
+                    .padding(dimensions.large),
+                verticalArrangement = Arrangement.spacedBy(dimensions.medium),
+            ) {
+                Text("Edit $editingTitle", style = AppTheme.typography.section, color = colors.textPrimary)
+                Text(
+                    "Configure this notification animation without changing your active Glyph.",
+                    style = AppTheme.typography.subtitle,
+                    color = colors.textSecondary,
+                )
+                SettingsToggleRow(
+                    label = "Alerts enabled",
+                    checked = notificationEditorEnabled,
+                    onCheckedChange = {
+                        notificationEditorEnabled = it
+                        onNotificationEnabledChanged(editingId, it)
+                    },
+                )
+                SecondaryActionButton(
+                    text = "Test alert",
+                    onClick = { onTestNotification(editingId) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+            }
+        }
+    }
+
+    if (triggerEditorId != null) {
+        val editingId = triggerEditorId!!
+        val triggerStore = remember { PatternStore(context) }
+        val isAirplane = editingId == "airplane_trigger"
+        val isCharging = editingId == "charging_trigger"
+        var triggerWindows by remember(editingId) {
+            mutableStateOf(parseTriggerWindows(triggerEditorValue))
+        }
+        Dialog(
+            onDismissRequest = { triggerEditorId = null },
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
+            Column(
+                modifier = Modifier
+                    .padding(24.dp)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(dimensions.cornerRadius))
+                    .background(colors.card)
+                    .border(1.dp, colors.cardBorder, RoundedCornerShape(dimensions.cornerRadius))
+                    .padding(dimensions.large),
+                verticalArrangement = Arrangement.spacedBy(dimensions.medium),
+            ) {
+                Text(
+                    "Edit ${GlyphPatterns.entries.first { it.id == editingId }.title}",
+                    style = AppTheme.typography.section,
+                    color = colors.textPrimary,
+                )
+                SettingsToggleRow(
+                    label = "Trigger enabled",
+                    checked = triggerEditorEnabled,
+                    onCheckedChange = { triggerEditorEnabled = it },
+                )
+                if (isAirplane) {
+                    Text(
+                        "Choose how long the Glyph stays active after airplane mode turns on.",
+                        style = AppTheme.typography.subtitle,
+                        color = colors.textSecondary,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        SecondaryActionButton(
+                            text = "Until turned off",
+                            onClick = { triggerEditorValue = "until_off" },
+                            modifier = Modifier.weight(1f),
+                            accent = triggerEditorValue == "until_off",
+                        )
+                        SecondaryActionButton(
+                            text = "Timed",
+                            onClick = { triggerEditorValue = "30" },
+                            modifier = Modifier.weight(1f),
+                            accent = triggerEditorValue != "until_off",
+                        )
+                    }
+                    if (triggerEditorValue != "until_off") {
+                        OutlinedTextField(
+                            value = triggerEditorValue,
+                            onValueChange = { triggerEditorValue = it.filter(Char::isDigit).take(4) },
+                            label = { Text("Minutes") },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                } else if (isCharging) {
+                    Text(
+                        "Charging limit",
+                        style = AppTheme.typography.cardTitle,
+                        color = colors.textPrimary,
+                    )
+                    OutlinedTextField(
+                        value = triggerEditorValue,
+                        onValueChange = {
+                            triggerEditorValue = it.filter(Char::isDigit).take(3)
+                        },
+                        label = { Text("Stop at battery percentage") },
+                        supportingText = { Text("The Glyph stays active while charging and stops at this level.") },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                } else {
+                    Text(
+                        "Active time windows",
+                        style = AppTheme.typography.cardTitle,
+                        color = colors.textPrimary,
+                    )
+                    Text(
+                        "Choose one or more periods. Times use your phone's local time.",
+                        style = AppTheme.typography.subtitle,
+                        color = colors.textSecondary,
+                    )
+                    triggerWindows.forEachIndexed { index, window ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            SecondaryActionButton(
+                                text = formatTriggerTime(window.first),
+                                onClick = {
+                                    TimePickerDialog(
+                                        context,
+                                        { _, hour, minute ->
+                                            triggerWindows = triggerWindows.toMutableList().also {
+                                                it[index] = (hour * 60 + minute) to it[index].second
+                                            }
+                                        },
+                                        window.first / 60,
+                                        window.first % 60,
+                                        false,
+                                    ).show()
+                                },
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text("to", color = colors.textSecondary)
+                            SecondaryActionButton(
+                                text = formatTriggerTime(window.second),
+                                onClick = {
+                                    TimePickerDialog(
+                                        context,
+                                        { _, hour, minute ->
+                                            triggerWindows = triggerWindows.toMutableList().also {
+                                                it[index] = it[index].first to (hour * 60 + minute)
+                                            }
+                                        },
+                                        window.second / 60,
+                                        window.second % 60,
+                                        false,
+                                    ).show()
+                                },
+                                modifier = Modifier.weight(1f),
+                            )
+                            TextButton(
+                                onClick = {
+                                    if (triggerWindows.size > 1) {
+                                        triggerWindows = triggerWindows.filterIndexed { item, _ -> item != index }
+                                    }
+                                },
+                            ) {
+                                Text("Remove", color = colors.primary)
+                            }
+                        }
+                    }
+                    SecondaryActionButton(
+                        text = "Add time",
+                        onClick = { triggerWindows = triggerWindows + (7 * 60 to 7 * 60 + 30) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (editingId == "work_notification_trigger") {
+                        Text(
+                            "Add another window if you want it to appear again before the workday ends.",
+                            style = AppTheme.typography.subtitle,
+                            color = colors.textSecondary,
+                        )
+                    }
+                }
+                PrimaryActionButton(
+                    text = "Save",
+                    onClick = {
+                        triggerStore.setTriggerEnabled(editingId, triggerEditorEnabled)
+                        triggerStore.setTriggerSetting(
+                            editingId,
+                            when {
+                                isAirplane || isCharging -> triggerEditorValue
+                                else -> encodeTriggerWindows(triggerWindows)
+                            },
+                        )
+                        triggerEditorId = null
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
     }
@@ -376,14 +716,12 @@ fun GlyphLibraryScreen(
         }
     }
 
-    val importPattern = pendingImportPattern
-    if (importPattern != null) {
+    if (showJsonPaste) {
         Dialog(
-            onDismissRequest = onDismissImportedImage,
+            onDismissRequest = { showJsonPaste = false },
             properties = DialogProperties(usePlatformDefaultWidth = false),
         ) {
             Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
                     .padding(24.dp)
                     .fillMaxWidth()
@@ -391,36 +729,44 @@ fun GlyphLibraryScreen(
                     .background(colors.card)
                     .border(1.dp, colors.cardBorder, RoundedCornerShape(dimensions.cornerRadius))
                     .padding(dimensions.large),
+                verticalArrangement = Arrangement.spacedBy(dimensions.medium),
             ) {
-                Text("Image preview", style = AppTheme.typography.section, color = colors.textPrimary)
-                Spacer(Modifier.height(6.dp))
+                Text("Paste Glyph JSON", style = AppTheme.typography.section, color = colors.textPrimary)
                 Text(
-                    "Review the converted 13 × 13 pattern before applying it.",
+                    "Only Glyph Museum v4 files for Phone (4a) Pro are accepted: 137 LEDs per frame.",
                     style = AppTheme.typography.subtitle,
                     color = colors.textSecondary,
                 )
-                Spacer(Modifier.height(dimensions.large))
-                GlyphPatternPreview(
-                    pattern = importPattern,
-                    modifier = Modifier.size(220.dp),
+                OutlinedTextField(
+                    value = pastedJson,
+                    onValueChange = { pastedJson = it },
+                    label = { Text("JSON") },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 8,
+                    maxLines = 16,
                 )
-                Spacer(Modifier.height(dimensions.large))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     SecondaryActionButton(
                         text = "Cancel",
-                        onClick = onDismissImportedImage,
+                        onClick = { showJsonPaste = false },
                         modifier = Modifier.weight(1f),
                         accent = false,
                     )
                     PrimaryActionButton(
-                        text = "Apply image",
-                        onClick = { onApplyImportedImage(importPattern) },
+                        text = "Import",
+                        onClick = {
+                            if (onImportJsonText(pastedJson)) {
+                                pastedJson = ""
+                                showJsonPaste = false
+                            }
+                        },
                         modifier = Modifier.weight(1f),
                     )
                 }
             }
         }
     }
+
 }
 
 @Composable

@@ -1,0 +1,4 @@
+<resources>
+    <string name="widget_focus_session_name">Focus Session</string>
+    <string name="widget_focus_session_description">Pomodoro focus timer with break sessions</string>
+</resources>

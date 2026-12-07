@@ -25,14 +25,51 @@ class GlyphToyService : Service() {
     private var listening = false
     private var batteryReceiverRegistered = false
     private var rotationDegrees = 0
+    private var activeAnimationId: String? = null
+    private var animationPlayer: GlyphAnimationPlayer? = null
+    private var lastOverrideId: String? = null
     private val tickHandler = Handler(Looper.getMainLooper())
     private val dynamicIds = setOf("battery", "volume", "day_progress")
     private val tick = object : Runnable {
         override fun run() {
             if (!registered) return
             val rotating = isRotating()
-            if (rotating || store.selectedId in dynamicIds) redraw()
-            tickHandler.postDelayed(this, if (rotating) ROTATION_INTERVAL_MS else DYNAMIC_INTERVAL_MS)
+            val notificationId = when {
+                store.whatsappNotificationActive -> WHATSAPP_ANIMATION_ID
+                store.gmailNotificationActive -> GMAIL_ANIMATION_ID
+                store.instagramNotificationActive -> INSTAGRAM_ANIMATION_ID
+                store.facebookNotificationActive -> FACEBOOK_ANIMATION_ID
+                store.messengerNotificationActive -> MESSENGER_ANIMATION_ID
+                store.discordNotificationActive -> DISCORD_ANIMATION_ID
+                store.googleNotificationActive -> GOOGLE_ANIMATION_ID
+                store.xboxNotificationActive -> XBOX_ANIMATION_ID
+                store.youtubeNotificationActive -> YOUTUBE_ANIMATION_ID
+                store.redditNotificationActive -> REDDIT_ANIMATION_ID
+                store.viberNotificationActive -> VIBER_ANIMATION_ID
+                store.outlookNotificationActive -> OUTLOOK_ANIMATION_ID
+                store.xNotificationActive -> X_ANIMATION_ID
+                store.workTriggerActive -> WORK_TRIGGER_ANIMATION_ID
+                store.coffeeTriggerActive -> COFFEE_TRIGGER_ANIMATION_ID
+                store.cigaretteTriggerActive -> CIGARETTE_PUFF_TRIGGER_ANIMATION_ID
+                store.chargingTriggerActive -> CHARGING_TRIGGER_ANIMATION_ID
+                store.weightTrainingTriggerActive -> WEIGHT_TRAINING_TRIGGER_ANIMATION_ID
+                else -> null
+            }
+            val notificationActive = notificationId != null
+            val overrideChanged = notificationId != lastOverrideId
+            lastOverrideId = notificationId
+            val activeId = notificationId ?: store.selectedId
+            val animated = GlyphAnimationCatalog.find(activeId) != null
+            if (notificationActive || overrideChanged || rotating || animated || store.selectedId in dynamicIds) redraw()
+            val delay = when {
+                notificationActive -> animationPlayer?.frameAt(System.currentTimeMillis())?.durationMs
+                    ?: DEFAULT_ANIMATION_FRAME_MS
+                rotating -> ROTATION_INTERVAL_MS
+                animated -> animationPlayer?.frameAt(System.currentTimeMillis())?.durationMs
+                    ?: DEFAULT_ANIMATION_FRAME_MS
+                else -> DYNAMIC_INTERVAL_MS
+            }
+            tickHandler.postDelayed(this, delay)
         }
     }
 
@@ -47,10 +84,63 @@ class GlyphToyService : Service() {
     }
 
     private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key == PatternStore.KEY_SELECTED || key == PatternStore.KEY_BRIGHTNESS ||
+        if (key == PatternStore.KEY_FOREGROUND_PREVIEW) {
+            if (!store.foregroundPreviewActive) redraw()
+        } else if (key == PatternStore.KEY_WHATSAPP_ALERT_UNTIL ||
+            key == PatternStore.KEY_GMAIL_ALERT_UNTIL ||
+            key == PatternStore.KEY_INSTAGRAM_ALERT_UNTIL ||
+            key == PatternStore.KEY_FACEBOOK_ALERT_UNTIL ||
+            key == PatternStore.KEY_MESSENGER_ALERT_UNTIL ||
+            key == PatternStore.KEY_DISCORD_ALERT_UNTIL ||
+            key == PatternStore.KEY_GOOGLE_ALERT_UNTIL ||
+            key == PatternStore.KEY_XBOX_ALERT_UNTIL ||
+            key == PatternStore.KEY_YOUTUBE_ALERT_UNTIL ||
+            key == PatternStore.KEY_REDDIT_ALERT_UNTIL ||
+            key == PatternStore.KEY_VIBER_ALERT_UNTIL ||
+            key == PatternStore.KEY_OUTLOOK_ALERT_UNTIL ||
+            key == PatternStore.KEY_X_ALERT_UNTIL) {
+            activeAnimationId = null
+            animationPlayer = null
+            if (registered) {
+                manager?.let { current ->
+                    GlyphRenderer.sendFromToy(
+                        applicationContext,
+                        current,
+                        store,
+                        0,
+                    )
+                }
+                tickHandler.postDelayed({ redraw() }, NOTIFICATION_FLASH_MS)
+            }
+        } else if (key == PatternStore.KEY_WHATSAPP_ALERTS_ENABLED ||
+            key == PatternStore.KEY_GMAIL_ALERTS_ENABLED ||
+            key == PatternStore.KEY_INSTAGRAM_ALERTS_ENABLED ||
+            key == PatternStore.KEY_FACEBOOK_ALERTS_ENABLED ||
+            key == PatternStore.KEY_MESSENGER_ALERTS_ENABLED ||
+            key == PatternStore.KEY_DISCORD_ALERTS_ENABLED ||
+            key == PatternStore.KEY_GOOGLE_ALERTS_ENABLED ||
+            key == PatternStore.KEY_XBOX_ALERTS_ENABLED ||
+            key == PatternStore.KEY_YOUTUBE_ALERTS_ENABLED ||
+            key == PatternStore.KEY_REDDIT_ALERTS_ENABLED ||
+            key == PatternStore.KEY_VIBER_ALERTS_ENABLED ||
+            key == PatternStore.KEY_OUTLOOK_ALERTS_ENABLED ||
+            key == PatternStore.KEY_X_ALERTS_ENABLED ||
+            key == PatternStore.KEY_COFFEE_TRIGGER_ENABLED ||
+            key == PatternStore.KEY_COFFEE_SCHEDULE ||
+            key == PatternStore.KEY_WORK_TRIGGER_ENABLED ||
+            key == PatternStore.KEY_WORK_SCHEDULE ||
+            key == PatternStore.KEY_CIGARETTE_TRIGGER_ENABLED ||
+            key == PatternStore.KEY_CIGARETTE_SCHEDULE ||
+            key == PatternStore.KEY_CHARGING_TRIGGER_ENABLED ||
+            key == PatternStore.KEY_CHARGING_LIMIT ||
+            key == PatternStore.KEY_WEIGHT_TRAINING_TRIGGER_ENABLED ||
+            key == PatternStore.KEY_WEIGHT_TRAINING_SCHEDULE ||
+            key == PatternStore.KEY_SELECTED || key == PatternStore.KEY_BRIGHTNESS ||
             key == PatternStore.KEY_CUSTOM || key == PatternStore.KEY_CHARGE_BLINK_SEC ||
             key?.startsWith(PatternStore.KEY_CONTINUOUS_ROTATION_PREFIX) == true
-        ) redraw()
+        ) {
+            redraw()
+        }
     }
 
     private val callback = object : GlyphMatrixManager.Callback {
@@ -114,12 +204,52 @@ class GlyphToyService : Service() {
     }
 
     private fun redraw() {
-        if (!registered) return
+        if (!registered || store.foregroundPreviewActive) return
         manager?.let {
             try {
-                if (isRotating()) rotationDegrees = (rotationDegrees + ROTATION_STEP_DEGREES) % 360
-                else rotationDegrees = 0
-                GlyphRenderer.sendFromToy(applicationContext, it, store, rotationDegrees)
+                val animationId = when {
+                    store.whatsappNotificationActive -> WHATSAPP_ANIMATION_ID
+                    store.gmailNotificationActive -> GMAIL_ANIMATION_ID
+                    store.instagramNotificationActive -> INSTAGRAM_ANIMATION_ID
+                    store.facebookNotificationActive -> FACEBOOK_ANIMATION_ID
+                    store.messengerNotificationActive -> MESSENGER_ANIMATION_ID
+                    store.discordNotificationActive -> DISCORD_ANIMATION_ID
+                    store.googleNotificationActive -> GOOGLE_ANIMATION_ID
+                    store.xboxNotificationActive -> XBOX_ANIMATION_ID
+                    store.youtubeNotificationActive -> YOUTUBE_ANIMATION_ID
+                    store.redditNotificationActive -> REDDIT_ANIMATION_ID
+                    store.viberNotificationActive -> VIBER_ANIMATION_ID
+                    store.outlookNotificationActive -> OUTLOOK_ANIMATION_ID
+                    store.xNotificationActive -> X_ANIMATION_ID
+                    store.workTriggerActive -> WORK_TRIGGER_ANIMATION_ID
+                    store.coffeeTriggerActive -> COFFEE_TRIGGER_ANIMATION_ID
+                    store.cigaretteTriggerActive -> CIGARETTE_PUFF_TRIGGER_ANIMATION_ID
+                    store.chargingTriggerActive -> CHARGING_TRIGGER_ANIMATION_ID
+                    store.weightTrainingTriggerActive -> WEIGHT_TRAINING_TRIGGER_ANIMATION_ID
+                    else -> store.selectedId
+                }
+                val animation = GlyphAnimationCatalog.find(animationId)
+                if (animation != null) {
+                    if (activeAnimationId != animationId) {
+                        activeAnimationId = animationId
+                        animationPlayer = GlyphAnimationPlayer(GlyphAnimationCatalog.load(this, animationId))
+                        animationPlayer?.reset(System.currentTimeMillis())
+                    }
+                    animationPlayer?.let { player ->
+                        GlyphRenderer.sendAnimationFrameFromToy(
+                            it,
+                            player.frameAt(System.currentTimeMillis()),
+                            store,
+                        )
+                    }
+                    rotationDegrees = 0
+                } else {
+                    activeAnimationId = null
+                    animationPlayer = null
+                    if (isRotating()) rotationDegrees = (rotationDegrees + ROTATION_STEP_DEGREES) % 360
+                    else rotationDegrees = 0
+                    GlyphRenderer.sendFromToy(applicationContext, it, store, rotationDegrees)
+                }
             } catch (e: Exception) {
                 Log.e(TAG, "Unable to show AOD Glyph frame", e)
             }
@@ -138,6 +268,7 @@ class GlyphToyService : Service() {
 
     private fun cleanup() {
         tickHandler.removeCallbacks(tick)
+        lastOverrideId = null
         if (listening) {
             store.preferences.unregisterOnSharedPreferenceChangeListener(prefListener)
             listening = false
@@ -162,5 +293,25 @@ class GlyphToyService : Service() {
         const val ROTATION_INTERVAL_MS = 50L
         const val ROTATION_STEP_DEGREES = 4
         const val DYNAMIC_INTERVAL_MS = 1000L
+        const val DEFAULT_ANIMATION_FRAME_MS = 40L
+        const val NOTIFICATION_FLASH_MS = 120L
+        const val WHATSAPP_ANIMATION_ID = "whatsapp_notification"
+        const val GMAIL_ANIMATION_ID = "gmail_notification"
+        const val INSTAGRAM_ANIMATION_ID = "instagram_notification"
+        const val FACEBOOK_ANIMATION_ID = "facebook_notification"
+        const val MESSENGER_ANIMATION_ID = "messenger_notification"
+        const val DISCORD_ANIMATION_ID = "discord_notification"
+        const val GOOGLE_ANIMATION_ID = "google_notification"
+        const val XBOX_ANIMATION_ID = "xbox_notification"
+        const val YOUTUBE_ANIMATION_ID = "youtube_notification"
+        const val REDDIT_ANIMATION_ID = "reddit_notification"
+        const val VIBER_ANIMATION_ID = "viber_notification"
+        const val OUTLOOK_ANIMATION_ID = "outlook_notification"
+        const val X_ANIMATION_ID = "x_notification"
+        const val COFFEE_TRIGGER_ANIMATION_ID = "coffee_trigger"
+        const val WORK_TRIGGER_ANIMATION_ID = "work_notification_trigger"
+        const val CIGARETTE_PUFF_TRIGGER_ANIMATION_ID = "cigarette_puff_trigger"
+        const val CHARGING_TRIGGER_ANIMATION_ID = "charging_trigger"
+        const val WEIGHT_TRAINING_TRIGGER_ANIMATION_ID = "weight_training_trigger"
     }
 }
