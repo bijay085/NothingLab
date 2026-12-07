@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="rectangular_clock_background">#09090B</color>
+    <color name="rectangular_clock_surface_highlight">#19191D</color>
+    <color name="rectangular_clock_background_navy">#243B5C</color>
+    <color name="rectangular_clock_background_black">#0A0A0A</color>
+    <color name="rectangular_clock_stroke">#19191D</color>
+    <color name="rectangular_clock_text">#FFFFFF</color>
+    <color name="rectangular_clock_text_secondary">#A6A6AE</color>
+    <color name="rectangular_clock_text_muted">#A6A6AE</color>
+    <color name="rectangular_clock_text_alarm">#FFFFFF</color>
+    <color name="rectangular_clock_accent">#FF3038</color>
+    <color name="rectangular_clock_dark_red">#8A0612</color>
+    <color name="rectangular_clock_alarm_icon">#FF3038</color>
+    <color name="rectangular_clock_alarm_background">#380C11</color>
+    <color name="rectangular_clock_divider">#606066</color>
+    <color name="rectangular_clock_glow">#FF3038</color>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_rectangular_clock_name">Rectangular Clock</string>
+    <string name="widget_rectangular_clock_description">Rectangular clock with date and alarm</string>
+    <string name="rectangular_clock_alarm_placeholder">No alarm</string>
+    <string name="rectangular_clock_next_alarm">NEXT ALARM</string>
+    <string name="rectangular_clock_subtitle">A BRIGHTER TOMORROW</string>
+</resources>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+    <TextView
+        android:id="@+id/rectangular_clock_alarm"
+        style="@style/RectangularClockAlarm.Clean" />
+
+    <TextView
+        android:id="@+id/rectangular_clock_alarm_digital"
+        style="@style/RectangularClockAlarm.Digital"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/rectangular_clock_alarm_spooky"
+        style="@style/RectangularClockAlarm.DarkSpooky"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/rectangular_clock_alarm_pixel"
+        style="@style/RectangularClockAlarm.PixelMono"
+        android:visibility="gone" />
+</merge>

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+    <TextClock
+        android:id="@+id/rectangular_clock_date"
+        style="@style/RectangularClockDate"
+        android:format12Hour="MMM d"
+        android:format24Hour="MMM d" />
+
+    <TextClock
+        android:id="@+id/rectangular_clock_date_ndot"
+        style="@style/RectangularClockDate.Ndot"
+        android:format12Hour="MMM d"
+        android:format24Hour="MMM d"
+        android:visibility="gone" />
+
+    <TextClock
+        android:id="@+id/rectangular_clock_date_digital"
+        style="@style/RectangularClockDate.Digital"
+        android:format12Hour="MMM d"
+        android:format24Hour="MMM d"
+        android:visibility="gone" />
+
+    <TextClock
+        android:id="@+id/rectangular_clock_date_clean"
+        style="@style/RectangularClockDate.Clean"
+        android:format12Hour="MMM d"
+        android:format24Hour="MMM d"
+        android:visibility="gone" />
+
+    <TextClock
+        android:id="@+id/rectangular_clock_date_spooky"
+        style="@style/RectangularClockDate.DarkSpooky"
+        android:format12Hour="MMM d"
+        android:format24Hour="MMM d"
+        android:visibility="gone" />
+
+    <TextClock
+        android:id="@+id/rectangular_clock_date_futuristic"
+        style="@style/RectangularClockDate.Futuristic"
+        android:format12Hour="MMM d"
+        android:format24Hour="MMM d"
+        android:visibility="gone" />
+
+    <TextClock
+        android:id="@+id/rectangular_clock_date_pixel"
+        style="@style/RectangularClockDate.PixelMono"
+        android:format12Hour="MMM d"
+        android:format24Hour="MMM d"
+        android:visibility="gone" />
+</merge>

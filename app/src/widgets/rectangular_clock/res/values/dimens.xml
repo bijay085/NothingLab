@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="rectangular_clock_text_time">80sp</dimen>
+    <dimen name="rectangular_clock_text_time_digital">78sp</dimen>
+    <dimen name="rectangular_clock_text_ampm">11sp</dimen>
+    <dimen name="rectangular_clock_text_date">13sp</dimen>
+    <dimen name="rectangular_clock_text_subtitle">8sp</dimen>
+    <dimen name="rectangular_clock_text_alarm">13sp</dimen>
+    <dimen name="rectangular_clock_text_alarm_label">8sp</dimen>
+    <dimen name="rectangular_clock_corner_s">18dp</dimen>
+    <dimen name="rectangular_clock_corner">28dp</dimen>
+    <dimen name="rectangular_clock_corner_l">36dp</dimen>
+</resources>

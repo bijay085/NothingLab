@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+    <TextClock
+        android:id="@+id/rectangular_clock_hour"
+        style="@style/RectangularClockDigits"
+        android:format12Hour="h:mm"
+        android:format24Hour="HH:mm" />
+
+    <TextClock
+        android:id="@+id/rectangular_clock_hour_sans"
+        style="@style/RectangularClockDigits.Clean"
+        android:format12Hour="h:mm"
+        android:format24Hour="HH:mm"
+        android:visibility="gone" />
+
+    <TextClock
+        android:id="@+id/rectangular_clock_hour_digital"
+        style="@style/RectangularClockDigits.Digital"
+        android:format12Hour="h:mm"
+        android:format24Hour="HH:mm"
+        android:visibility="gone" />
+
+    <TextClock
+        android:id="@+id/rectangular_clock_hour_futuristic"
+        style="@style/RectangularClockDigits.Futuristic"
+        android:format12Hour="h:mm"
+        android:format24Hour="HH:mm"
+        android:visibility="gone" />
+
+    <TextClock
+        android:id="@+id/rectangular_clock_hour_pixel"
+        style="@style/RectangularClockDigits.PixelMono"
+        android:format12Hour="h:mm"
+        android:format24Hour="HH:mm"
+        android:visibility="gone" />
+
+    <TextClock
+        android:id="@+id/rectangular_clock_hour_spooky"
+        style="@style/RectangularClockDigits.DarkSpooky"
+        android:format12Hour="h:mm"
+        android:format24Hour="HH:mm"
+        android:visibility="gone" />
+</merge>

@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="200"
+    android:viewportHeight="200">
+
+    <group android:pivotX="100" android:pivotY="100" android:rotation="0">
+        <path
+            android:fillColor="#25262A"
+            android:pathData="M92,108 L78,62 C84,56 116,56 122,62 L108,108 Z" />
+        <path
+            android:fillColor="#17181B"
+            android:pathData="M100,12 C116.57,12 130,25.43 130,42 C130,58.57 116.57,72 100,72 C83.43,72 70,58.57 70,42 C70,25.43 83.43,12 100,12 Z"
+            android:strokeColor="#E9E9EB"
+            android:strokeLineJoin="round"
+            android:strokeWidth="3" />
+        <path
+            android:fillColor="#0B0B0D"
+            android:pathData="M100,32 C105.52,32 110,36.48 110,42 C110,47.52 105.52,52 100,52 C94.48,52 90,47.52 90,42 C90,36.48 94.48,32 100,32 Z"
+            android:strokeColor="#FF3038"
+            android:strokeWidth="3" />
+        <path
+            android:fillColor="#F5F5F5"
+            android:pathData="M100,38 C102.21,38 104,39.79 104,42 C104,44.21 102.21,46 100,46 C97.79,46 96,44.21 96,42 C96,39.79 97.79,38 100,38 Z" />
+    </group>
+
+    <group android:pivotX="100" android:pivotY="100" android:rotation="120">
+        <path
+            android:fillColor="#25262A"
+            android:pathData="M92,108 L78,62 C84,56 116,56 122,62 L108,108 Z" />
+        <path
+            android:fillColor="#17181B"
+            android:pathData="M100,12 C116.57,12 130,25.43 130,42 C130,58.57 116.57,72 100,72 C83.43,72 70,58.57 70,42 C70,25.43 83.43,12 100,12 Z"
+            android:strokeColor="#E9E9EB"
+            android:strokeLineJoin="round"
+            android:strokeWidth="3" />
+        <path
+            android:fillColor="#0B0B0D"
+            android:pathData="M100,32 C105.52,32 110,36.48 110,42 C110,47.52 105.52,52 100,52 C94.48,52 90,47.52 90,42 C90,36.48 94.48,32 100,32 Z"
+            android:strokeColor="#FF3038"
+            android:strokeWidth="3" />
+        <path
+            android:fillColor="#F5F5F5"
+            android:pathData="M100,38 C102.21,38 104,39.79 104,42 C104,44.21 102.21,46 100,46 C97.79,46 96,44.21 96,42 C96,39.79 97.79,38 100,38 Z" />
+    </group>
+
+    <group android:pivotX="100" android:pivotY="100" android:rotation="240">
+        <path
+            android:fillColor="#25262A"
+            android:pathData="M92,108 L78,62 C84,56 116,56 122,62 L108,108 Z" />
+        <path
+            android:fillColor="#17181B"
+            android:pathData="M100,12 C116.57,12 130,25.43 130,42 C130,58.57 116.57,72 100,72 C83.43,72 70,58.57 70,42 C70,25.43 83.43,12 100,12 Z"
+            android:strokeColor="#E9E9EB"
+            android:strokeLineJoin="round"
+            android:strokeWidth="3" />
+        <path
+            android:fillColor="#0B0B0D"
+            android:pathData="M100,32 C105.52,32 110,36.48 110,42 C110,47.52 105.52,52 100,52 C94.48,52 90,47.52 90,42 C90,36.48 94.48,32 100,32 Z"
+            android:strokeColor="#FF3038"
+            android:strokeWidth="3" />
+        <path
+            android:fillColor="#F5F5F5"
+            android:pathData="M100,38 C102.21,38 104,39.79 104,42 C104,44.21 102.21,46 100,46 C97.79,46 96,44.21 96,42 C96,39.79 97.79,38 100,38 Z" />
+    </group>
+
+    <path
+        android:fillColor="#0B0B0D"
+        android:pathData="M100,82 C109.94,82 118,90.06 118,100 C118,109.94 109.94,118 100,118 C90.06,118 82,109.94 82,100 C82,90.06 90.06,82 100,82 Z"
+        android:strokeColor="#F5F5F5"
+        android:strokeWidth="3" />
+    <path
+        android:fillColor="#FF3038"
+        android:pathData="M100,90 C105.52,90 110,94.48 110,100 C110,105.52 105.52,110 100,110 C94.48,110 90,105.52 90,100 C90,94.48 94.48,90 100,90 Z" />
+    <path
+        android:fillColor="#0B0B0D"
+        android:pathData="M100,96 C102.21,96 104,97.79 104,100 C104,102.21 102.21,104 100,104 C97.79,104 96,102.21 96,100 C96,97.79 97.79,96 100,96 Z" />
+</vector>

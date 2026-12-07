@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+    <TextClock
+        android:id="@+id/rectangular_clock_ampm"
+        style="@style/RectangularClockAmPm.Ndot"
+        android:format12Hour="a"
+        android:format24Hour="a" />
+
+    <TextClock
+        android:id="@+id/rectangular_clock_ampm_digital"
+        style="@style/RectangularClockAmPm.Digital"
+        android:format12Hour="a"
+        android:format24Hour="a"
+        android:visibility="gone" />
+
+    <TextClock
+        android:id="@+id/rectangular_clock_ampm_pixel"
+        style="@style/RectangularClockAmPm.PixelMono"
+        android:format12Hour="a"
+        android:format24Hour="a"
+        android:visibility="gone" />
+
+    <TextClock
+        android:id="@+id/rectangular_clock_ampm_clean"
+        style="@style/RectangularClockAmPm.Clean"
+        android:format12Hour="a"
+        android:format24Hour="a"
+        android:visibility="gone" />
+</merge>
