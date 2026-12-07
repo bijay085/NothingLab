@@ -28,6 +28,9 @@ import com.phoenix.nothingwidget.widgets.quick_actions.QuickActionsWidgetReceive
 import com.phoenix.nothingwidget.widgets.weather.WeatherConfig
 import com.phoenix.nothingwidget.widgets.weather.WeatherCustomization
 import com.phoenix.nothingwidget.widgets.weather.WeatherWidgetReceiver
+import com.phoenix.nothingwidget.widgets.calendar.CalendarConfig
+import com.phoenix.nothingwidget.widgets.calendar.CalendarCustomization
+import com.phoenix.nothingwidget.widgets.calendar.CalendarWidgetReceiver
 
 object WidgetCatalog {
     const val ID_ROUND_CLOCK = RoundClockConfig.WIDGET_ID
@@ -38,6 +41,7 @@ object WidgetCatalog {
     const val ID_QUICK_ACTIONS = QuickActionsConfig.WIDGET_ID
     const val ID_DEVICE_HEALTH = DeviceHealthConfig.WIDGET_ID
     const val ID_FIDGET_SPINNER = FidgetSpinnerConfig.WIDGET_ID
+    const val ID_CALENDAR = CalendarConfig.WIDGET_ID
 
     /** Description and tags come from each widget's own `res/xml/<widget>_meta.xml`. */
     fun all(context: Context): List<WidgetItem> {
@@ -131,6 +135,17 @@ object WidgetCatalog {
                 previewResId = R.drawable.fidget_spinner,
                 previewCircular = false,
                 customization = FidgetSpinnerCustomization,
+            ),
+            WidgetItem(
+                id = ID_CALENDAR,
+                name = "Calendar",
+                category = WidgetCategory.Calendar,
+                metadata = WidgetMetadata.read(context, R.xml.calendar_meta),
+                addedAtMillis = now,
+                providerClassName = CalendarWidgetReceiver::class.java.name,
+                previewResId = R.drawable.calendar_background,
+                previewCircular = false,
+                customization = CalendarCustomization,
             ),
         )
     }
