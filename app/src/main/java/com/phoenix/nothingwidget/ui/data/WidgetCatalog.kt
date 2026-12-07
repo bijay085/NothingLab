@@ -143,7 +143,7 @@ object WidgetCatalog {
                 metadata = WidgetMetadata.read(context, R.xml.calendar_meta),
                 addedAtMillis = now,
                 providerClassName = CalendarWidgetReceiver::class.java.name,
-                previewResId = R.drawable.calendar_background,
+                previewResId = R.drawable.calendar_preview,
                 previewCircular = false,
                 customization = CalendarCustomization,
             ),
