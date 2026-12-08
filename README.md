@@ -17,7 +17,7 @@ Nothing Lab is a free, open-source Android app that brings three things together
 
 So far it has only been tested on the Nothing Phone (4a) Pro. If you try it on another Nothing phone, please [open an issue](https://github.com/bijay085/NothingLab/issues/new/choose) and say how it went.
 
-> Nothing Lab is an independent project and is not affiliated with Nothing Technology Limited. âNothing Phoneâ and âNothing OSâ are trademarks of their respective owner.
+> Nothing Lab is an independent project and is not affiliated with Nothing Technology Limited. “Nothing Phone” and “Nothing OS” are trademarks of their respective owner.
 
 ## Contents
 
@@ -161,19 +161,19 @@ The file must be Glyph Museum **v4** for the Phone (4a) Pro, and no larger than 
 **LED layout.** The 137 LEDs form a circle of 13 rows. `p` lists them row by row, top to bottom, left to right:
 
 ```text
-Row  1:  5 LEDs          â â â â â
-Row  2:  9 LEDs      â â â â â â â â â
-Row  3: 11 LEDs    â â â â â â â â â â â
-Row  4: 11 LEDs    â â â â â â â â â â â
-Row  5: 13 LEDs  â â â â â â â â â â â â â
-Row  6: 13 LEDs  â â â â â â â â â â â â â
-Row  7: 13 LEDs  â â â â â â â â â â â â â
-Row  8: 13 LEDs  â â â â â â â â â â â â â
-Row  9: 13 LEDs  â â â â â â â â â â â â â
-Row 10: 11 LEDs    â â â â â â â â â â â
-Row 11: 11 LEDs    â â â â â â â â â â â
-Row 12:  9 LEDs      â â â â â â â â â
-Row 13:  5 LEDs          â â â â â
+Row  1:  5 LEDs          ● ● ● ● ●
+Row  2:  9 LEDs      ● ● ● ● ● ● ● ● ●
+Row  3: 11 LEDs    ● ● ● ● ● ● ● ● ● ● ●
+Row  4: 11 LEDs    ● ● ● ● ● ● ● ● ● ● ●
+Row  5: 13 LEDs  ● ● ● ● ● ● ● ● ● ● ● ● ●
+Row  6: 13 LEDs  ● ● ● ● ● ● ● ● ● ● ● ● ●
+Row  7: 13 LEDs  ● ● ● ● ● ● ● ● ● ● ● ● ●
+Row  8: 13 LEDs  ● ● ● ● ● ● ● ● ● ● ● ● ●
+Row  9: 13 LEDs  ● ● ● ● ● ● ● ● ● ● ● ● ●
+Row 10: 11 LEDs    ● ● ● ● ● ● ● ● ● ● ●
+Row 11: 11 LEDs    ● ● ● ● ● ● ● ● ● ● ●
+Row 12:  9 LEDs      ● ● ● ● ● ● ● ● ●
+Row 13:  5 LEDs          ● ● ● ● ●
 ```
 
 <details>
