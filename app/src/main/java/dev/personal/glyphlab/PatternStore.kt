@@ -240,6 +240,94 @@ class PatternStore(context: Context) {
         get() = xAlertsEnabled &&
             preferences.getLong(KEY_X_ALERT_UNTIL, 0L) > System.currentTimeMillis()
 
+    private val notificationIds = listOf(
+        "whatsapp_notification",
+        "gmail_notification",
+        "instagram_notification",
+        "facebook_notification",
+        "messenger_notification",
+        "discord_notification",
+        "google_notification",
+        "xbox_notification",
+        "youtube_notification",
+        "reddit_notification",
+        "viber_notification",
+        "outlook_notification",
+        "x_notification",
+    )
+
+    /**
+     * Records a supported notification and makes it the temporary override. The newest active
+     * notification wins; when it expires, the normal trigger/selection priority resumes.
+     */
+    fun triggerNotification(id: String, durationMs: Long = WHATSAPP_ALERT_DURATION_MS) {
+        if (!notificationEnabled(id)) return
+        when (id) {
+            "whatsapp_notification" -> triggerWhatsAppNotification(durationMs)
+            "gmail_notification" -> triggerGmailNotification(durationMs)
+            "instagram_notification" -> triggerInstagramNotification(durationMs)
+            "facebook_notification" -> triggerFacebookNotification(durationMs)
+            "messenger_notification" -> triggerMessengerNotification(durationMs)
+            "discord_notification" -> triggerDiscordNotification(durationMs)
+            "google_notification" -> triggerGoogleNotification(durationMs)
+            "xbox_notification" -> triggerXboxNotification(durationMs)
+            "youtube_notification" -> triggerYoutubeNotification(durationMs)
+            "reddit_notification" -> triggerRedditNotification(durationMs)
+            "viber_notification" -> triggerViberNotification(durationMs)
+            "outlook_notification" -> triggerOutlookNotification(durationMs)
+            "x_notification" -> triggerXNotification(durationMs)
+            else -> return
+        }
+        val now = System.currentTimeMillis()
+        preferences.edit()
+            .putString(KEY_LAST_NOTIFICATION_ID, id)
+            .putLong(KEY_NOTIFICATION_LAST_AT_PREFIX + id, now)
+            .apply()
+    }
+
+    /** Returns the current notification override, if one is still active. */
+    fun activeNotificationId(): String? {
+        val lastId = preferences.getString(KEY_LAST_NOTIFICATION_ID, null)
+        if (lastId != null && notificationActive(lastId)) return lastId
+        return notificationIds
+            .filter(::notificationActive)
+            .maxByOrNull { id -> preferences.getLong(KEY_NOTIFICATION_LAST_AT_PREFIX + id, 0L) }
+    }
+
+    private fun notificationEnabled(id: String): Boolean = when (id) {
+        "whatsapp_notification" -> whatsappAlertsEnabled
+        "gmail_notification" -> gmailAlertsEnabled
+        "instagram_notification" -> instagramAlertsEnabled
+        "facebook_notification" -> facebookAlertsEnabled
+        "messenger_notification" -> messengerAlertsEnabled
+        "discord_notification" -> discordAlertsEnabled
+        "google_notification" -> googleAlertsEnabled
+        "xbox_notification" -> xboxAlertsEnabled
+        "youtube_notification" -> youtubeAlertsEnabled
+        "reddit_notification" -> redditAlertsEnabled
+        "viber_notification" -> viberAlertsEnabled
+        "outlook_notification" -> outlookAlertsEnabled
+        "x_notification" -> xAlertsEnabled
+        else -> false
+    }
+
+    private fun notificationActive(id: String): Boolean = when (id) {
+        "whatsapp_notification" -> whatsappNotificationActive
+        "gmail_notification" -> gmailNotificationActive
+        "instagram_notification" -> instagramNotificationActive
+        "facebook_notification" -> facebookNotificationActive
+        "messenger_notification" -> messengerNotificationActive
+        "discord_notification" -> discordNotificationActive
+        "google_notification" -> googleNotificationActive
+        "xbox_notification" -> xboxNotificationActive
+        "youtube_notification" -> youtubeNotificationActive
+        "reddit_notification" -> redditNotificationActive
+        "viber_notification" -> viberNotificationActive
+        "outlook_notification" -> outlookNotificationActive
+        "x_notification" -> xNotificationActive
+        else -> false
+    }
+
     var coffeeTriggerEnabled: Boolean
         get() = preferences.getBoolean(KEY_COFFEE_TRIGGER_ENABLED, false)
         set(value) { preferences.edit().putBoolean(KEY_COFFEE_TRIGGER_ENABLED, value).apply() }
@@ -282,6 +370,9 @@ class PatternStore(context: Context) {
         when (id) {
             "coffee_trigger" -> coffeeTriggerEnabled = enabled
             "work_notification_trigger" -> workTriggerEnabled = enabled
+            "cigarette_puff_trigger" -> cigaretteTriggerEnabled = enabled
+            "charging_trigger" -> chargingTriggerEnabled = enabled
+            "weight_training_trigger" -> weightTrainingTriggerEnabled = enabled
         }
     }
 
@@ -389,6 +480,8 @@ class PatternStore(context: Context) {
         const val KEY_OUTLOOK_ALERTS_ENABLED = "outlook_alerts_enabled"
         const val KEY_X_ALERT_UNTIL = "x_alert_until"
         const val KEY_X_ALERTS_ENABLED = "x_alerts_enabled"
+        const val KEY_LAST_NOTIFICATION_ID = "last_notification_override_id"
+        const val KEY_NOTIFICATION_LAST_AT_PREFIX = "notification_last_at_"
         const val KEY_COFFEE_TRIGGER_ENABLED = "coffee_trigger_enabled"
         const val KEY_COFFEE_SCHEDULE = "coffee_schedule"
         const val KEY_WORK_TRIGGER_ENABLED = "work_trigger_enabled"

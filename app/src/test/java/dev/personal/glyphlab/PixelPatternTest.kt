@@ -27,11 +27,9 @@ class PixelPatternTest {
         assertFalse(after[-1, 1])
     }
 
-    @Test fun crossIsSymmetric() {
-        val p = GlyphPatterns.build("x")
-        assertEquals(25, p.encode().count { it == '1' })
-        assertTrue(p[6, 6])
-        assertTrue(p[0, 0])
-        assertTrue(p[12, 0])
+    @Test fun unknownPatternFallsBackToBlank() {
+        val p = GlyphPatterns.build("removed_legacy_pattern")
+        assertEquals(0, p.encode().count { it == '1' })
+        assertFalse(p[6, 6])
     }
 }

@@ -67,6 +67,7 @@ fun VideoWallpaperScreen(
     fitMode: WallpaperFitMode,
     onFitModeChange: (WallpaperFitMode) -> Unit,
     hasVideo: Boolean,
+    wallpaperApplied: Boolean,
     statusText: String,
     requirementText: String,
     hasMediaPermission: Boolean,
@@ -152,7 +153,15 @@ fun VideoWallpaperScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Text("Current wallpaper", style = AppTheme.typography.cardTitle, color = colors.textPrimary)
-                    WidgetTagRow(listOf(if (hasVideo) "READY" else "EMPTY"))
+                    WidgetTagRow(
+                        listOf(
+                            when {
+                                wallpaperApplied -> "APPLIED"
+                                hasVideo -> "READY"
+                                else -> "EMPTY"
+                            },
+                        ),
+                    )
                     Text(statusText, style = AppTheme.typography.subtitle, color = colors.textSecondary)
                 }
             }

@@ -12,55 +12,55 @@ class WhatsAppNotificationService : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         when (sbn.packageName) {
             WHATSAPP_PACKAGE -> {
-                PatternStore(applicationContext).triggerWhatsAppNotification()
+                PatternStore(applicationContext).triggerNotification("whatsapp_notification")
                 Log.d(TAG, "WhatsApp notification triggered the WhatsApp Glyph")
             }
             GMAIL_PACKAGE -> {
-                PatternStore(applicationContext).triggerGmailNotification()
+                PatternStore(applicationContext).triggerNotification("gmail_notification")
                 Log.d(TAG, "Gmail notification triggered the Gmail Glyph")
             }
             INSTAGRAM_PACKAGE -> {
-                PatternStore(applicationContext).triggerInstagramNotification()
+                PatternStore(applicationContext).triggerNotification("instagram_notification")
                 Log.d(TAG, "Instagram notification triggered the Instagram Glyph")
             }
             FACEBOOK_PACKAGE -> {
-                PatternStore(applicationContext).triggerFacebookNotification()
+                PatternStore(applicationContext).triggerNotification("facebook_notification")
                 Log.d(TAG, "Facebook notification triggered the Facebook Glyph")
             }
             MESSENGER_PACKAGE -> {
-                PatternStore(applicationContext).triggerMessengerNotification()
+                PatternStore(applicationContext).triggerNotification("messenger_notification")
                 Log.d(TAG, "Messenger notification triggered the Messenger Glyph")
             }
             DISCORD_PACKAGE -> {
-                PatternStore(applicationContext).triggerDiscordNotification()
+                PatternStore(applicationContext).triggerNotification("discord_notification")
                 Log.d(TAG, "Discord notification triggered the Discord Glyph")
             }
             GOOGLE_PACKAGE -> {
-                PatternStore(applicationContext).triggerGoogleNotification()
+                PatternStore(applicationContext).triggerNotification("google_notification")
                 Log.d(TAG, "Google notification triggered the Google Glyph")
             }
             XBOX_PACKAGE -> {
-                PatternStore(applicationContext).triggerXboxNotification()
+                PatternStore(applicationContext).triggerNotification("xbox_notification")
                 Log.d(TAG, "Xbox notification triggered the Xbox Glyph")
             }
             YOUTUBE_PACKAGE -> {
-                PatternStore(applicationContext).triggerYoutubeNotification()
+                PatternStore(applicationContext).triggerNotification("youtube_notification")
                 Log.d(TAG, "YouTube notification triggered the YouTube Glyph")
             }
             REDDIT_PACKAGE -> {
-                PatternStore(applicationContext).triggerRedditNotification()
+                PatternStore(applicationContext).triggerNotification("reddit_notification")
                 Log.d(TAG, "Reddit notification triggered the Reddit Glyph")
             }
             VIBER_PACKAGE -> {
-                PatternStore(applicationContext).triggerViberNotification()
+                PatternStore(applicationContext).triggerNotification("viber_notification")
                 Log.d(TAG, "Viber notification triggered the Viber Glyph")
             }
             OUTLOOK_PACKAGE -> {
-                PatternStore(applicationContext).triggerOutlookNotification()
+                PatternStore(applicationContext).triggerNotification("outlook_notification")
                 Log.d(TAG, "Outlook notification triggered the Outlook Glyph")
             }
             X_PACKAGE -> {
-                PatternStore(applicationContext).triggerXNotification()
+                PatternStore(applicationContext).triggerNotification("x_notification")
                 Log.d(TAG, "X notification triggered the X Glyph")
             }
         }

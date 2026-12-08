@@ -34,7 +34,7 @@ class GlyphToyService : Service() {
         override fun run() {
             if (!registered) return
             val rotating = isRotating()
-            val notificationId = when {
+            val notificationId = store.activeNotificationId() ?: when {
                 store.whatsappNotificationActive -> WHATSAPP_ANIMATION_ID
                 store.gmailNotificationActive -> GMAIL_ANIMATION_ID
                 store.instagramNotificationActive -> INSTAGRAM_ANIMATION_ID
@@ -207,7 +207,7 @@ class GlyphToyService : Service() {
         if (!registered || store.foregroundPreviewActive) return
         manager?.let {
             try {
-                val animationId = when {
+                val animationId = store.activeNotificationId() ?: when {
                     store.whatsappNotificationActive -> WHATSAPP_ANIMATION_ID
                     store.gmailNotificationActive -> GMAIL_ANIMATION_ID
                     store.instagramNotificationActive -> INSTAGRAM_ANIMATION_ID

@@ -70,6 +70,7 @@ If the release you want has no APK yet, you can:
 - **Controls:** brightness and rotation, plus Always-on Glyph Toy support where the phone allows it.
 - **Notification Glyphs:** a different animation for each app. Supported: WhatsApp, Gmail, Instagram, Facebook, Messenger, Discord, Google, Xbox, YouTube, Reddit, Viber, Outlook and X. Turn each one on or off and test it from its Edit button.
 - **Trigger Glyphs:** play an animation at set times or while charging. Triggers: Coffee/Tea time, Work notifications, Cigarette Puff, Weight Training and Charging. They are off until you turn them on. Each can have several time windows, and the Charging trigger stops at the battery level you choose.
+- **Override rules:** the newest enabled notification temporarily overrides the selected Glyph and any scheduled trigger. It lasts for the notification alert window; when it expires, the active trigger resumes, then the selected Glyph. Notification and trigger overrides never change the saved selected Glyph.
 - **Your own animations:** import any compatible JSON file. See [Make your own Glyph animation](#make-your-own-glyph-animation).
 
 ## Widgets

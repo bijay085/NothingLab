@@ -118,8 +118,9 @@ fun GlyphLibraryScreen(
     pattern: PixelPattern,
     brightness: Int,
     connected: Boolean,
-    glyphEnabled: Boolean,
+    glyphEnabled: Boolean?,
     alwaysOnActive: Boolean?,
+    notificationAccessEnabled: Boolean,
     statusText: String,
     continuousRotation: Boolean,
     chargingBlinkIntervalSec: Int,
@@ -234,7 +235,8 @@ fun GlyphLibraryScreen(
                         add("Active glyph")
                         add(
                             when {
-                                !glyphEnabled -> "Glyph disabled"
+                                glyphEnabled == false -> "Glyph disabled"
+                                glyphEnabled == null -> "Glyph status unavailable"
                                 connected -> "Live preview active"
                                 alwaysOnActive == true -> "Ready for Always-on"
                                 else -> "Ready to preview"
@@ -246,15 +248,16 @@ fun GlyphLibraryScreen(
                     selected = true,
                     secondaryAction = "Clear" to onClearGlyph,
                     primaryAction = when {
-                        !glyphEnabled -> "Enable Glyph"
+                        glyphEnabled == false -> "Check Glyph settings"
+                        glyphEnabled == null -> "Check Glyph settings"
                         connected -> "Preview active"
                         else -> "Preview active"
-                    } to if (glyphEnabled) onShowPattern else onOpenGlyphSettings,
+                    } to if (glyphEnabled == true) onShowPattern else onOpenGlyphSettings,
                 )
                 Text(
                     text = statusText,
                     style = AppTheme.typography.subtitle,
-                    color = if (glyphEnabled) colors.textSecondary else colors.primary,
+                    color = if (glyphEnabled == true) colors.textSecondary else colors.primary,
                 )
                 if (connected) {
                     SecondaryActionButton(
@@ -311,7 +314,7 @@ fun GlyphLibraryScreen(
                     animation.value?.let { loaded ->
                         val frame = loaded.representativeFrame()
                         PixelPattern.fromPixels { x, y -> frame.brightnessAt(x, y) >= 24 }
-                    } ?: GlyphPatterns.build(entry.id, context)
+                    } ?: GlyphPatterns.build(entry.id)
                 }
                 GlyphCatalogCard(
                     title = entry.title,
@@ -441,9 +444,14 @@ fun GlyphLibraryScreen(
                     modifier = Modifier.clickable { onOpenToySettings() },
                 )
                 SecondaryActionButton(
-                    text = "Notification Access",
+                    text = if (notificationAccessEnabled) {
+                        "Notification Access enabled"
+                    } else {
+                        "Enable Notification Access"
+                    },
                     onClick = onOpenNotificationSettings,
                     modifier = Modifier.fillMaxWidth(),
+                    accent = notificationAccessEnabled,
                 )
             }
         }

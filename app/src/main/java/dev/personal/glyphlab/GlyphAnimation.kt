@@ -133,6 +133,7 @@ class GlyphAnimationPlayer(private val animation: GlyphAnimation) {
         private set
 
     private var frameStartedAtMs: Long = Long.MIN_VALUE
+    private val cycleDurationMs = animation.frames.sumOf { it.durationMs }
 
     fun reset(nowMs: Long) {
         frameIndex = 0
@@ -140,11 +141,31 @@ class GlyphAnimationPlayer(private val animation: GlyphAnimation) {
     }
 
     fun frameAt(nowMs: Long): GlyphFrame {
-        if (frameStartedAtMs == Long.MIN_VALUE) reset(nowMs)
-        while (nowMs - frameStartedAtMs >= animation.frames[frameIndex].durationMs) {
-            frameStartedAtMs += animation.frames[frameIndex].durationMs
-            frameIndex = (frameIndex + 1) % animation.frames.size
+        if (frameStartedAtMs == Long.MIN_VALUE || nowMs < frameStartedAtMs) reset(nowMs)
+
+        val elapsedMs = nowMs - frameStartedAtMs
+        if (elapsedMs < animation.frames[frameIndex].durationMs) {
+            return animation.frames[frameIndex]
         }
-        return animation.frames[frameIndex]
+
+        // Jump directly within the animation cycle. A long sleep or screen-off period must not
+        // iterate once per frame and block the main thread while catching up.
+        val cycleElapsedMs = elapsedMs % cycleDurationMs
+        var elapsedBeforeFrameMs = 0L
+        for (index in animation.frames.indices) {
+            val frameEndMs = elapsedBeforeFrameMs + animation.frames[index].durationMs
+            if (cycleElapsedMs < frameEndMs) {
+                frameIndex = index
+                frameStartedAtMs = nowMs - cycleElapsedMs + elapsedBeforeFrameMs
+                return animation.frames[index]
+            }
+            elapsedBeforeFrameMs = frameEndMs
+        }
+
+        // The modulo result is always inside the cycle, so this is unreachable unless the
+        // animation data is corrupted after construction.
+        frameIndex = 0
+        frameStartedAtMs = nowMs
+        return animation.frames[0]
     }
 }

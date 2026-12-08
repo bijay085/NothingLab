@@ -1,3 +1,6 @@
+import java.net.URI
+import java.security.MessageDigest
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -48,6 +51,7 @@ dependencies {
     implementation(files("libs/glyph-matrix-sdk-2.0.aar"))
     implementation(platform("androidx.compose:compose-bom:2026.02.01"))
     implementation("androidx.activity:activity-compose:1.13.0")
+    implementation("androidx.fragment:fragment-ktx:1.8.9")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-core")
     implementation("androidx.compose.ui:ui")
@@ -66,7 +70,7 @@ dependencies {
 // Instead, the build downloads it from Nothing's official GlyphMatrix Developer Kit when it is missing.
 val glyphSdkFile = layout.projectDirectory.file("libs/glyph-matrix-sdk-2.0.aar").asFile
 
-val downloadGlyphSdk by tasks.registering {
+val downloadGlyphSdk = tasks.register("downloadGlyphSdk") {
     description = "Downloads the Glyph Matrix SDK from Nothing's official GlyphMatrix Developer Kit if it is missing."
     val target = glyphSdkFile
     outputs.file(target)
@@ -76,7 +80,10 @@ val downloadGlyphSdk by tasks.registering {
         // SHA-256 of the official file, so a changed or tampered download is never used.
         val expectedSha256 = "be00ee9cd7115f6b11984c6e31fe98e298fb726940d1555063610685ef3bbf29"
         val bytes = try {
-            java.net.URI(url).toURL().readBytes()
+            URI(url).toURL().openConnection().apply {
+                connectTimeout = 15_000
+                readTimeout = 60_000
+            }.getInputStream().use { it.readBytes() }
         } catch (e: Exception) {
             throw GradleException(
                 "Could not download the Glyph Matrix SDK. Check your internet connection, " +
@@ -86,9 +93,9 @@ val downloadGlyphSdk by tasks.registering {
                 e,
             )
         }
-        val actualSha256 = java.security.MessageDigest.getInstance("SHA-256")
+        val actualSha256 = MessageDigest.getInstance("SHA-256")
             .digest(bytes)
-            .joinToString("") { "%02x".format(it) }
+            .joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
         if (actualSha256 != expectedSha256) {
             throw GradleException(
                 "The downloaded Glyph Matrix SDK does not match the expected file " +

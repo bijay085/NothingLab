@@ -1,6 +1,7 @@
 package dev.personal.glyphlab
 
 import android.Manifest
+import android.app.NotificationManager
 import android.app.WallpaperManager
 import android.content.ComponentName
 import android.content.BroadcastReceiver
@@ -52,8 +53,9 @@ class NothingLabActivity : ComponentActivity() {
     private val store by lazy { PatternStore(applicationContext) }
     private var manager: GlyphMatrixManager? = null
     private var connected by mutableStateOf(false)
-    private var glyphEnabled by mutableStateOf(true)
+    private var glyphEnabled by mutableStateOf<Boolean?>(null)
     private var alwaysOnActive by mutableStateOf<Boolean?>(null)
+    private var notificationAccessEnabled by mutableStateOf(false)
     private var selectedId by mutableStateOf("custom")
     private var brightness by mutableIntStateOf(55)
     private var chargingBlinkIntervalSec by mutableIntStateOf(60)
@@ -62,6 +64,7 @@ class NothingLabActivity : ComponentActivity() {
     private var customPattern by mutableStateOf(PixelPattern.blank())
     private var continuousRotation by mutableStateOf(false)
     private var hasWallpaperVideo by mutableStateOf(false)
+    private var wallpaperApplied by mutableStateOf(false)
     private var wallpaperFitMode by mutableStateOf(WallpaperFitMode.SMART_CROP)
     private var wallpaperStatusText by mutableStateOf("Nothing selected yet.")
     private var hasMediaPermission by mutableStateOf(false)
@@ -368,7 +371,12 @@ class NothingLabActivity : ComponentActivity() {
                 }
                 runOnUiThread {
                     hasWallpaperVideo = true
-                    wallpaperStatusText = "$detail Tap Set as wallpaper when ready."
+                    wallpaperApplied = isOurWallpaperActive()
+                    wallpaperStatusText = if (wallpaperApplied) {
+                        "$detail Wallpaper is currently applied."
+                    } else {
+                        "$detail Tap Set as wallpaper when ready."
+                    }
                     toast("Wallpaper ready")
                 }
             } catch (e: Exception) {
@@ -387,12 +395,17 @@ class NothingLabActivity : ComponentActivity() {
     }
 
     private fun applyWallpaperVideo() {
+        if (WallpaperStore.currentFile(applicationContext) == null) {
+            toast("Choose a wallpaper file first")
+            return
+        }
         try {
             val intent = Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).putExtra(
                 WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
                 ComponentName(this, VideoWallpaperService::class.java),
             )
             startActivity(intent)
+            wallpaperStatusText = "Choose Set wallpaper in the system preview."
         } catch (e: Exception) {
             Log.e(TAG, "Could not open live wallpaper picker", e)
             toast("Could not open the system wallpaper picker: ${e.javaClass.simpleName}")
@@ -400,6 +413,13 @@ class NothingLabActivity : ComponentActivity() {
     }
 
     private fun removeWallpaperVideo() {
+        wallpaperApplied = isOurWallpaperActive()
+        if (wallpaperApplied) {
+            wallpaperStatusText =
+                "This wallpaper is still active. Remove it in system wallpaper settings before clearing the saved file."
+            toast("Remove the active wallpaper in system settings first")
+            return
+        }
         val hadWallpaper = WallpaperStore.currentFile(applicationContext) != null
         WallpaperStore.clear(applicationContext)
         hasWallpaperVideo = false
@@ -449,9 +469,14 @@ class NothingLabActivity : ComponentActivity() {
         continuousRotation = rotationAllowed(selectedId) && store.continuousRotation(selectedId)
         customPattern = store.custom()
         hasWallpaperVideo = WallpaperStore.currentFile(this) != null
+        wallpaperApplied = isOurWallpaperActive()
         wallpaperFitMode = WallpaperStore.fitMode(this)
         if (hasWallpaperVideo) {
-            wallpaperStatusText = "Wallpaper ready. Tap Set as wallpaper when ready."
+            wallpaperStatusText = if (wallpaperApplied) {
+                "Wallpaper is currently applied."
+            } else {
+                "Wallpaper ready. Tap Set as wallpaper when ready."
+            }
             pendingWallpaperType = when (WallpaperStore.mimeType(this).orEmpty()) {
                 "image/gif" -> WallpaperMediaType.GIF
                 in "image/jpeg", "image/png", "image/webp" -> WallpaperMediaType.IMAGE
@@ -512,6 +537,7 @@ class NothingLabActivity : ComponentActivity() {
                                 onImportJsonText = ::importCustomAnimationJson,
                                 onOpenToySettings = ::openToySettings,
                                 onOpenNotificationSettings = ::openNotificationSettings,
+                                notificationAccessEnabled = notificationAccessEnabled,
                                 notificationEnabled = ::notificationEnabled,
                                 onNotificationEnabledChanged = ::updateNotificationEnabled,
                                 onTestNotification = ::testNotification,
@@ -524,6 +550,7 @@ class NothingLabActivity : ComponentActivity() {
                                 fitMode = wallpaperFitMode,
                                 onFitModeChange = ::updateWallpaperFitMode,
                                 hasVideo = hasWallpaperVideo,
+                                wallpaperApplied = wallpaperApplied,
                                 statusText = wallpaperStatusText,
                                 requirementText = remember { VideoWallpaperAnalyzer.requirement(applicationContext) },
                                 hasMediaPermission = hasMediaPermission,
@@ -579,6 +606,15 @@ class NothingLabActivity : ComponentActivity() {
         super.onResume()
         glyphEnabled = isGlyphEnabled()
         alwaysOnActive = readAlwaysOnActive()
+        notificationAccessEnabled = hasNotificationAccess()
+        wallpaperApplied = isOurWallpaperActive()
+        if (hasWallpaperVideo) {
+            wallpaperStatusText = if (wallpaperApplied) {
+                "Wallpaper is currently applied."
+            } else {
+                "Wallpaper ready. Tap Set as wallpaper when ready."
+            }
+        }
         if (uiReady) {
             selectedId = store.selectedId
             brightness = store.brightness
@@ -670,9 +706,14 @@ class NothingLabActivity : ComponentActivity() {
 
     private fun startLive() {
         glyphEnabled = isGlyphEnabled()
-        if (!glyphEnabled) {
-            updateStatus("Glyph Interface is off. Enable it in system settings first.")
-            toast("Glyph Interface is off - enable it in system settings")
+        if (glyphEnabled != true) {
+            val message = if (glyphEnabled == false) {
+                "Glyph Interface is off. Enable it in system settings first."
+            } else {
+                "Could not verify Glyph Interface status. Check system settings first."
+            }
+            updateStatus(message)
+            toast(message)
             openGlyphSettings()
             return
         }
@@ -691,8 +732,14 @@ class NothingLabActivity : ComponentActivity() {
         val current = manager ?: return
         if (!connected) return
         glyphEnabled = isGlyphEnabled()
-        if (!glyphEnabled) {
-            updateStatus("Glyph Interface is off. Enable it in system settings first.")
+        if (glyphEnabled != true) {
+            updateStatus(
+                if (glyphEnabled == false) {
+                    "Glyph Interface is off. Enable it in system settings first."
+                } else {
+                    "Could not verify Glyph Interface status. Check system settings first."
+                },
+            )
             return
         }
         try {
@@ -779,11 +826,20 @@ class NothingLabActivity : ComponentActivity() {
         }
     }
 
-    private fun isGlyphEnabled(): Boolean = try {
-        Settings.Global.getInt(contentResolver, GLYPH_ENABLED_SETTING, 1) != 0
+    private fun isOurWallpaperActive(): Boolean = try {
+        val info = WallpaperManager.getInstance(this).wallpaperInfo
+        info?.packageName == packageName &&
+            info.serviceName == VideoWallpaperService::class.java.name
+    } catch (e: Exception) {
+        Log.w(TAG, "Could not read active wallpaper state", e)
+        false
+    }
+
+    private fun isGlyphEnabled(): Boolean? = try {
+        Settings.Global.getInt(contentResolver, GLYPH_ENABLED_SETTING) != 0
     } catch (e: Exception) {
         Log.w(TAG, "Could not read Glyph Interface state", e)
-        true
+        null
     }
 
     private fun readAlwaysOnActive(): Boolean? = try {
@@ -851,7 +907,18 @@ class NothingLabActivity : ComponentActivity() {
             toast("Enable this notification Glyph first")
             return
         }
+        store.triggerNotification(id, PREVIEW_DURATION_MS)
         previewDesign(id, forceForeground = true)
+    }
+
+    private fun hasNotificationAccess(): Boolean = try {
+        getSystemService(NotificationManager::class.java)
+            ?.isNotificationListenerAccessGranted(
+                ComponentName(this, WhatsAppNotificationService::class.java),
+            ) == true
+    } catch (e: Exception) {
+        Log.w(TAG, "Could not read notification access state", e)
+        false
     }
 
     private fun openNotificationSettings() {

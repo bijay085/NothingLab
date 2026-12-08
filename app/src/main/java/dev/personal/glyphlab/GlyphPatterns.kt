@@ -72,6 +72,13 @@ object GlyphPatterns {
 
     fun isSelectable(id: String): Boolean = entries.any { it.id == id }
 
-    @Suppress("UNUSED_PARAMETER")
-    fun build(id: String, context: Context? = null): PixelPattern = PixelPattern.blank()
+    /**
+     * Builds a real static preview for an animation when a context is available. Unknown or
+     * removed legacy IDs intentionally fall back to a blank pattern instead of inventing pixels.
+     */
+    fun build(id: String, context: Context? = null): PixelPattern {
+        if (context == null || GlyphAnimationCatalog.find(id) == null) return PixelPattern.blank()
+        val frame = GlyphAnimationCatalog.load(context, id).representativeFrame()
+        return PixelPattern.fromPixels { x, y -> frame.brightnessAt(x, y) >= 24 }
+    }
 }
