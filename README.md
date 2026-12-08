@@ -47,11 +47,11 @@ Only download Nothing Lab from this repository's [Releases page](https://github.
 
 ### No APK in the release?
 
-GitHub can't build the APK automatically for now, because automatic builds on this account are paused by a GitHub billing lock. APKs are built by hand in Android Studio and uploaded to [Releases](https://github.com/bijay085/NothingLab/releases) when possible.
+When a release is published, GitHub builds the APK automatically and adds it under **Assets**, usually within a few minutes.
 
 If the release you want has no APK yet, you can:
 
-1. **Wait:** [watch this repository](https://github.com/bijay085/NothingLab) (Watch > Custom > Releases) to get notified when an APK is uploaded.
+1. **Wait:** refresh the release page after a few minutes. To get notified about new releases, [watch this repository](https://github.com/bijay085/NothingLab) (Watch > Custom > Releases).
 2. **Ask:** [open an issue](https://github.com/bijay085/NothingLab/issues/new/choose) or email [bijaykoirala003@gmail.com](mailto:bijaykoirala003@gmail.com).
 3. **Build it yourself:**
    1. Install [Android Studio](https://developer.android.com/studio).
