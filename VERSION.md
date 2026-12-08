@@ -44,8 +44,10 @@ Also:
 
 ### Template for a new version
 
+Always use `X.Y.Z` as the placeholder version below, never a real version number. Automation reads this file to generate release notes by matching a `## [version] - date` heading; a real version number here, even inside this example, can get mistaken for a real entry.
+
 ```markdown
-## [0.4.0] - YYYY-MM-DD
+## [X.Y.Z] - YYYY-MM-DD
 
 ### Newly Added
 - ...
