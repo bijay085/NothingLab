@@ -1,0 +1,79 @@
+# Version history
+
+What changed in each Nothing Lab release. The newest version is at the top.
+
+Each version has only two sections:
+
+- **Newly Added**: new features, widgets, animations, triggers or settings.
+- **Fixes**: bugs fixed in something that was already in an earlier release.
+
+## Rules
+
+### What counts as Newly Added and what counts as a Fix
+
+1. A **Fix** is only a bug fix in something that users already had in a published release.
+2. Work on a new feature counts as **one Newly Added item**, including every bug found and fixed while building and testing it before release. Those bugs are not listed under Fixes.
+   - Example: we add a Battery widget, test it, find that it shows the wrong percentage, and fix that before release. The changelog has one line under Newly Added: "Battery widget". Nothing goes under Fixes.
+3. If a released feature gets a bug, the fix goes under **Fixes** in the next version.
+4. Write one line per item, in plain words a user understands. Say what changed for the user, not how the code changed.
+5. If a section has nothing in it, write `None.`
+
+### When to change the version number
+
+Versions use the format `MAJOR.MINOR.PATCH`, for example `0.3.0`.
+
+| Change in the release | Version change | Example |
+|---|---|---|
+| Only Fixes | Raise PATCH | `0.3.0` to `0.3.1` |
+| At least one Newly Added item (Fixes allowed too) | Raise MINOR, reset PATCH to 0 | `0.3.1` to `0.4.0` |
+| Something users had stops working the old way: a feature is removed, a supported phone or Android version is dropped, saved settings or custom Glyph JSON files no longer load | Raise MAJOR, reset MINOR and PATCH to 0 | `0.9.2` to `1.0.0` |
+
+Also:
+
+- Only change the version when you publish a release. Changes waiting on `master` go under an `Unreleased` heading until then.
+- Every release raises `versionCode` in `app/build.gradle.kts` by 1, and sets `versionName` to the new version. Android will not install an update with the same or a lower `versionCode`.
+- The GitHub release tag is the version with a `v` in front, for example `v0.4.0`, and its notes match this file.
+- `1.0.0` is reserved for the first release considered stable for everyday use.
+
+### Template for a new version
+
+```markdown
+## [0.4.0] - YYYY-MM-DD
+
+### Newly Added
+- ...
+
+### Fixes
+- ...
+```
+
+---
+
+## [0.3.0] - 2026-12-08
+
+Initial public release. `versionCode` 3.
+
+### Newly Added
+- Glyph Matrix: 137-LED Glyph animation support.
+- Glyph Matrix: categorized animation library with live previews.
+- Glyph Matrix: custom JSON animation import.
+- Glyph Matrix: brightness and rotation controls.
+- Glyph Matrix: app-specific notification animations.
+- Glyph Matrix: scheduled and charging-based Glyph triggers.
+- Widgets: round and rectangular clocks.
+- Widgets: calendar and agenda.
+- Widgets: weather.
+- Widgets: Screen Time.
+- Widgets: Device Health.
+- Widgets: Quick Actions.
+- Widgets: Year Progress.
+- Widgets: Focus Session.
+- Widgets: Fidget Spinner.
+- Widgets: Bottle Flip.
+- Widgets: customizable styles and transparent backgrounds where supported.
+- Wallpapers: image, video and GIF wallpapers.
+- Wallpapers: smart cropping and resizing.
+- Wallpapers: live wallpaper playback.
+
+### Fixes
+None.
