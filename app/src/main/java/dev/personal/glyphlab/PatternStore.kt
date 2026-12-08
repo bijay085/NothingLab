@@ -394,6 +394,7 @@ class PatternStore(context: Context) {
             "cigarette_puff_trigger" -> KEY_CIGARETTE_SCHEDULE
             "charging_trigger" -> KEY_CHARGING_LIMIT
             "weight_training_trigger" -> KEY_WEIGHT_TRAINING_SCHEDULE
+            "night_night_trigger" -> KEY_NIGHT_NIGHT_SCHEDULE
             else -> return
         }
         if (id == "charging_trigger") {
