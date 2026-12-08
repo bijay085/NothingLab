@@ -17,7 +17,7 @@ Nothing Lab is a free, open-source Android app that brings three things together
 
 So far it has only been tested on the Nothing Phone (4a) Pro. If you try it on another Nothing phone, please [open an issue](https://github.com/bijay085/NothingLab/issues/new/choose) and say how it went.
 
-> Nothing Lab is an independent project and is not affiliated with Nothing Technology Limited. “Nothing Phone” and “Nothing OS” are trademarks of their respective owner.
+> Nothing Lab is an independent project and is not affiliated with Nothing Technology Limited. âNothing Phoneâ and âNothing OSâ are trademarks of their respective owner.
 
 ## Contents
 
@@ -161,19 +161,19 @@ The file must be Glyph Museum **v4** for the Phone (4a) Pro, and no larger than 
 **LED layout.** The 137 LEDs form a circle of 13 rows. `p` lists them row by row, top to bottom, left to right:
 
 ```text
-Row  1:  5 LEDs          ● ● ● ● ●
-Row  2:  9 LEDs      ● ● ● ● ● ● ● ● ●
-Row  3: 11 LEDs    ● ● ● ● ● ● ● ● ● ● ●
-Row  4: 11 LEDs    ● ● ● ● ● ● ● ● ● ● ●
-Row  5: 13 LEDs  ● ● ● ● ● ● ● ● ● ● ● ● ●
-Row  6: 13 LEDs  ● ● ● ● ● ● ● ● ● ● ● ● ●
-Row  7: 13 LEDs  ● ● ● ● ● ● ● ● ● ● ● ● ●
-Row  8: 13 LEDs  ● ● ● ● ● ● ● ● ● ● ● ● ●
-Row  9: 13 LEDs  ● ● ● ● ● ● ● ● ● ● ● ● ●
-Row 10: 11 LEDs    ● ● ● ● ● ● ● ● ● ● ●
-Row 11: 11 LEDs    ● ● ● ● ● ● ● ● ● ● ●
-Row 12:  9 LEDs      ● ● ● ● ● ● ● ● ●
-Row 13:  5 LEDs          ● ● ● ● ●
+Row  1:  5 LEDs          â â â â â
+Row  2:  9 LEDs      â â â â â â â â â
+Row  3: 11 LEDs    â â â â â â â â â â â
+Row  4: 11 LEDs    â â â â â â â â â â â
+Row  5: 13 LEDs  â â â â â â â â â â â â â
+Row  6: 13 LEDs  â â â â â â â â â â â â â
+Row  7: 13 LEDs  â â â â â â â â â â â â â
+Row  8: 13 LEDs  â â â â â â â â â â â â â
+Row  9: 13 LEDs  â â â â â â â â â â â â â
+Row 10: 11 LEDs    â â â â â â â â â â â
+Row 11: 11 LEDs    â â â â â â â â â â â
+Row 12:  9 LEDs      â â â â â â â â â
+Row 13:  5 LEDs          â â â â â
 ```
 
 <details>
@@ -325,7 +325,7 @@ If Nothing Lab is useful to you, a star on this repository helps other Nothing P
 The built-in Glyph animations come from [Glyph Museum](https://app.glyphmuseum.com) and belong to their creators. If you made one of them and want it removed or your credit changed, email [bijaykoirala003@gmail.com](mailto:bijaykoirala003@gmail.com) and it will be taken out in the next release.
 
 <details>
-<summary>All 57 built-in animations and their creators</summary>
+<summary>All 74 built-in animations and their creators</summary>
 
 | Animation | Creator | Glyph Museum post |
 |---|---|---|
@@ -334,7 +334,9 @@ The built-in Glyph animations come from [Glyph Museum](https://app.glyphmuseum.c
 | Blinking Deadpool (2 versions) | @athul | [Post 19381](https://app.glyphmuseum.com/post/19381) |
 | Bouncing DVD Logo | @megh | [Post 8302](https://app.glyphmuseum.com/post/8302) |
 | Breathing Glyph | @nobody | [Post 14244](https://app.glyphmuseum.com/post/14244) |
+| Bulb | @davidtherailfan | [Post 940](https://app.glyphmuseum.com/post/940) |
 | bunni | @wiktorjanik83 | [Post 11090](https://app.glyphmuseum.com/post/11090) |
+| Cat Remix (4a Pro) | @matjontan | [Post 17659](https://app.glyphmuseum.com/post/17659) |
 | Charging 4a Pro | @rybacki67 | [Post 31566](https://app.glyphmuseum.com/post/31566) |
 | Cigrette Puff | @mrkcsgo1 | [Post 22114](https://app.glyphmuseum.com/post/22114) |
 | Coffee | @josephvmosley | [Post 17942](https://app.glyphmuseum.com/post/17942) |
@@ -343,10 +345,13 @@ The built-in Glyph animations come from [Glyph Museum](https://app.glyphmuseum.c
 | Discord | @gamingonthebike | [Post 16312](https://app.glyphmuseum.com/post/16312) |
 | Electrons | @heptiron | [Post 8239](https://app.glyphmuseum.com/post/8239) |
 | Facebook Glyph | @synthtios | [Post 19332](https://app.glyphmuseum.com/post/19332) |
+| Flashlight 4a | @djlowry2013 | [Post 16247](https://app.glyphmuseum.com/post/16247) |
 | Gameboy | @renesebecek | [Post 32040](https://app.glyphmuseum.com/post/32040) |
+| Glyph Beat | @pauwma | [Post 1565](https://app.glyphmuseum.com/post/1565) |
 | Gmail Animated | @vprochy69 | [Post 16717](https://app.glyphmuseum.com/post/16717) |
 | Google Notif | @harnor2013 | [Post 20011](https://app.glyphmuseum.com/post/20011) |
 | Hardware | @ooxinoo | [Post 8149](https://app.glyphmuseum.com/post/8149) |
+| Heart Beat | @carehex | [Post 16334](https://app.glyphmuseum.com/post/16334) |
 | Highway | @jango | [Post 16577](https://app.glyphmuseum.com/post/16577) |
 | Hmm I Tried | @pratyaksh1013 | [Post 8270](https://app.glyphmuseum.com/post/8270) |
 | Instagram | @doktor | [Post 17625](https://app.glyphmuseum.com/post/17625) |
@@ -359,13 +364,23 @@ The built-in Glyph animations come from [Glyph Museum](https://app.glyphmuseum.c
 | Mangekyou Itachi | @dvsvathsan | [Post 20335](https://app.glyphmuseum.com/post/20335) |
 | matrix | @sgabelli | [Post 18657](https://app.glyphmuseum.com/post/18657) |
 | Messenger animated | @polo8989789 | [Post 15963](https://app.glyphmuseum.com/post/15963) |
+| Minecraft Heart | @yraveragefp67 | [Post 12420](https://app.glyphmuseum.com/post/12420) |
+| Minecraft TNT | @petro3141 | [Post 2058](https://app.glyphmuseum.com/post/2058) |
 | Mountainside | @5colon | [Post 10859](https://app.glyphmuseum.com/post/10859) |
+| Neko | @5colon | [Post 8276](https://app.glyphmuseum.com/post/8276) |
+| Night Night | @wwmn7701 | [Post 15190](https://app.glyphmuseum.com/post/15190) |
+| Nothing Animation | @petro3141 | [Post 1904](https://app.glyphmuseum.com/post/1904) |
 | Octopus | @nanomakeysim | [Post 10759](https://app.glyphmuseum.com/post/10759) |
 | Outlook | @josephvmosley | [Post 18569](https://app.glyphmuseum.com/post/18569) |
 | Pacman | @renjithrad25 | [Post 7827](https://app.glyphmuseum.com/post/7827) |
 | Partic Accelerator | @danykodkod | [Post 19404](https://app.glyphmuseum.com/post/19404) |
+| PCB Pulse | @ooxinoo | [Post 8113](https://app.glyphmuseum.com/post/8113) |
+| plasma | @sgabelli | [Post 18653](https://app.glyphmuseum.com/post/18653) |
 | Pokeball | @saitama7p | [Post 32391](https://app.glyphmuseum.com/post/32391) |
+| Pokéball | @pranshhalpati | [Post 19447](https://app.glyphmuseum.com/post/19447) |
 | The Punisher Skull | @lixadores | [Post 20434](https://app.glyphmuseum.com/post/20434) |
+| Racing heart fix | @fiatnovum | [Post 15327](https://app.glyphmuseum.com/post/15327) |
+| Radiation Spin 4a | @bratbay | [Post 7576](https://app.glyphmuseum.com/post/7576) |
 | Reddit | @gamingonthebike | [Post 16311](https://app.glyphmuseum.com/post/16311) |
 | Retro Snake | @chayananjame | [Post 9372](https://app.glyphmuseum.com/post/9372) |
 | Roaming Cat | @mastermhz | [Post 9673](https://app.glyphmuseum.com/post/9673) |
@@ -377,9 +392,11 @@ The built-in Glyph animations come from [Glyph Museum](https://app.glyphmuseum.c
 | Spider-man | @hans231 | [Post 18270](https://app.glyphmuseum.com/post/18270) |
 | Straw Hat | @ogsmokeem98 | [Post 20961](https://app.glyphmuseum.com/post/20961) |
 | The Maze | @peterkrisan | [Post 11706](https://app.glyphmuseum.com/post/11706) |
+| Toad Mario Bros | — | [Post 16338](https://app.glyphmuseum.com/post/16338) |
 | Topside blackhole | @lukashrdlicka22 | [Post 14704](https://app.glyphmuseum.com/post/14704) |
 | Viber | Not listed | [Post 17297](https://app.glyphmuseum.com/post/17297) |
 | Water Ripple | @aboutpop | [Post 14040](https://app.glyphmuseum.com/post/14040) |
+| Wave | @heptiron | [Post 8010](https://app.glyphmuseum.com/post/8010) |
 | Weight training | @kasemchai2539 | [Post 10995](https://app.glyphmuseum.com/post/10995) |
 | WhatsApp Notifica | @ditin | [Post 32278](https://app.glyphmuseum.com/post/32278) |
 | Work Notifications | @ghpatil27 | [Post 19649](https://app.glyphmuseum.com/post/19649) |
