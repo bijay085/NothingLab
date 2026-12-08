@@ -7,84 +7,100 @@
 ![Android 14+](https://img.shields.io/badge/Android-14%2B-3DDC84)
 ![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF)
 
-Nothing Lab is a free, open-source Android app for the Nothing Phone (4a) Pro. It combines Glyph Matrix animations, notification and time triggers, customizable Android widgets, and media wallpapers in one app.
+Nothing Lab is a free, open-source Android app that brings three things together in one place:
 
-With Nothing Lab you can:
-
-- Play custom Glyph animations on the rear 137-LED Glyph Matrix.
-- Light up the Glyph Matrix for notifications from WhatsApp, Gmail, Instagram, Discord and other apps.
-- Run Glyph animations on a schedule or while your phone is charging.
-- Add Nothing-style home-screen widgets: clocks, calendar, weather, screen time and more.
-- Set video, image or GIF live wallpapers.
+- **Glyph animations** on the rear Glyph Matrix, for notifications, schedules, charging or just for fun.
+- **Home-screen widgets** in the Nothing style: clocks, calendar, weather, screen time and more.
+- **Wallpapers** from your own images, videos and GIFs.
 
 > Nothing Lab is an independent project and is not affiliated with Nothing Technology Limited. “Nothing Phone” and “Nothing OS” are trademarks of their respective owner.
 
 ## Contents
 
-- [Download and install](#download-and-install)
-- [Features](#features)
-- [Requirements](#requirements)
-- [Build from source](#build-from-source)
+- [Install](#install)
+- [Glyph animations](#glyph-animations)
+- [Widgets](#widgets)
+- [Wallpapers](#wallpapers)
+- [Make your own Glyph animation](#make-your-own-glyph-animation)
 - [Permissions](#permissions)
-- [Project structure](#project-structure)
-- [Contributing](#contributing)
-- [Contact](#contact)
+- [Build from source](#build-from-source)
+- [Contributing and contact](#contributing-and-contact)
+- [Credits](#credits)
 - [License](#license)
 
-## Download and install
+## Install
 
-1. On your Nothing Phone, open the [latest release](https://github.com/bijay085/NothingLab/releases/latest).
+You need a Nothing Phone (4a) Pro on Android 14 or newer.
+
+1. On your phone, open the [latest release](https://github.com/bijay085/NothingLab/releases/latest).
 2. Under **Assets**, download the `.apk` file.
-3. Open the downloaded file. If Android asks, allow your browser or file manager to install apps.
-4. Open Nothing Lab. Permissions are only requested when you use the feature that needs them.
+3. Open the file. If Android asks, allow your browser or file manager to install apps.
+4. Open Nothing Lab. It only asks for a permission when you turn on a feature that needs it.
 
 Only download Nothing Lab from this repository's [Releases page](https://github.com/bijay085/NothingLab/releases). See [SECURITY.md](SECURITY.md) for how to check your download.
 
-## Features
+## Glyph animations
 
-### Glyph animations
+- **Animation library:** built-in animations, filtered by All, Notification, Trigger, Animated and Static, with a preview of each.
+- **Controls:** brightness and rotation, plus Always-on Glyph Toy support where the phone allows it.
+- **Notification Glyphs:** a different animation for each app. Supported: WhatsApp, Gmail, Instagram, Facebook, Messenger, Discord, Google, Xbox, YouTube, Reddit, Viber, Outlook and X. Turn each one on or off and test it from its Edit button.
+- **Trigger Glyphs:** play an animation at set times or while charging. Triggers: Coffee/Tea time, Work notifications, Cigarette Puff, Weight Training and Charging. They are off until you turn them on. Each can have several time windows, and the Charging trigger stops at the battery level you choose.
+- **Your own animations:** import any compatible JSON file. See [Make your own Glyph animation](#make-your-own-glyph-animation).
 
-- Phone (4a) Pro Glyph Museum v4 support with 137-LED animation frames.
-- Generic animation library with categorized filters:
-  - All
-  - Notification
-  - Trigger
-  - Animated
-  - Static
-- Animation previews choose a representative visible frame instead of an empty intro frame.
-- Custom JSON import with validation for the supported v4/137-LED format.
-- Brightness, rotation, preview, and Always-on Glyph Toy integration where supported.
+## Widgets
 
-#### Custom animations
+Nothing-style home-screen widgets, each with its own settings, styles and a preview. Many have a transparent or no-border version.
 
-- Import your own Glyph animation as a JSON file in the Glyph Museum v4 format (137 LEDs). The app checks the file before adding it to your library.
-- Want an animation built into the app for everyone? Open a pull request that adds the JSON file to `app/src/main/assets/glyph/`, with `title` and `url` (required) and `author` filled in under `meta`. Only add animations you made yourself or have the creator's permission to share.
+- Round and rectangular clocks
+- Calendar and calendar agenda
+- Weather
+- Screen Time
+- Device Health
+- Quick Actions
+- Year Progress
+- Focus Session
+- Fidget Spinner
+- Bottle Flip
 
-#### Custom JSON format
+## Wallpapers
 
-Nothing Lab reads Glyph Museum **v4** files for the Phone (4a) Pro. A file must follow these rules:
+- Use an image, video or GIF from your phone as your wallpaper.
+- Videos and GIFs play as a live wallpaper.
+- Nothing Lab crops and resizes the file to fit your screen, and tells you when the shape doesn't match well.
+
+## Make your own Glyph animation
+
+### Step 1: Get or make a JSON file
+
+Make it any way you like. Nothing Lab only checks that the file follows the [file format](#file-format) below. For example:
+
+- Download one from [Glyph Museum](https://app.glyphmuseum.com) or any other site.
+- Design one in an editor such as the [Glyph Museum editor](https://app.glyphmuseum.com/editor).
+- Write it by hand.
+- Ask an AI tool to generate it. Give it the file format section below.
+
+### Step 2: Add it to Nothing Lab
+
+1. Open Nothing Lab and go to the **Glyph** screen.
+2. Tap **JSON file** to pick the file from your phone, or **Paste JSON** to paste the text.
+3. If the file is valid, it is added to your library. If not, the app tells you why it was rejected.
+
+### File format
+
+The file must be Glyph Museum **v4** for the Phone (4a) Pro, and no larger than **2 MB**.
 
 | Field | Required | Rule |
 |---|---|---|
 | `v` | Yes | Must be `4` |
-| `frames` | Yes | Non-empty array of frames |
-| `frames[].p` | Yes | Exactly 137 brightness values, one per LED |
-| `frames[].p` values | Yes | Whole numbers from `0` (off) to `255` (full brightness) |
-| `frames[].d` | No | Frame duration in milliseconds, from `16` to `10000`. If left out, the frame lasts 40 ms |
-| `meta.title` | Built-in library: Yes. Your own import: No | Animation name shown in the app |
+| `frames` | Yes | List of frames, at least one |
+| `frames[].p` | Yes | Exactly 137 numbers, one per LED, from `0` (off) to `255` (full brightness) |
+| `frames[].d` | No | How long the frame shows, in milliseconds, from `16` to `10000`. Default: 40 |
+| `meta.title` | No | Name shown in your library |
+| `meta.author` | No | Creator's username |
+| `meta.url` | No | Link to the original post |
 | `meta.description` | No | Short description |
-| `meta.author` | Built-in library: Yes, if the post lists one. Your own import: No | Creator's username |
-| `meta.url` | Built-in library: Yes. Your own import: No | Link to the original post |
 
-Maximum file size: **2 MB**.
-
-**Why fill in `meta`?** The app can play your own imported file without it, but:
-
-- `title` is the name the app shows for the animation in your Glyph library.
-- `author` and `url` credit the creator and point back to the original post. Every animation in the built-in library must have a `title` and a `url`, plus the `author` whenever the post shows one.
-- `description` tells people what the animation looks like before they play it.
-
-**LED layout.** The 137 LEDs are the circular Glyph Matrix, stored row by row from top to bottom, and left to right within each row:
+**LED layout.** The 137 LEDs form a circle of 13 rows. `p` lists them row by row, top to bottom, left to right:
 
 ```text
 Row  1:  5 LEDs          ● ● ● ● ●
@@ -102,6 +118,9 @@ Row 12:  9 LEDs      ● ● ● ● ● ● ● ● ●
 Row 13:  5 LEDs          ● ● ● ● ●
 ```
 
+<details>
+<summary>Which positions in <code>p</code> belong to each row</summary>
+
 | Row | LEDs | Positions in `p` |
 |---|---|---|
 | 1 | 5 | 0 to 4 |
@@ -118,8 +137,10 @@ Row 13:  5 LEDs          ● ● ● ● ●
 | 12 | 9 | 123 to 131 |
 | 13 | 5 | 132 to 136 |
 
+</details>
+
 <details>
-<summary>Sample file: two frames, the middle row lights up, then only the center LED</summary>
+<summary>Sample file: the middle row lights up, then only the center LED</summary>
 
 Each line inside `p` is one row of the matrix.
 
@@ -175,20 +196,73 @@ Each line inside `p` is one row of the matrix.
 
 </details>
 
-**Not accepted:**
+**Rejected files:** any `v` other than `4`, Phone (3) files with 489 pixels, color or RGB values, full square matrices (169 values), brightness outside 0 to 255 or not a whole number, and files over 2 MB.
 
-- Files with `v` set to anything other than `4`, such as `v: 1`
-- Phone (3) files with 489 pixels per frame
-- RGB or color values; each LED is a single brightness number
-- Full square matrices (for example 13 × 13 = 169 values)
-- Brightness values below 0, above 255, or not whole numbers
-- Files larger than 2 MB
+### Step 3 (optional): Add it to the app for everyone
 
-#### Animation credits
+Open a pull request that adds your JSON file to `app/src/main/assets/glyph/`. For the built-in library, `meta.title` and `meta.url` are required, and `meta.author` too if the post shows one. Only add animations you made or have the creator's permission to share. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-The built-in animations come from [Glyph Museum](https://app.glyphmuseum.com) and belong to their creators. Each animation file keeps its title, creator and post link.
+## Permissions
 
-Are you a creator and want your animation removed or your credit changed? Email [bijaykoirala003@gmail.com](mailto:bijaykoirala003@gmail.com) and it will be taken out in the next release.
+Nothing Lab asks for each permission only when you turn on the feature that needs it.
+
+| Feature | Permission |
+|---|---|
+| Notification Glyphs | Notification access |
+| Glyph animations | Glyph Matrix access |
+| Wallpapers and image picking | Media access |
+| Weather widget | Location |
+| Screen Time widget | Usage access |
+| Quick Actions widget | Camera and flashlight |
+
+Android backup is turned off for the app.
+
+## Build from source
+
+You need:
+
+- Android Studio, or Java 17 and Windows PowerShell
+- The Nothing Glyph Matrix SDK 2.0 file, placed at `app/libs/glyph-matrix-sdk-2.0.aar`. It is not included in this repository; get a licensed copy from Nothing's developer resources.
+
+```powershell
+git clone https://github.com/bijay085/NothingLab.git
+cd NothingLab
+./gradlew.bat :app:compileDebugKotlin     # build
+./gradlew.bat :app:testDebugUnitTest      # run unit tests
+```
+
+Glyph lights, Glyph Toys, Always-on and wallpapers can only be tested on a real Nothing phone.
+
+<details>
+<summary>Project structure</summary>
+
+```text
+app/src/main/java/dev/personal/glyphlab/       Glyph library, parser, renderer, triggers, wallpaper
+app/src/main/java/com/phoenix/nothingwidget/   Widgets and their settings
+app/src/main/assets/glyph/                     Built-in Glyph animation JSON files
+app/src/widgets/                               Widget resources and previews
+app/src/test/                                  Unit tests
+docs/PROJECT-REPORT.md                         Technical project report
+SETUP-WINDOWS.md                               Windows setup notes
+VERSION.md                                     Version history and versioning rules
+```
+
+</details>
+
+## Contributing and contact
+
+- **Bug or idea:** [open an issue](https://github.com/bijay085/NothingLab/issues/new/choose).
+- **Code, widgets or animations:** send a pull request. Read [CONTRIBUTING.md](CONTRIBUTING.md) first; every pull request is reviewed before merging.
+- **Security problem:** report it privately, as described in [SECURITY.md](SECURITY.md).
+- **Anything else, including requests to add or remove a feature, widget or animation:** email [bijaykoirala003@gmail.com](mailto:bijaykoirala003@gmail.com).
+
+Portfolio: [bijaykoirala0.com.np](https://bijaykoirala0.com.np/)
+
+If Nothing Lab is useful to you, a star on this repository helps other Nothing Phone users find it.
+
+## Credits
+
+The built-in Glyph animations come from [Glyph Museum](https://app.glyphmuseum.com) and belong to their creators. If you made one of them and want it removed or your credit changed, email [bijaykoirala003@gmail.com](mailto:bijaykoirala003@gmail.com) and it will be taken out in the next release.
 
 <details>
 <summary>All 57 built-in animations and their creators</summary>
@@ -255,142 +329,6 @@ Are you a creator and want your animation removed or your credit changed? Email 
 
 </details>
 
-### Notification Glyphs
-
-Notification animations can be enabled or disabled individually and tested from their Edit action. Notification access is configured once from the app settings.
-
-Supported notification integrations include:
-
-- WhatsApp
-- Gmail
-- Instagram
-- Facebook
-- Messenger
-- Discord
-- Google
-- Xbox
-- YouTube
-- Reddit
-- Viber
-- Outlook
-- X
-
-### Trigger Glyphs
-
-Trigger animations are disabled by default and can be configured individually:
-
-- Coffee/Tea time
-- Work notifications
-- Cigarette Puff
-- Weight Training
-- Charging
-
-Scheduled triggers support multiple local time windows with 12-hour AM/PM time pickers. Charging triggers stop at the configured battery percentage and only run while the device is charging.
-
-### Widgets
-
-The app includes customizable Nothing-style widgets such as:
-
-- Round and rectangular clocks
-- Calendar and calendar agenda
-- Weather
-- Screen Time
-- Device Health
-- Quick Actions
-- Year Progress
-- Focus Session
-- Fidget Spinner
-- Bottle Flip
-
-Widget customization supports per-widget settings, previews, styles, transparent/no-border variants where available, and persistent configuration.
-
-### Wallpapers
-
-- Video, image, and GIF wallpaper selection.
-- Device media discovery with aspect-ratio and screen-fit guidance.
-- Smart crop and resize handling for different source dimensions.
-- Live wallpaper playback through Android's wallpaper service.
-
-## Requirements
-
-To use the app:
-
-- Android 14 or newer (API 34+)
-- A compatible Nothing Phone with Glyph Matrix hardware
-
-To build from source, you also need:
-
-- Java 17
-- Nothing Glyph Matrix SDK 2.0 AAR at `app/libs/glyph-matrix-sdk-2.0.aar`
-
-The vendor SDK binary is excluded from Git. Obtain it through the appropriate Nothing developer distribution and place a licensed copy at the documented path.
-
-## Build from source
-
-Open the project in Android Studio, or use Windows PowerShell:
-
-```powershell
-git clone https://github.com/bijay085/NothingLab.git
-cd NothingLab
-./gradlew.bat :app:compileDebugKotlin
-```
-
-Focused unit tests:
-
-```powershell
-./gradlew.bat :app:testDebugUnitTest
-```
-
-A successful Kotlin compile does not prove rear Glyph illumination, Nothing OS toy discovery, Always-on behavior, or device-specific wallpaper behavior. Those require testing on compatible physical hardware.
-
-## Permissions
-
-Permissions are requested only when the related feature is used:
-
-- Notification access for notification Glyph triggers
-- Media access for wallpaper and image workflows
-- Location for weather
-- Usage access for Screen Time
-- Camera and flashlight access for relevant Quick Actions
-- Glyph Matrix access for rear Glyph output
-
-The app disables Android backup in its manifest.
-
-## Project structure
-
-```text
-app/src/main/java/dev/personal/glyphlab/       Glyph library, parser, renderer, triggers, wallpaper
-app/src/main/java/com/phoenix/nothingwidget/   Widget implementations and customization
-app/src/main/assets/glyph/                     Validated Glyph animation JSON assets
-app/src/widgets/                               Widget resources and previews
-app/src/test/                                  Focused unit tests
-docs/PROJECT-REPORT.md                         Technical project report
-SETUP-WINDOWS.md                               Windows setup notes
-```
-
-## Contributing
-
-- **Found a bug or have an idea?** [Open an issue](https://github.com/bijay085/NothingLab/issues/new/choose) and pick Bug report or Feature request.
-- **Want to contribute code or Glyph animations?** Read [CONTRIBUTING.md](CONTRIBUTING.md). All changes go through pull requests and are reviewed before merging.
-- **Found a security problem?** Do not open a public issue. Report it privately as described in [SECURITY.md](SECURITY.md).
-
-If Nothing Lab is useful to you, starring the repository helps other Nothing Phone users find it.
-
-## Contact
-
-You can reach me in two ways:
-
-- **On GitHub:** [open an issue](https://github.com/bijay085/NothingLab/issues/new/choose) for bugs and feature ideas, or send a pull request if you want to contribute. See [CONTRIBUTING.md](CONTRIBUTING.md).
-- **By email:** [bijaykoirala003@gmail.com](mailto:bijaykoirala003@gmail.com)
-
-Email me if you want to:
-
-- Request something added to or removed from the app, such as a widget, an animation or a feature.
-- Have your animation or other asset removed from Nothing Lab, or your credit corrected.
-- Ask anything else about the project.
-
-Portfolio: [bijaykoirala0.com.np](https://bijaykoirala0.com.np/)
-
 ## License
 
-Nothing Lab is available under the [MIT License](./LICENSE).
+Nothing Lab is available under the [MIT License](./LICENSE). Built-in animations belong to their creators, as listed in [Credits](#credits).
