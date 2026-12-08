@@ -81,6 +81,15 @@ object GlyphRenderer {
         manager.setMatrixFrame(colors(store.current(), store, orientation))
     }
 
+    fun sendPatternFromToy(
+        manager: GlyphMatrixManager,
+        pattern: PixelPattern,
+        store: PatternStore,
+        orientation: Int = 0,
+    ) {
+        manager.setMatrixFrame(colors(pattern, store, orientation))
+    }
+
     // Phone (4a) Pro accepts native 13×13 data; the 32 corner cells remain zero.
     private const val PHONE_4A_PRO_MATRIX_SIDE = 13
     private const val SDK_FRAME_SIDE = PHONE_4A_PRO_MATRIX_SIDE

@@ -41,6 +41,9 @@ class PatternStore(context: Context) {
         get() = preferences.getInt(KEY_CHARGE_BLINK_SEC, 60).coerceIn(15, 180)
         set(value) { preferences.edit { putInt(KEY_CHARGE_BLINK_SEC, value.coerceIn(15, 180)) } }
 
+    val chargingLimit: Int
+        get() = preferences.getInt(KEY_CHARGING_LIMIT, 100).coerceIn(1, 100)
+
     fun custom(): PixelPattern = PixelPattern.decode(preferences.getString(KEY_CUSTOM, null))
         ?: PixelPattern.blank()
 
@@ -349,12 +352,17 @@ class PatternStore(context: Context) {
         get() = preferences.getBoolean(KEY_WEIGHT_TRAINING_TRIGGER_ENABLED, false)
         set(value) { preferences.edit { putBoolean(KEY_WEIGHT_TRAINING_TRIGGER_ENABLED, value) } }
 
+    var nightNightTriggerEnabled: Boolean
+        get() = preferences.getBoolean(KEY_NIGHT_NIGHT_TRIGGER_ENABLED, false)
+        set(value) { preferences.edit { putBoolean(KEY_NIGHT_NIGHT_TRIGGER_ENABLED, value) } }
+
     fun triggerEnabled(id: String): Boolean = when (id) {
         "coffee_trigger" -> coffeeTriggerEnabled
         "work_notification_trigger" -> workTriggerEnabled
         "cigarette_puff_trigger" -> cigaretteTriggerEnabled
         "charging_trigger" -> chargingTriggerEnabled
         "weight_training_trigger" -> weightTrainingTriggerEnabled
+        "night_night_trigger" -> nightNightTriggerEnabled
         else -> false
     }
 
@@ -364,6 +372,7 @@ class PatternStore(context: Context) {
         "cigarette_puff_trigger" -> preferences.getString(KEY_CIGARETTE_SCHEDULE, "07:00-07:30") ?: "07:00-07:30"
         "charging_trigger" -> preferences.getInt(KEY_CHARGING_LIMIT, 100).toString()
         "weight_training_trigger" -> preferences.getString(KEY_WEIGHT_TRAINING_SCHEDULE, "06:00-07:00") ?: "06:00-07:00"
+        "night_night_trigger" -> preferences.getString(KEY_NIGHT_NIGHT_SCHEDULE, "21:00-05:00") ?: "21:00-05:00"
         else -> ""
     }
 
@@ -374,6 +383,7 @@ class PatternStore(context: Context) {
             "cigarette_puff_trigger" -> cigaretteTriggerEnabled = enabled
             "charging_trigger" -> chargingTriggerEnabled = enabled
             "weight_training_trigger" -> weightTrainingTriggerEnabled = enabled
+            "night_night_trigger" -> nightNightTriggerEnabled = enabled
         }
     }
 
@@ -405,16 +415,20 @@ class PatternStore(context: Context) {
     val weightTrainingTriggerActive: Boolean
         get() = weightTrainingTriggerEnabled && scheduleActive(triggerSetting("weight_training_trigger"))
 
+    val nightNightTriggerActive: Boolean
+        get() = nightNightTriggerEnabled && scheduleActive(triggerSetting("night_night_trigger"))
+
     val chargingTriggerActive: Boolean
         get() {
             if (!chargingTriggerEnabled) return false
             val intent = appContext.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
                 ?: return false
             val plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0)
+            val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, BatteryManager.BATTERY_STATUS_UNKNOWN)
             val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
             val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1)
             val percent = (level * 100 / scale).coerceIn(0, 100)
-            return plugged != 0 && percent < preferences.getInt(KEY_CHARGING_LIMIT, 100).coerceIn(1, 100)
+            return plugged != 0 && status == BatteryManager.BATTERY_STATUS_CHARGING && percent < chargingLimit
         }
 
     private fun scheduleActive(value: String): Boolean {
@@ -493,5 +507,7 @@ class PatternStore(context: Context) {
         const val KEY_CHARGING_LIMIT = "charging_limit"
         const val KEY_WEIGHT_TRAINING_TRIGGER_ENABLED = "weight_training_trigger_enabled"
         const val KEY_WEIGHT_TRAINING_SCHEDULE = "weight_training_schedule"
+        const val KEY_NIGHT_NIGHT_TRIGGER_ENABLED = "night_night_trigger_enabled"
+        const val KEY_NIGHT_NIGHT_SCHEDULE = "night_night_schedule"
     }
 }

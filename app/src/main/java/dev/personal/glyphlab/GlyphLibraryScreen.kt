@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -76,6 +77,7 @@ private val TRIGGER_GLYPH_IDS = setOf(
     "cigarette_puff_trigger",
     "charging_trigger",
     "weight_training_trigger",
+    "night_night_trigger",
 )
 
 private fun parseTriggerWindows(value: String): List<Pair<Int, Int>> =
@@ -157,7 +159,6 @@ fun GlyphLibraryScreen(
     var notificationEditorId by rememberSaveable { mutableStateOf<String?>(null) }
     var notificationEditorEnabled by rememberSaveable { mutableStateOf(true) }
     var triggerEditorId by rememberSaveable { mutableStateOf<String?>(null) }
-    var triggerEditorEnabled by rememberSaveable { mutableStateOf(true) }
     var triggerEditorValue by rememberSaveable { mutableStateOf("") }
     var showBatteryBlinkSettings by rememberSaveable { mutableStateOf(false) }
     var showJsonPaste by rememberSaveable { mutableStateOf(false) }
@@ -169,6 +170,19 @@ fun GlyphLibraryScreen(
     val filterTabs = listOf("All", "Notification", "Trigger", "Animated", "Static")
     var selectedCategory by rememberSaveable { mutableStateOf("All") }
     val activeFilter = selectedCategory.takeIf { it in filterTabs } ?: "All"
+    val preferenceStore = remember { PatternStore(context) }
+    var summaryRevision by rememberSaveable { mutableIntStateOf(0) }
+    val summaryIds = when (activeFilter) {
+        "Notification" -> NOTIFICATION_GLYPH_IDS
+        "Trigger" -> TRIGGER_GLYPH_IDS
+        else -> emptySet()
+    }
+    val activatedCount = summaryRevision.let {
+        summaryIds.count { id ->
+            if (activeFilter == "Notification") notificationEnabled(id) else preferenceStore.triggerEnabled(id)
+        }
+    }
+    val deactivatedCount = summaryIds.size - activatedCount
     val visibleGroups = remember(selectableEntries, activeFilter) {
         selectableEntries
             .filter { entry ->
@@ -228,44 +242,84 @@ fun GlyphLibraryScreen(
                     style = AppTheme.typography.subtitle,
                     color = colors.textSecondary,
                 )
-                GlyphCatalogCard(
-                    title = activeTitle,
-                    pattern = pattern,
-                    tags = buildList {
-                        add("Active glyph")
-                        add(
-                            when {
-                                glyphEnabled == false -> "Glyph disabled"
-                                glyphEnabled == null -> "Glyph status unavailable"
-                                connected -> "Live preview active"
-                                alwaysOnActive == true -> "Ready for Always-on"
-                                else -> "Ready to preview"
-                            },
-                        )
-                        if (continuousRotation) add("Rotating")
-                        if (selectedId == "custom") add("Imported")
-                    },
-                    selected = true,
-                    secondaryAction = "Clear" to onClearGlyph,
-                    primaryAction = when {
-                        glyphEnabled == false -> "Check Glyph settings"
-                        glyphEnabled == null -> "Check Glyph settings"
-                        connected -> "Preview active"
-                        else -> "Preview active"
-                    } to if (glyphEnabled == true) onShowPattern else onOpenGlyphSettings,
-                )
-                Text(
-                    text = statusText,
-                    style = AppTheme.typography.subtitle,
-                    color = if (glyphEnabled == true) colors.textSecondary else colors.primary,
-                )
-                if (connected) {
-                    SecondaryActionButton(
-                        text = "Stop preview",
-                        onClick = onStopPreview,
-                        modifier = Modifier.fillMaxWidth(),
-                        accent = false,
+                if (activeFilter == "Notification" || activeFilter == "Trigger") {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(dimensions.cornerRadius))
+                            .background(colors.card)
+                            .border(1.dp, colors.cardBorder, RoundedCornerShape(dimensions.cornerRadius))
+                            .padding(dimensions.large),
+                        verticalArrangement = Arrangement.spacedBy(dimensions.small),
+                    ) {
+                        Text("${activeFilter}s summary", style = AppTheme.typography.cardTitle, color = colors.textPrimary)
+                        Text("$activatedCount activated · $deactivatedCount deactivated · ${summaryIds.size} total", style = AppTheme.typography.subtitle, color = colors.textSecondary)
+                        Row(horizontalArrangement = Arrangement.spacedBy(dimensions.small)) {
+                            SecondaryActionButton(
+                                text = "Turn off all",
+                                onClick = {
+                                    summaryIds.forEach { id ->
+                                        if (activeFilter == "Notification") onNotificationEnabledChanged(id, false)
+                                        else preferenceStore.setTriggerEnabled(id, false)
+                                    }
+                                    summaryRevision++
+                                },
+                                modifier = Modifier.weight(1f),
+                                accent = false,
+                            )
+                            PrimaryActionButton(
+                                text = "Turn on all",
+                                onClick = {
+                                    summaryIds.forEach { id ->
+                                        if (activeFilter == "Notification") onNotificationEnabledChanged(id, true)
+                                        else preferenceStore.setTriggerEnabled(id, true)
+                                    }
+                                    summaryRevision++
+                                },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                } else {
+                    GlyphCatalogCard(
+                        title = activeTitle,
+                        pattern = pattern,
+                        tags = buildList {
+                            add("Active glyph")
+                            add(
+                                when {
+                                    glyphEnabled == false -> "Glyph disabled"
+                                    glyphEnabled == null -> "Glyph status unavailable"
+                                    connected -> "Live preview active"
+                                    alwaysOnActive == true -> "Ready for Always-on"
+                                    else -> "Ready to preview"
+                                },
+                            )
+                            if (continuousRotation) add("Rotating")
+                            if (selectedId == "custom") add("Imported")
+                        },
+                        selected = true,
+                        secondaryAction = "Clear" to onClearGlyph,
+                        primaryAction = when {
+                            glyphEnabled == false -> "Check Glyph settings"
+                            glyphEnabled == null -> "Check Glyph settings"
+                            connected -> "Preview active"
+                            else -> "Preview active"
+                        } to if (glyphEnabled == true) onShowPattern else onOpenGlyphSettings,
                     )
+                    Text(
+                        text = statusText,
+                        style = AppTheme.typography.subtitle,
+                        color = if (glyphEnabled == true) colors.textSecondary else colors.primary,
+                    )
+                    if (connected) {
+                        SecondaryActionButton(
+                            text = "Stop preview",
+                            onClick = onStopPreview,
+                            modifier = Modifier.fillMaxWidth(),
+                            accent = false,
+                        )
+                    }
                 }
                 Spacer(Modifier.height(4.dp))
                 Text("Available designs", style = AppTheme.typography.section, color = colors.textPrimary)
@@ -316,6 +370,16 @@ fun GlyphLibraryScreen(
                         PixelPattern.fromPixels { x, y -> frame.brightnessAt(x, y) >= 24 }
                     } ?: GlyphPatterns.build(entry.id)
                 }
+                var notificationActive by remember(entry.id, summaryRevision) {
+                    mutableStateOf(
+                        entry.id in NOTIFICATION_GLYPH_IDS && notificationEnabled(entry.id),
+                    )
+                }
+                var triggerActive by remember(entry.id, summaryRevision) {
+                    mutableStateOf(
+                        entry.id in TRIGGER_GLYPH_IDS && PatternStore(context).triggerEnabled(entry.id),
+                    )
+                }
                 GlyphCatalogCard(
                     title = entry.title,
                     pattern = itemPattern,
@@ -332,13 +396,32 @@ fun GlyphLibraryScreen(
                         entry.id == "volume" -> listOf("Live volume", "Dynamic")
                         entry.id == "day_progress" -> listOf("Live day progress", "Dynamic")
                         else -> listOf("${itemPattern.encode().count { it == '1' }} pixels")
-                    } + if (entry.id == selectedId) listOf("Active") else emptyList(),
+                    } + buildList {
+                        if (entry.id == selectedId) add("Active")
+                        if (entry.id in NOTIFICATION_GLYPH_IDS && notificationActive) add("Activated")
+                        if (entry.id in TRIGGER_GLYPH_IDS && triggerActive) add("Activated")
+                    },
                     selected = entry.id == selectedId,
                     secondaryAction = "Preview" to { onPreviewDesign(entry.id) },
-                    primaryAction = (if (entry.id == selectedId) "Selected" else "Select") to {
-                        onPatternSelected(entry.id)
+                    primaryAction = when (entry.id) {
+                        in NOTIFICATION_GLYPH_IDS -> {
+                            (if (notificationActive) "Deactivate" else "Activate") to {
+                                notificationActive = !notificationActive
+                                onNotificationEnabledChanged(entry.id, notificationActive)
+                            }
+                        }
+                        in TRIGGER_GLYPH_IDS -> {
+                            (if (triggerActive) "Deactivate" else "Activate") to {
+                                triggerActive = !triggerActive
+                                PatternStore(context).setTriggerEnabled(entry.id, triggerActive)
+                            }
+                        }
+                        selectedId -> "Selected" to { }
+                        else -> "Select" to { onPatternSelected(entry.id) }
                     },
-                    primaryEnabled = entry.id != selectedId,
+                    primaryEnabled = entry.id in NOTIFICATION_GLYPH_IDS ||
+                        entry.id in TRIGGER_GLYPH_IDS ||
+                        entry.id !in NOTIFICATION_GLYPH_IDS && entry.id !in TRIGGER_GLYPH_IDS && entry.id != selectedId,
                     extraAction = when (entry.id) {
                         "battery" -> "Blink settings" to { showBatteryBlinkSettings = true }
                         in NOTIFICATION_GLYPH_IDS -> "Edit" to {
@@ -347,7 +430,6 @@ fun GlyphLibraryScreen(
                         }
                         in TRIGGER_GLYPH_IDS -> "Edit" to {
                             triggerEditorId = entry.id
-                            triggerEditorEnabled = PatternStore(context).triggerEnabled(entry.id)
                             triggerEditorValue = PatternStore(context).triggerSetting(entry.id)
                         }
                         else -> null
@@ -525,11 +607,6 @@ fun GlyphLibraryScreen(
                     style = AppTheme.typography.section,
                     color = colors.textPrimary,
                 )
-                SettingsToggleRow(
-                    label = "Trigger enabled",
-                    checked = triggerEditorEnabled,
-                    onCheckedChange = { triggerEditorEnabled = it },
-                )
                 if (isAirplane) {
                     Text(
                         "Choose how long the Glyph stays active after airplane mode turns on.",
@@ -651,7 +728,6 @@ fun GlyphLibraryScreen(
                 PrimaryActionButton(
                     text = "Save",
                     onClick = {
-                        triggerStore.setTriggerEnabled(editingId, triggerEditorEnabled)
                         triggerStore.setTriggerSetting(
                             editingId,
                             when {

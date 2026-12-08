@@ -51,19 +51,25 @@ class GlyphToyService : Service() {
                 store.workTriggerActive -> WORK_TRIGGER_ANIMATION_ID
                 store.coffeeTriggerActive -> COFFEE_TRIGGER_ANIMATION_ID
                 store.cigaretteTriggerActive -> CIGARETTE_PUFF_TRIGGER_ANIMATION_ID
-                store.chargingTriggerActive -> CHARGING_TRIGGER_ANIMATION_ID
-                store.weightTrainingTriggerActive -> WEIGHT_TRAINING_TRIGGER_ANIMATION_ID
+                    store.weightTrainingTriggerActive -> WEIGHT_TRAINING_TRIGGER_ANIMATION_ID
+                    store.nightNightTriggerActive -> NIGHT_NIGHT_TRIGGER_ANIMATION_ID
                 else -> null
             }
             val notificationActive = notificationId != null
+            val animatedOverride = notificationId?.let { GlyphAnimationCatalog.find(it) != null } == true
+            val chargingActive = store.chargingTriggerActive &&
+                !store.workTriggerActive && !store.coffeeTriggerActive &&
+                !store.cigaretteTriggerActive
             val overrideChanged = notificationId != lastOverrideId
             lastOverrideId = notificationId
             val activeId = notificationId ?: store.selectedId
             val animated = GlyphAnimationCatalog.find(activeId) != null
-            if (notificationActive || overrideChanged || rotating || animated || store.selectedId in dynamicIds) redraw()
+            if (notificationActive || chargingActive || overrideChanged || rotating || animated || store.selectedId in dynamicIds) redraw()
             val delay = when {
+                animatedOverride -> DEFAULT_ANIMATION_FRAME_MS
                 notificationActive -> animationPlayer?.frameAt(System.currentTimeMillis())?.durationMs
                     ?: DEFAULT_ANIMATION_FRAME_MS
+                chargingActive -> 500L
                 rotating -> ROTATION_INTERVAL_MS
                 animated -> animationPlayer?.frameAt(System.currentTimeMillis())?.durationMs
                     ?: DEFAULT_ANIMATION_FRAME_MS
@@ -79,7 +85,16 @@ class GlyphToyService : Service() {
 
     private val batteryReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            if (store.selectedId == "battery") redraw()
+            activeAnimationId = null
+            animationPlayer = null
+            if (!store.chargingTriggerActive && store.selectedId == "charging_trigger") {
+                store.selectedId = "custom"
+            }
+            redraw()
+            if (GlyphAnimationCatalog.find(store.selectedId) != null || store.activeNotificationId() != null) {
+                tickHandler.removeCallbacks(tick)
+                tickHandler.post(tick)
+            }
         }
     }
 
@@ -135,11 +150,19 @@ class GlyphToyService : Service() {
             key == PatternStore.KEY_CHARGING_LIMIT ||
             key == PatternStore.KEY_WEIGHT_TRAINING_TRIGGER_ENABLED ||
             key == PatternStore.KEY_WEIGHT_TRAINING_SCHEDULE ||
+            key == PatternStore.KEY_NIGHT_NIGHT_TRIGGER_ENABLED ||
+            key == PatternStore.KEY_NIGHT_NIGHT_SCHEDULE ||
             key == PatternStore.KEY_SELECTED || key == PatternStore.KEY_BRIGHTNESS ||
             key == PatternStore.KEY_CUSTOM || key == PatternStore.KEY_CHARGE_BLINK_SEC ||
             key?.startsWith(PatternStore.KEY_CONTINUOUS_ROTATION_PREFIX) == true
         ) {
+            activeAnimationId = null
+            animationPlayer = null
             redraw()
+            if (store.activeNotificationId() != null || store.chargingTriggerActive) {
+                tickHandler.removeCallbacks(tick)
+                tickHandler.post(tick)
+            }
         }
     }
 
@@ -224,12 +247,25 @@ class GlyphToyService : Service() {
                     store.workTriggerActive -> WORK_TRIGGER_ANIMATION_ID
                     store.coffeeTriggerActive -> COFFEE_TRIGGER_ANIMATION_ID
                     store.cigaretteTriggerActive -> CIGARETTE_PUFF_TRIGGER_ANIMATION_ID
-                    store.chargingTriggerActive -> CHARGING_TRIGGER_ANIMATION_ID
-                    store.weightTrainingTriggerActive -> WEIGHT_TRAINING_TRIGGER_ANIMATION_ID
+                        store.weightTrainingTriggerActive -> WEIGHT_TRAINING_TRIGGER_ANIMATION_ID
+                    store.nightNightTriggerActive -> NIGHT_NIGHT_TRIGGER_ANIMATION_ID
                     else -> store.selectedId
                 }
-                val animation = GlyphAnimationCatalog.find(animationId)
-                if (animation != null) {
+                val charging = store.chargingTriggerActive &&
+                    !store.workTriggerActive && !store.coffeeTriggerActive &&
+                    !store.cigaretteTriggerActive
+                if (charging) {
+                    activeAnimationId = null
+                    animationPlayer = null
+                    rotationDegrees = 0
+                    GlyphRenderer.sendPatternFromToy(
+                        it,
+                        DynamicGlyphPatterns.charging(applicationContext),
+                        store,
+                    )
+                } else {
+                    val animation = GlyphAnimationCatalog.find(animationId)
+                    if (animation != null) {
                     if (activeAnimationId != animationId) {
                         activeAnimationId = animationId
                         animationPlayer = GlyphAnimationPlayer(GlyphAnimationCatalog.load(this, animationId))
@@ -248,7 +284,8 @@ class GlyphToyService : Service() {
                     animationPlayer = null
                     if (isRotating()) rotationDegrees = (rotationDegrees + ROTATION_STEP_DEGREES) % 360
                     else rotationDegrees = 0
-                    GlyphRenderer.sendFromToy(applicationContext, it, store, rotationDegrees)
+                        GlyphRenderer.sendFromToy(applicationContext, it, store, rotationDegrees)
+                    }
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Unable to show AOD Glyph frame", e)
@@ -311,7 +348,7 @@ class GlyphToyService : Service() {
         const val COFFEE_TRIGGER_ANIMATION_ID = "coffee_trigger"
         const val WORK_TRIGGER_ANIMATION_ID = "work_notification_trigger"
         const val CIGARETTE_PUFF_TRIGGER_ANIMATION_ID = "cigarette_puff_trigger"
-        const val CHARGING_TRIGGER_ANIMATION_ID = "charging_trigger"
         const val WEIGHT_TRAINING_TRIGGER_ANIMATION_ID = "weight_training_trigger"
+        const val NIGHT_NIGHT_TRIGGER_ANIMATION_ID = "night_night_trigger"
     }
 }

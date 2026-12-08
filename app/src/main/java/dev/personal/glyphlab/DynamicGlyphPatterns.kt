@@ -13,7 +13,7 @@ object DynamicGlyphPatterns {
         val state = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         val level = state?.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) ?: 0
         val scale = state?.getIntExtra(BatteryManager.EXTRA_SCALE, 100)?.coerceAtLeast(1) ?: 100
-        return (level * 100 / scale).coerceIn(0, 100)
+        return ((level * 100) / scale).coerceIn(0, 100)
     }
 
     private val boltPixels = setOf(
@@ -25,6 +25,31 @@ object DynamicGlyphPatterns {
         6 to 7, 7 to 7,
         7 to 8,
     )
+
+    /** Charging-only frame: ten battery rows, one new row per 10% reached. */
+    fun charging(context: Context): PixelPattern {
+        val state = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val level = state?.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) ?: 0
+        val scale = state?.getIntExtra(BatteryManager.EXTRA_SCALE, 100)?.coerceAtLeast(1) ?: 100
+        val percent = (level * 100 / scale).coerceIn(0, 100)
+        val limit = PatternStore(context).chargingLimit
+        val charging = state?.let {
+            it.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0 &&
+                it.getIntExtra(BatteryManager.EXTRA_STATUS, BatteryManager.BATTERY_STATUS_UNKNOWN) ==
+                    BatteryManager.BATTERY_STATUS_CHARGING && percent < limit
+        } == true
+        val filledRows = (percent / 10).coerceIn(0, 10)
+        val currentRow = 11 - filledRows
+        val currentRowVisible = charging && filledRows < 10 &&
+            (System.currentTimeMillis() / 500L) % 2L == 0L
+        return PixelPattern.fromPixels { x, y ->
+            val batteryBody = x in 2..10 && y in 2..11
+            val completed = batteryBody && y >= 12 - filledRows
+            val filling = batteryBody && y == currentRow && currentRowVisible
+            val bolt = charging && (x to y) in boltPixels
+            completed || filling || bolt
+        }
+    }
 
     fun battery(context: Context): PixelPattern {
         val percent = batteryPercent(context)

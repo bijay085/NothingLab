@@ -128,10 +128,11 @@ class NothingLabActivity : ComponentActivity() {
 
     private fun previewDesign(id: String, forceForeground: Boolean = false) {
         val title = GlyphPatterns.entries.first { it.id == id }.title
+        val wasConnected = connected
         if (connected) stopLive(updateStatus = false)
         previewPatternId = id
         cancelPreviewAutoStop()
-        if (alwaysOnActive == true || forceForeground) {
+        if (alwaysOnActive == true || wasConnected || forceForeground) {
             updateStatus("Previewing \"$title\" for 10 seconds.")
             toast("Preview started")
             startDirectPreview()

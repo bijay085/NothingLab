@@ -114,7 +114,7 @@ object GlyphAnimationCatalog {
         ),
         GlyphAnimationEntry(
             id = "work_notification_trigger",
-            title = "Work notifications",
+            title = "Work time",
             assetPath = "glyph/work_notification_trigger.json",
             category = "Triggers",
         ),
@@ -364,6 +364,20 @@ object GlyphAnimationCatalog {
             assetPath = "glyph/blinking_deadpool_alt.json",
             category = "Animations",
         ),
+        GlyphAnimationEntry("cat_remix_4a_pro", "Cat Remix", "glyph/cat_remix_4a_pro.json"),
+        GlyphAnimationEntry("night_night_trigger", "Night Night", "glyph/night_night_trigger.json", "Triggers"),
+        GlyphAnimationEntry("pokball", "Pokéball", "glyph/pokball.json"),
+        GlyphAnimationEntry("racing_heart_fix", "Racing Heart", "glyph/racing_heart_fix.json"),
+        GlyphAnimationEntry("plasma", "Plasma", "glyph/plasma.json"),
+        GlyphAnimationEntry("wave", "Wave", "glyph/wave.json"),
+        GlyphAnimationEntry("radiation_spin_4a", "Radiation Spin", "glyph/radiation_spin_4a.json"),
+        GlyphAnimationEntry("neko", "Neko", "glyph/neko.json"),
+        GlyphAnimationEntry("minecraft_heart", "Minecraft Heart", "glyph/minecraft_heart.json"),
+        GlyphAnimationEntry("glow_beacon", "Glow Beacon", "glyph/glow_beacon.json"),
+        GlyphAnimationEntry("heart_beat", "Heart Beat", "glyph/heart_beat.json"),
+        GlyphAnimationEntry("little_bat_alt", "Little Bat (2)", "glyph/little_bat_alt.json"),
+        GlyphAnimationEntry("pcb_pulse", "PCB Pulse", "glyph/pcb_pulse.json"),
+        GlyphAnimationEntry("toad_mario_bros", "Toad Mario Bros", "glyph/toad_mario_bros.json"),
     )
 
     fun find(id: String): GlyphAnimationEntry? = entries.firstOrNull { it.id == id }
@@ -376,7 +390,47 @@ object GlyphAnimationCatalog {
         }
         val entry = find(id) ?: throw IllegalArgumentException("Unknown Glyph animation: $id")
         val json = context.assets.open(entry.assetPath).bufferedReader().use { it.readText() }
-        return GlyphAnimationJson.parse(json)
+        val animation = GlyphAnimationJson.parse(json)
+        if (id == "work_notification_trigger") {
+            return animation.copy(
+                frames = animation.frames.map { frame ->
+                    frame.copy(
+                        pixels = IntArray(frame.pixels.size) { index ->
+                            if (frame.pixels[index] > 0) 255 else 0
+                        },
+                    )
+                },
+            )
+        }
+        if (id == "coffee_trigger") {
+            val firstVisibleFrame = animation.frames.indexOfFirst { frame ->
+                frame.pixels.any { it > 0 }
+            }
+            if (firstVisibleFrame > 0) {
+                return animation.copy(
+                    frames = animation.frames.drop(firstVisibleFrame).mapIndexed(::addThreeSteamLines),
+                )
+            }
+            return animation.copy(frames = animation.frames.mapIndexed(::addThreeSteamLines))
+        }
+        return animation
+    }
+
+    private fun addThreeSteamLines(index: Int, frame: GlyphFrame): GlyphFrame {
+        val pixels = frame.pixels.copyOf()
+        // Keep the cup body from the supplied v4 animation and replace only the steam area.
+        for (y in 0..4) {
+            for (x in 0 until PixelPattern.SIDE) pixels[y * PixelPattern.SIDE + x] = 0
+        }
+        val phase = index % 4
+        intArrayOf(3, 5, 7).forEachIndexed { line, x ->
+            val offset = (phase + line) % 4
+            for (segment in 0..1) {
+                val y = 1 + ((offset + segment) % 4)
+                pixels[y * PixelPattern.SIDE + x] = 96
+            }
+        }
+        return GlyphFrame(pixels, frame.durationMs)
     }
 
     fun previewPattern(context: Context, id: String): PixelPattern {
