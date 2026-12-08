@@ -29,13 +29,23 @@ jobs:
             exit 0
           fi
 
+          # VERSION.md's own Rules section uses a "## [X.Y.Z] - YYYY-MM-DD"
+          # format example that can accidentally contain the real version
+          # number as a worked example (e.g. "0.3.1 to 0.4.0"). Only match a
+          # heading followed by a real digit date, and take the LAST such
+          # match, since real entries are added below the rules/template text.
           NOTES=$(python3 - "$VERSION_NAME" <<'PYEOF'
           import re, sys
           version_name = sys.argv[1]
           content = open("VERSION.md").read()
-          pattern = r"## \[" + re.escape(version_name) + r"\].*?(?=\n## \[|\Z)"
-          m = re.search(pattern, content, re.S)
-          print(m.group(0).strip() if m else f"Release {version_name}")
+          pattern = r"## \[" + re.escape(version_name) + r"\] - \d{4}-\d{2}-\d{2}.*?(?=\n## \[|\Z)"
+          matches = list(re.finditer(pattern, content, re.S))
+          if matches:
+              body = matches[-1].group(0)
+              body = re.sub(r"^## \[.*?\] - \d{4}-\d{2}-\d{2}\n*", "", body).strip()
+              print(body)
+          else:
+              print(f"Release {version_name}")
           PYEOF
           )
 
