@@ -35,6 +35,13 @@ Also:
 - The GitHub release tag is the version with a `v` in front, for example `v0.4.0`, and its notes match this file.
 - `1.0.0` is reserved for the first release considered stable for everyday use.
 
+### Never override
+
+- Never edit, delete or rewrite the entry of a version that is already released. History stays exactly as it was published.
+- Never reuse a version number, even if a release was deleted or had a mistake.
+- Never replace the APK of a published release with a different build. If something is wrong, publish a new version.
+- Anything new or fixed after a release always goes into the next version, never into an old one.
+
 ### Template for a new version
 
 ```markdown
