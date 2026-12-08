@@ -56,23 +56,14 @@ Also:
 
 ---
 
-## Unreleased
+## [0.4.0] - 2026-12-08
+
+`versionCode` 5.
 
 ### Newly Added
 - Glyph Matrix: Cat Remix, Pokéball, Racing Heart, Plasma, Wave, Radiation Spin, Neko, Minecraft Heart, Glow Beacon, Nothing, Bulb, Glyph Beat, Heart Beat, Little Bat, PCB Pulse, and Toad Mario Bros animations.
 - Glyph Matrix: Night Night time trigger with configurable time windows, disabled by default.
 - Glyph Matrix: Work trigger renamed to Work time.
-
-### Fixes
-None.
-
----
-
-## [0.3.1] - 2026-12-08
-
-`versionCode` 4.
-
-### Newly Added
 - Glyph Matrix: notification and trigger summaries with bulk activate/deactivate controls.
 
 ### Fixes
