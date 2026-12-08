@@ -4,6 +4,8 @@
 - Do not push, commit, or otherwise publish to GitHub unless explicitly requested.
 - Do not bump versionCode or versionName unless explicitly requested.
 - Keep changes scoped to the user's request and do not repeat actions the user has declined.
+- Release workflow: when the configured GitHub Actions release workflow is present, a push to `master` releases only when `app/build.gradle.kts` contains a version bump. It creates the matching tag, GitHub Release, and signed APK automatically.
+- For a release, update both `versionCode`/`versionName` and the matching `VERSION.md` entry before pushing. Code-only pushes without a version bump must not release.
 
 ## Releases and VERSION.md
 

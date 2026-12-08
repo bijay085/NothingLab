@@ -30,7 +30,7 @@ object VideoWallpaperAnalyzer {
             var height = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)
                 ?.toIntOrNull() ?: 0
             // A 90/270 rotation swaps which dimension is actually "up" on screen.
-            if (rotation == 90 || rotation == 270) {
+            if (rotation == 90 || (rotation == 270)) {
                 val swap = width; width = height; height = swap
             }
             val duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
@@ -44,7 +44,7 @@ object VideoWallpaperAnalyzer {
         } finally {
             try {
                 retriever.release()
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 // Nothing more we can do if release itself fails.
             }
         }

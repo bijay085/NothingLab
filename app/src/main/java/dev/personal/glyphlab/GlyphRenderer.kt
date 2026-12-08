@@ -1,6 +1,5 @@
 package dev.personal.glyphlab
 
-import android.content.Context
 import com.nothing.ketchum.GlyphMatrixManager
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -15,7 +14,7 @@ import kotlin.math.sin
  */
 object GlyphRenderer {
     private fun colors(pattern: PixelPattern, store: PatternStore, orientation: Int = 0): IntArray {
-        val intensity = (32 + (store.brightness - 1) * 223 / 99).coerceIn(32, 255) * 16
+        val intensity = (32 + ((store.brightness - 1) * 223 / 99)).coerceIn(32, 255) * 16
         val theta = Math.toRadians(orientation.toDouble())
         val cosT = cos(theta)
         val sinT = sin(theta)
@@ -63,7 +62,6 @@ object GlyphRenderer {
     /** [pattern] is whatever should actually be shown right now - the real selection, or an
      * ad-hoc preview of a different design - decoupled from [store]'s persisted selection. */
     fun sendFromActivity(
-        context: Context,
         manager: GlyphMatrixManager,
         pattern: PixelPattern,
         store: PatternStore,
@@ -73,7 +71,6 @@ object GlyphRenderer {
     }
 
     fun sendFromToy(
-        context: Context,
         manager: GlyphMatrixManager,
         store: PatternStore,
         orientation: Int = 0,
@@ -95,9 +92,4 @@ object GlyphRenderer {
     private const val SDK_FRAME_SIDE = PHONE_4A_PRO_MATRIX_SIDE
     private const val SDK_FRAME_PIXELS = SDK_FRAME_SIDE * SDK_FRAME_SIDE
 
-    init {
-        check(PixelPattern.SIDE == PHONE_4A_PRO_MATRIX_SIDE) {
-            "Glyph renderer and PixelPattern must stay 13×13 for Phone (4a) Pro"
-        }
-    }
 }

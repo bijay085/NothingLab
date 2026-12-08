@@ -5,4 +5,5 @@
     <string name="toy_summary">Shows the selected preset or custom 13x13 image on your Glyph Matrix.</string>
     <string name="widget_customization_label">Widget Customization</string>
     <string name="video_wallpaper_description">Plays your chosen video behind the home and lock screen.</string>
+    <string name="editor_pixels_lit">%1$d of 169 pixels lit</string>
 </resources>

@@ -9,6 +9,7 @@ import android.widget.TextView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import com.phoenix.nothingwidget.R
 import dev.personal.glyphlab.Ui.dp
 
 /** Native pixel editor: drag to draw or erase, then save as 'My design'. */
@@ -83,6 +84,9 @@ class EditorActivity : Activity() {
     }
 
     private fun updateCounter() {
-        counter.text = "${grid.pattern.encode().count { it == '1' }} of 169 pixels lit"
+        counter.text = getString(
+            R.string.editor_pixels_lit,
+            grid.pattern.encode().count { it == '1' },
+        )
     }
 }

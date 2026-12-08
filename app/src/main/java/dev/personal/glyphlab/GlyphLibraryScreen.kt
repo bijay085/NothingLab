@@ -1,6 +1,9 @@
 package dev.personal.glyphlab
 
 import android.app.TimePickerDialog
+import android.content.Intent
+import android.content.pm.PackageManager
+import androidx.core.net.toUri
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,10 +22,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -49,11 +48,9 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.phoenix.nothingwidget.ui.components.PrimaryActionButton
 import com.phoenix.nothingwidget.ui.components.SecondaryActionButton
-import com.phoenix.nothingwidget.ui.components.ThemeToggleIcon
 import com.phoenix.nothingwidget.ui.components.WidgetTagRow
 import com.phoenix.nothingwidget.ui.components.cardDecoration
 import com.phoenix.nothingwidget.ui.theme.AppTheme
-import com.phoenix.nothingwidget.ui.theme.AppThemeMode
 
 private val ORIENTATION_SENSITIVE_IDS = setOf("battery", "volume", "day_progress")
 private val NOTIFICATION_GLYPH_IDS = setOf(
@@ -113,8 +110,6 @@ private fun encodeTriggerWindows(windows: List<Pair<Int, Int>>): String =
 
 @Composable
 fun GlyphLibraryScreen(
-    themeMode: AppThemeMode,
-    onThemeModeChange: (AppThemeMode) -> Unit,
     dynamicRevision: Int,
     selectedId: String,
     pattern: PixelPattern,
@@ -143,11 +138,16 @@ fun GlyphLibraryScreen(
     onImportJsonText: (String) -> Boolean,
     onOpenToySettings: () -> Unit,
     onOpenNotificationSettings: () -> Unit,
+    searchQuery: String = "",
 
 ) {
     val context = LocalContext.current
     val colors = AppTheme.colors
     val dimensions = AppTheme.dimensions
+    val appVersion = context.packageManager.getPackageInfo(
+        context.packageName,
+        PackageManager.PackageInfoFlags.of(0),
+    ).versionName ?: "unknown"
     val selected = GlyphPatterns.entries.firstOrNull { it.id == selectedId }
         ?: GlyphPatterns.entries.first()
     val activeTitle = if (selectedId == "custom" && pattern.encode().none { it == '1' }) {
@@ -164,8 +164,15 @@ fun GlyphLibraryScreen(
     var showJsonPaste by rememberSaveable { mutableStateOf(false) }
     var pastedJson by rememberSaveable { mutableStateOf("") }
 
-    val selectableEntries = remember {
-        GlyphPatterns.selectableEntries().filterNot { it.id == "custom" || it.id == "custom_animation" }
+    val selectableEntries = remember(searchQuery) {
+        GlyphPatterns.selectableEntries()
+            .filterNot { it.id == "custom" || it.id == "custom_animation" }
+            .filter { entry ->
+                val query = searchQuery.trim()
+                query.isEmpty() || entry.title.contains(query, ignoreCase = true) ||
+                    entry.category.contains(query, ignoreCase = true) ||
+                    entry.id.contains(query, ignoreCase = true)
+            }
     }
     val filterTabs = listOf("All", "Notification", "Trigger", "Animated", "Static")
     var selectedCategory by rememberSaveable { mutableStateOf("All") }
@@ -211,37 +218,27 @@ fun GlyphLibraryScreen(
             Column(verticalArrangement = Arrangement.spacedBy(dimensions.itemSpacing)) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Text("Glyph", style = AppTheme.typography.title, color = colors.textPrimary, modifier = Modifier.weight(1f))
-                    TextButton(onClick = onImportJson) {
-                        Text("JSON file", style = AppTheme.typography.button, color = colors.primary)
-                    }
-                    TextButton(onClick = { showJsonPaste = true }) {
-                        Text("Paste JSON", style = AppTheme.typography.button, color = colors.primary)
-                    }
-                    IconButton(onClick = { showControls = true }, modifier = Modifier.size(44.dp)) {
-                        Icon(
-                            imageVector = Icons.Default.Settings,
-                            contentDescription = "Settings",
-                            tint = colors.textPrimary,
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
-                    ThemeToggleIcon(
-                        themeMode = themeMode,
-                        onToggle = {
-                            onThemeModeChange(
-                                when (themeMode) {
-                                    AppThemeMode.NOTHING_PREMIUM -> AppThemeMode.STUDIO_CLEAN
-                                    AppThemeMode.STUDIO_CLEAN -> AppThemeMode.NOTHING_PREMIUM
-                                },
-                            )
-                        },
-                    )
                 }
                 Text(
                     "Choose an animation or live pattern for your rear Glyph.",
                     style = AppTheme.typography.subtitle,
                     color = colors.textSecondary,
                 )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(dimensions.small),
+                ) {
+                    SecondaryActionButton(
+                        text = "Import JSON",
+                        onClick = onImportJson,
+                        modifier = Modifier.weight(1f),
+                    )
+                    SecondaryActionButton(
+                        text = "Paste JSON",
+                        onClick = { showJsonPaste = true },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
                 if (activeFilter == "Notification" || activeFilter == "Trigger") {
                     Column(
                         modifier = Modifier
@@ -455,6 +452,32 @@ fun GlyphLibraryScreen(
                 verticalArrangement = Arrangement.spacedBy(dimensions.medium),
             ) {
                 Text("Settings", style = AppTheme.typography.section, color = colors.textPrimary)
+                Text("About Nothing Lab", style = AppTheme.typography.cardTitle, color = colors.textPrimary)
+                Text("Version $appVersion", style = AppTheme.typography.subtitle, color = colors.textSecondary)
+                Text("What's updated", style = AppTheme.typography.cardTitle, color = colors.textPrimary)
+                Text(
+                    "• New Glyph animations and Night Night time trigger\n" +
+                        "• Notification and trigger activation controls\n" +
+                        "• Charging and animation playback fixes",
+                    style = AppTheme.typography.subtitle,
+                    color = colors.textSecondary,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SecondaryActionButton(
+                        text = "GitHub",
+                        onClick = {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, "https://github.com/bijay085/NothingLab".toUri()))
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                    SecondaryActionButton(
+                        text = "Website",
+                        onClick = {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, "https://bijaykoirala0.com.np/".toUri()))
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
                 Text("Brightness", style = AppTheme.typography.subtitle, color = colors.textSecondary)
                 Column(
                     modifier = Modifier

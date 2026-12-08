@@ -43,11 +43,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.phoenix.nothingwidget.ui.components.PrimaryActionButton
 import com.phoenix.nothingwidget.ui.components.SecondaryActionButton
-import com.phoenix.nothingwidget.ui.components.ThemeToggleIcon
 import com.phoenix.nothingwidget.ui.components.WidgetTagRow
 import com.phoenix.nothingwidget.ui.components.cardDecoration
 import com.phoenix.nothingwidget.ui.theme.AppTheme
-import com.phoenix.nothingwidget.ui.theme.AppThemeMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -62,8 +60,6 @@ enum class WallpaperMediaType(val label: String) {
 
 @Composable
 fun VideoWallpaperScreen(
-    themeMode: AppThemeMode,
-    onThemeModeChange: (AppThemeMode) -> Unit,
     fitMode: WallpaperFitMode,
     onFitModeChange: (WallpaperFitMode) -> Unit,
     hasVideo: Boolean,
@@ -82,11 +78,22 @@ fun VideoWallpaperScreen(
     onChooseWallpaper: (WallpaperMediaType) -> Unit,
     onApplyWallpaper: () -> Unit,
     onRemoveVideo: () -> Unit,
+    searchQuery: String = "",
 ) {
     val colors = AppTheme.colors
     val dimensions = AppTheme.dimensions
     val shape = RoundedCornerShape(dimensions.cornerRadius)
     var selectedType by rememberSaveable { mutableStateOf(WallpaperMediaType.VIDEO) }
+    val query = searchQuery.trim()
+    val filteredVideos = remember(deviceVideos, query) {
+        deviceVideos.filter { query.isEmpty() || it.video.displayName.contains(query, ignoreCase = true) }
+    }
+    val filteredImages = remember(deviceImages, query) {
+        deviceImages.filter { query.isEmpty() || it.image.displayName.contains(query, ignoreCase = true) }
+    }
+    val filteredGifs = remember(deviceGifs, query) {
+        deviceGifs.filter { query.isEmpty() || it.image.displayName.contains(query, ignoreCase = true) }
+    }
 
     Column(
         modifier = Modifier
@@ -94,8 +101,8 @@ fun VideoWallpaperScreen(
             .background(colors.background)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = dimensions.large)
-            .padding(top = dimensions.small, bottom = dimensions.large * 2),
-        verticalArrangement = Arrangement.spacedBy(dimensions.itemSpacing),
+            .padding(top = dimensions.medium, bottom = dimensions.large * 2),
+        verticalArrangement = Arrangement.spacedBy(dimensions.medium),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Text(
@@ -103,17 +110,6 @@ fun VideoWallpaperScreen(
                 style = AppTheme.typography.title,
                 color = colors.textPrimary,
                 modifier = Modifier.weight(1f),
-            )
-            ThemeToggleIcon(
-                themeMode = themeMode,
-                onToggle = {
-                    onThemeModeChange(
-                        when (themeMode) {
-                            AppThemeMode.NOTHING_PREMIUM -> AppThemeMode.STUDIO_CLEAN
-                            AppThemeMode.STUDIO_CLEAN -> AppThemeMode.NOTHING_PREMIUM
-                        },
-                    )
-                },
             )
         }
         Text(
@@ -229,17 +225,17 @@ fun VideoWallpaperScreen(
                 }
             } else {
                 Text("CHOOSE FROM DEVICE", style = AppTheme.typography.chip, color = colors.primary)
-                if (deviceVideos.isEmpty()) {
+                if (filteredVideos.isEmpty()) {
                     Text("No videos found on this device.", style = AppTheme.typography.subtitle, color = colors.textSecondary)
                 }
                 DeviceVideoList(
-                    options = deviceVideos,
+                    options = filteredVideos,
                     onSelect = onSelectDeviceVideo,
                 )
             }
         } else {
             val isImageTab = selectedType == WallpaperMediaType.IMAGE
-            val options = if (isImageTab) deviceImages else deviceGifs
+            val options = if (isImageTab) filteredImages else filteredGifs
             if (!hasImagePermission) {
                 Column(
                     modifier = Modifier
@@ -538,7 +534,7 @@ private fun VideoThumbnail(
                     context.contentResolver.loadThumbnail(uri, Size(240, 240), null)
                 }
                 thumbnail?.also { thumbnailCache.put(uri.toString(), it) }
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 null
             }
         }

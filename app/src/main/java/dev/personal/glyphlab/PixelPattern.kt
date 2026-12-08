@@ -3,7 +3,7 @@ package dev.personal.glyphlab
 /** A logical 13×13 monochrome frame, stored in row-major order. */
 class PixelPattern private constructor(private val bits: BooleanArray) {
     operator fun get(x: Int, y: Int): Boolean =
-        x in 0 until SIDE && y in 0 until SIDE && bits[y * SIDE + x]
+        x in 0 until SIDE && y in 0 until SIDE && bits[(y * SIDE) + x]
 
     fun change(x: Int, y: Int, on: Boolean): PixelPattern {
         if (x !in 0 until SIDE || y !in 0 until SIDE) return this
@@ -33,6 +33,7 @@ class PixelPattern private constructor(private val bits: BooleanArray) {
          * Distance-threshold tests (`dx*dx+dy*dy in a..b`) can leave 1-pixel gaps on a 13x13
          * grid depending on angle; this never does, and never adds pixels off the true circle.
          */
+        @Suppress("unused")
         fun circleOutline(cx: Int, cy: Int, radius: Int): Set<Pair<Int, Int>> {
             val points = mutableSetOf<Pair<Int, Int>>()
             var x = radius

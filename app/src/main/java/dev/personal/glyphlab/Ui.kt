@@ -21,17 +21,17 @@ object Ui {
     val accent = Color.rgb(132, 116, 255)
     val accentPressed = Color.rgb(151, 137, 255)
     val border = Color.rgb(42, 53, 80)
-    val text = Color.WHITE
+    const val TEXT = Color.WHITE
     val secondaryText = Color.rgb(197, 206, 227)
     val muted = Color.rgb(142, 153, 179)
 
-    fun Context.dp(amount: Int): Int = (resources.displayMetrics.density * amount + 0.5f).toInt()
+    fun Context.dp(amount: Int): Int = ((resources.displayMetrics.density * amount) + 0.5f).toInt()
 
     fun shape(color: Int, radius: Float = 20f, borderColor: Int? = null): GradientDrawable =
         GradientDrawable().apply {
             setColor(color)
             cornerRadius = radius
-            if (borderColor != null) setStroke(2, borderColor)
+            borderColor?.let { setStroke(2, it) }
         }
 
     fun column(context: Context): LinearLayout = LinearLayout(context).apply {
@@ -43,8 +43,13 @@ object Ui {
         gravity = android.view.Gravity.CENTER_VERTICAL
     }
 
-    fun label(context: Context, value: String, size: Float = 15f, color: Int = text,
-              bold: Boolean = false): TextView = TextView(context).apply {
+    fun label(
+        context: Context,
+        value: String,
+        size: Float = 15f,
+        color: Int = TEXT,
+        bold: Boolean = false,
+    ): TextView = TextView(context).apply {
         this.text = value
         textSize = size
         setTextColor(color)

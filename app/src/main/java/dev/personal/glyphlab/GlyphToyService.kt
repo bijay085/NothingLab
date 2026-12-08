@@ -64,7 +64,9 @@ class GlyphToyService : Service() {
             lastOverrideId = notificationId
             val activeId = notificationId ?: store.selectedId
             val animated = GlyphAnimationCatalog.find(activeId) != null
-            if (notificationActive || chargingActive || overrideChanged || rotating || animated || store.selectedId in dynamicIds) redraw()
+        if (notificationActive || chargingActive || overrideChanged || rotating || animated ||
+            (store.selectedId in dynamicIds)
+        ) redraw()
             val delay = when {
                 animatedOverride -> DEFAULT_ANIMATION_FRAME_MS
                 notificationActive -> animationPlayer?.frameAt(System.currentTimeMillis())?.durationMs
@@ -81,7 +83,7 @@ class GlyphToyService : Service() {
 
     // Battery/clock faces are orientation-sensitive (numerals, fill direction), so rotation never
     // applies to them even if a stale preference says otherwise.
-    private fun isRotating(): Boolean = store.continuousRotation() && store.selectedId !in dynamicIds
+    private fun isRotating(): Boolean = store.continuousRotation() && (store.selectedId !in dynamicIds)
 
     private val batteryReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -119,7 +121,6 @@ class GlyphToyService : Service() {
             if (registered) {
                 manager?.let { current ->
                     GlyphRenderer.sendFromToy(
-                        applicationContext,
                         current,
                         store,
                         0,
@@ -265,6 +266,7 @@ class GlyphToyService : Service() {
                     )
                 } else {
                     val animation = GlyphAnimationCatalog.find(animationId)
+                    rotationDegrees = 0
                     if (animation != null) {
                     if (activeAnimationId != animationId) {
                         activeAnimationId = animationId
@@ -278,13 +280,15 @@ class GlyphToyService : Service() {
                             store,
                         )
                     }
-                    rotationDegrees = 0
                 } else {
                     activeAnimationId = null
                     animationPlayer = null
-                    if (isRotating()) rotationDegrees = (rotationDegrees + ROTATION_STEP_DEGREES) % 360
-                    else rotationDegrees = 0
-                        GlyphRenderer.sendFromToy(applicationContext, it, store, rotationDegrees)
+                    rotationDegrees = if (isRotating()) {
+                        (rotationDegrees + ROTATION_STEP_DEGREES) % 360
+                    } else {
+                        0
+                    }
+                    GlyphRenderer.sendFromToy(it, store, rotationDegrees)
                     }
                 }
             } catch (e: Exception) {

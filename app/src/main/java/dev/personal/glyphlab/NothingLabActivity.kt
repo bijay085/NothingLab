@@ -501,19 +501,25 @@ class NothingLabActivity : ComponentActivity() {
                 scope.launch { ThemePreferences.setThemeMode(context, mode) }
             }
             var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+            var searchQuery by rememberSaveable { mutableStateOf("") }
 
             NothingWidgetTheme(themeMode = themeMode) {
                 Column(modifier = Modifier.fillMaxSize()) {
                     MainTabBar(
                         selectedTab = selectedTab,
-                        onTabSelected = { selectedTab = it },
+                        onTabSelected = {
+                            selectedTab = it
+                            searchQuery = ""
+                        },
+                        themeMode = themeMode,
+                        onThemeModeChange = onThemeModeChange,
+                        query = searchQuery,
+                        onQueryChange = { searchQuery = it },
                     )
                     Box(modifier = Modifier.weight(1f)) {
                         when (selectedTab) {
                             2 -> {
                             GlyphLibraryScreen(
-                                themeMode = themeMode,
-                                onThemeModeChange = onThemeModeChange,
                                 dynamicRevision = dynamicRevision,
                                 selectedId = selectedId,
                                 pattern = currentPattern(),
@@ -538,6 +544,7 @@ class NothingLabActivity : ComponentActivity() {
                                 onImportJsonText = ::importCustomAnimationJson,
                                 onOpenToySettings = ::openToySettings,
                                 onOpenNotificationSettings = ::openNotificationSettings,
+                                searchQuery = searchQuery,
                                 notificationAccessEnabled = notificationAccessEnabled,
                                 notificationEnabled = ::notificationEnabled,
                                 onNotificationEnabledChanged = ::updateNotificationEnabled,
@@ -546,8 +553,6 @@ class NothingLabActivity : ComponentActivity() {
                         }
                             1 -> {
                             VideoWallpaperScreen(
-                                themeMode = themeMode,
-                                onThemeModeChange = onThemeModeChange,
                                 fitMode = wallpaperFitMode,
                                 onFitModeChange = ::updateWallpaperFitMode,
                                 hasVideo = hasWallpaperVideo,
@@ -566,6 +571,7 @@ class NothingLabActivity : ComponentActivity() {
                                 onChooseWallpaper = ::chooseWallpaper,
                                 onApplyWallpaper = ::applyWallpaperVideo,
                                 onRemoveVideo = ::removeWallpaperVideo,
+                                searchQuery = searchQuery,
                             )
                         }
                             0 -> {
@@ -573,6 +579,7 @@ class NothingLabActivity : ComponentActivity() {
                                 themeMode = themeMode,
                                 onThemeModeChange = onThemeModeChange,
                                 applyTopInset = false,
+                                searchQuery = searchQuery,
                             )
                         }
                     }
@@ -763,7 +770,7 @@ class NothingLabActivity : ComponentActivity() {
                 activeAnimationId = null
                 animationPlayer = null
                 val pattern = if (activeId == "custom") customPattern else GlyphPatterns.build(activeId, this)
-                GlyphRenderer.sendFromActivity(applicationContext, current, pattern, store, rotationDegrees)
+                GlyphRenderer.sendFromActivity(current, pattern, store, rotationDegrees)
             }
             updateStatus(
                 if (previewAutoStopRunnable != null) {

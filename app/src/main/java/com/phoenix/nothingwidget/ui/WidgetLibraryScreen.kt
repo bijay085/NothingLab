@@ -75,12 +75,13 @@ fun WidgetLibraryScreen(
     onOpenNewlyIntroduced: () -> Unit,
     onOpenFavorites: () -> Unit,
     onOpenSettings: () -> Unit,
+    searchQuery: String = "",
 ) {
     val colors = AppTheme.colors
     val dimensions = AppTheme.dimensions
     val filters = remember(catalog) { LibraryFilter.tabsFor(catalog) }
     var selectedFilter by remember { mutableStateOf<LibraryFilter>(LibraryFilter.All) }
-    var query by rememberSaveable { mutableStateOf("") }
+    val query = searchQuery
     val searching = query.isNotBlank()
 
     val categoryWidgets = remember(selectedFilter, catalog, query) {
@@ -123,19 +124,6 @@ fun WidgetLibraryScreen(
                     compact = false,
                 )
                 Spacer(modifier = Modifier.height(dimensions.headerToTabs))
-                SearchField(
-                    query = query,
-                    onQueryChange = { query = it },
-                    modifier = Modifier.padding(horizontal = dimensions.large),
-                )
-            } else {
-                CompactLibraryToolbar(
-                    query = query,
-                    onQueryChange = { query = it },
-                    themeMode = themeMode,
-                    onThemeModeChange = onThemeModeChange,
-                    onOpenSettings = onOpenSettings,
-                )
             }
 
             Spacer(modifier = Modifier.height(dimensions.small + 4.dp))
@@ -236,44 +224,12 @@ fun WidgetLibraryScreen(
 private fun CompactLibraryToolbar(
     query: String,
     onQueryChange: (String) -> Unit,
-    themeMode: AppThemeMode,
-    onThemeModeChange: (AppThemeMode) -> Unit,
-    onOpenSettings: () -> Unit,
 ) {
-    val colors = AppTheme.colors
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = AppTheme.dimensions.large, vertical = 8.dp),
-    ) {
-        SearchField(
-            query = query,
-            onQueryChange = onQueryChange,
-            modifier = Modifier.weight(1f),
-        )
-        Spacer(Modifier.width(6.dp))
-        IconButton(onClick = onOpenSettings, modifier = Modifier.size(40.dp)) {
-            Icon(
-                imageVector = Icons.Default.Settings,
-                contentDescription = "Settings",
-                tint = colors.textSecondary,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-        ThemeToggleIcon(
-            themeMode = themeMode,
-            onToggle = {
-                onThemeModeChange(
-                    if (themeMode == AppThemeMode.NOTHING_PREMIUM) {
-                        AppThemeMode.STUDIO_CLEAN
-                    } else {
-                        AppThemeMode.NOTHING_PREMIUM
-                    },
-                )
-            },
-        )
-    }
+    SearchField(
+        query = query,
+        onQueryChange = onQueryChange,
+        modifier = Modifier.padding(horizontal = AppTheme.dimensions.large, vertical = 8.dp),
+    )
 }
 
 @Composable

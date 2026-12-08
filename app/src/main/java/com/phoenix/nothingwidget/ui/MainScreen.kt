@@ -43,6 +43,7 @@ fun MainScreen(
     themeMode: AppThemeMode,
     onThemeModeChange: (AppThemeMode) -> Unit,
     applyTopInset: Boolean = true,
+    searchQuery: String = "",
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -118,6 +119,7 @@ fun MainScreen(
                 onOpenNewlyIntroduced = { destination = AppDestination.RecentlyAdded },
                 onOpenFavorites = { destination = AppDestination.Favorites },
                 onOpenSettings = { destination = AppDestination.Settings },
+                searchQuery = searchQuery,
             )
         }
 

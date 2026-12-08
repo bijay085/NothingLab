@@ -1,9 +1,14 @@
+@file:Suppress("unused")
+
 package dev.personal.glyphlab
 
 import android.graphics.Bitmap
 import android.graphics.Color
+import androidx.core.graphics.get
+import androidx.core.graphics.scale
 import kotlin.math.min
 
+@Suppress("unused")
 object ImagePatternConverter {
     private const val SAMPLE_SCALE = 4
 
@@ -15,12 +20,7 @@ object ImagePatternConverter {
         val top = (source.height - cropSize) / 2
         val cropped = Bitmap.createBitmap(source, left, top, cropSize, cropSize)
         val sampleSide = PixelPattern.SIDE * SAMPLE_SCALE
-        val scaled = Bitmap.createScaledBitmap(
-            cropped,
-            sampleSide,
-            sampleSide,
-            true,
-        )
+        val scaled = cropped.scale(sampleSide, sampleSide, true)
 
         val luminance = FloatArray(PixelPattern.PIXELS)
         val alphaCoverage = FloatArray(PixelPattern.PIXELS)
@@ -32,10 +32,7 @@ object ImagePatternConverter {
                 var alphaTotal = 0f
                 for (sampleY in 0 until SAMPLE_SCALE) {
                     for (sampleX in 0 until SAMPLE_SCALE) {
-                        val color = scaled.getPixel(
-                            x * SAMPLE_SCALE + sampleX,
-                            y * SAMPLE_SCALE + sampleY,
-                        )
+                        val color = scaled[x * SAMPLE_SCALE + sampleX, y * SAMPLE_SCALE + sampleY]
                         val alpha = Color.alpha(color) / 255f
                         if (alpha < 0.9f) transparentSamples++
                         val value = 0.2126f * Color.red(color) +

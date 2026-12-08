@@ -1,6 +1,7 @@
 package dev.personal.glyphlab
 
 import android.content.Context
+import androidx.core.content.edit
 import java.io.File
 
 enum class WallpaperFitMode(val label: String) {
@@ -37,9 +38,9 @@ object WallpaperStore {
 
     fun setMimeType(context: Context, mimeType: String) {
         context.getSharedPreferences(MIME_PREFS, Context.MODE_PRIVATE)
-            .edit()
-            .putString(MIME_KEY, mimeType)
-            .apply()
+            .edit {
+                putString(MIME_KEY, mimeType)
+            }
     }
 
     fun fitMode(context: Context): WallpaperFitMode =
@@ -50,18 +51,18 @@ object WallpaperStore {
 
     fun setFitMode(context: Context, mode: WallpaperFitMode) {
         context.getSharedPreferences(MIME_PREFS, Context.MODE_PRIVATE)
-            .edit()
-            .putString(FIT_MODE_KEY, mode.name)
-            .apply()
+            .edit {
+                putString(FIT_MODE_KEY, mode.name)
+            }
     }
 
     fun clear(context: Context) {
         assetFile(context).delete()
         videoFile(context).delete()
         context.getSharedPreferences(MIME_PREFS, Context.MODE_PRIVATE)
-            .edit()
-            .remove(MIME_KEY)
-            .remove(FIT_MODE_KEY)
-            .apply()
+            .edit {
+                remove(MIME_KEY)
+                remove(FIT_MODE_KEY)
+            }
     }
 }
