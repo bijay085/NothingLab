@@ -22,6 +22,7 @@ So far it has only been tested on the Nothing Phone (4a) Pro. If you try it on a
 ## Contents
 
 - [Install](#install)
+  - [No APK in the release?](#no-apk-in-the-release)
 - [Glyph animations](#glyph-animations)
 - [Widgets](#widgets)
 - [Wallpapers](#wallpapers)
@@ -43,6 +44,25 @@ You need a Nothing phone on Android 14 or newer. Glyph animations also need the 
 4. Open Nothing Lab. It only asks for a permission when you turn on a feature that needs it.
 
 Only download Nothing Lab from this repository's [Releases page](https://github.com/bijay085/NothingLab/releases). See [SECURITY.md](SECURITY.md) for how to check your download.
+
+### No APK in the release?
+
+GitHub can't build the APK automatically for now, because automatic builds on this account are paused by a GitHub billing lock. APKs are built by hand in Android Studio and uploaded to [Releases](https://github.com/bijay085/NothingLab/releases) when possible.
+
+If the release you want has no APK yet, you can:
+
+1. **Wait:** [watch this repository](https://github.com/bijay085/NothingLab) (Watch > Custom > Releases) to get notified when an APK is uploaded.
+2. **Ask:** [open an issue](https://github.com/bijay085/NothingLab/issues/new/choose) or email [bijaykoirala003@gmail.com](mailto:bijaykoirala003@gmail.com).
+3. **Build it yourself:**
+   1. Install [Android Studio](https://developer.android.com/studio).
+   2. Download this project: **Code > Download ZIP** and unzip it, or `git clone https://github.com/bijay085/NothingLab.git`.
+   3. Put the Nothing Glyph Matrix SDK 2.0 file at `app/libs/glyph-matrix-sdk-2.0.aar`. It is not in this repository; get it from Nothing's developer resources. See [Build from source](#build-from-source).
+   4. Open the project folder in Android Studio and wait for it to finish loading.
+   5. Click **Build > Build App Bundle(s) / APK(s) > Build APK(s)**.
+   6. When it finishes, click **locate**. The file is `app/build/outputs/apk/debug/app-debug.apk`.
+   7. Copy it to your phone and open it to install.
+
+   An APK you build yourself is signed with your own key. To install an official release later, uninstall your build first.
 
 ## Glyph animations
 
