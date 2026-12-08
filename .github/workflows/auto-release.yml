@@ -1,0 +1,41 @@
+name: Auto Tag and Release
+on:
+  push:
+    branches: [master]
+    paths:
+      - app/build.gradle.kts
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Create a release for this version, if it has not been tagged yet
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION_NAME=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          TAG="v$VERSION_NAME"
+
+          if git rev-parse "$TAG" >/dev/null 2>&1; then
+            echo "Tag $TAG already exists, nothing to do."
+            exit 0
+          fi
+
+          NOTES=$(python3 - "$VERSION_NAME" <<'PYEOF'
+          import re, sys
+          version_name = sys.argv[1]
+          content = open("VERSION.md").read()
+          pattern = r"## \[" + re.escape(version_name) + r"\].*?(?=\n## \[|\Z)"
+          m = re.search(pattern, content, re.S)
+          print(m.group(0).strip() if m else f"Release {version_name}")
+          PYEOF
+          )
+
+          gh release create "$TAG" --title "$TAG" --notes "$NOTES" --target master
