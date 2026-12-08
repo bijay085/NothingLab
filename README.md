@@ -78,6 +78,12 @@ Nothing Lab reads Glyph Museum **v4** files for the Phone (4a) Pro. A file must 
 
 Maximum file size: **2 MB**.
 
+**Why fill in `meta` if it is optional?** The animation works without it, but:
+
+- `title` is the name the app shows for the animation in your Glyph library.
+- `author` and `url` credit the creator and point back to the original post. Animations added to the built-in library should have both.
+- `description` tells people what the animation looks like before they play it.
+
 **LED layout.** The 137 LEDs are the circular Glyph Matrix, stored row by row from top to bottom, and left to right within each row:
 
 ```text
@@ -112,7 +118,10 @@ Row 13:  5 LEDs          ● ● ● ● ●
 | 12 | 9 | 123 to 131 |
 | 13 | 5 | 132 to 136 |
 
-**Sample file.** Two frames: the middle row lights up, then only the center LED. Each line inside `p` is one row of the matrix.
+<details>
+<summary>Sample file: two frames, the middle row lights up, then only the center LED</summary>
+
+Each line inside `p` is one row of the matrix.
 
 ```json
 {
@@ -163,6 +172,8 @@ Row 13:  5 LEDs          ● ● ● ● ●
   ]
 }
 ```
+
+</details>
 
 **Not accepted:**
 
