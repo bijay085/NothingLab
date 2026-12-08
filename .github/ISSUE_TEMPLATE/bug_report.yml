@@ -1,0 +1,53 @@
+name: Bug report
+description: Something in Nothing Lab does not work as expected
+labels: ["bug"]
+body:
+  - type: input
+    id: device
+    attributes:
+      label: Phone model
+      placeholder: Nothing Phone (4a) Pro
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Nothing OS and Android version
+    validations:
+      required: true
+  - type: input
+    id: app-version
+    attributes:
+      label: Nothing Lab version
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Glyph animations
+        - Notification Glyphs
+        - Trigger Glyphs
+        - Widgets
+        - Wallpapers
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: Remove personal information before posting.
