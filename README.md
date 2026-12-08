@@ -56,7 +56,7 @@ If the release you want has no APK yet, you can:
 3. **Build it yourself:**
    1. Install [Android Studio](https://developer.android.com/studio).
    2. Download this project: **Code > Download ZIP** and unzip it, or `git clone https://github.com/bijay085/NothingLab.git`.
-   3. Download `glyph-matrix-sdk-2.0.aar` for free from Nothing's [GlyphMatrix Developer Kit](https://github.com/Nothing-Developer-Programme/GlyphMatrix-Developer-Kit) and put it at `app/libs/glyph-matrix-sdk-2.0.aar`. See [Build from source](#build-from-source).
+   3. Make sure you are online. The first build downloads Nothing's Glyph Matrix SDK automatically; see [Build from source](#build-from-source).
    4. Open the project folder in Android Studio and wait for it to finish loading.
    5. Click **Build > Build App Bundle(s) / APK(s) > Build APK(s)**.
    6. When it finishes, click **locate**. The file is `app/build/outputs/apk/debug/app-debug.apk`.
@@ -281,7 +281,7 @@ Android backup is turned off for the app.
 You need:
 
 - Android Studio, or Java 17 and Windows PowerShell
-- The Nothing Glyph Matrix SDK 2.0 file. Download `glyph-matrix-sdk-2.0.aar` for free from Nothing's official [GlyphMatrix Developer Kit](https://github.com/Nothing-Developer-Programme/GlyphMatrix-Developer-Kit) and put it at `app/libs/glyph-matrix-sdk-2.0.aar`. No purchase or API key is needed, but by using it you accept Nothing's [SDK license](https://github.com/Nothing-Developer-Programme/GlyphMatrix-Developer-Kit/blob/main/LICENSE.md). That license does not allow sharing the file, which is why it is not in this repository, and does not allow commercial use without Nothing's written permission.
+- An internet connection the first time you build. The build downloads Nothing's Glyph Matrix SDK (`glyph-matrix-sdk-2.0.aar`) for free from Nothing's official [GlyphMatrix Developer Kit](https://github.com/Nothing-Developer-Programme/GlyphMatrix-Developer-Kit), checks that it is the genuine file, and saves it in `app/libs/`. If the download fails, download the file yourself and put it at `app/libs/glyph-matrix-sdk-2.0.aar`. No purchase or API key is needed, but by building the app you accept Nothing's [SDK license](https://github.com/Nothing-Developer-Programme/GlyphMatrix-Developer-Kit/blob/main/LICENSE.md). That license does not allow sharing the file, which is why it is not in this repository, and does not allow commercial use without Nothing's written permission.
 
 ```powershell
 git clone https://github.com/bijay085/NothingLab.git
