@@ -7,6 +7,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import dev.personal.glyphlab.Ui.dp
 
@@ -18,8 +19,7 @@ class EditorActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Ui.background
-        window.navigationBarColor = Ui.background
+        WindowCompat.enableEdgeToEdge(window)
 
         val scroller = ScrollView(this).apply { setBackgroundColor(Ui.background) }
         ViewCompat.setOnApplyWindowInsetsListener(scroller) { view, insets ->

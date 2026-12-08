@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.content.Intent
 import android.content.IntentFilter
+import androidx.core.content.edit
 import android.os.BatteryManager
 import java.util.Calendar
 
@@ -20,101 +21,101 @@ class PatternStore(context: Context) {
         }
         set(value) {
             require(GlyphPatterns.isSelectable(value))
-            preferences.edit().putString(KEY_SELECTED, value).apply()
+            preferences.edit { putString(KEY_SELECTED, value) }
         }
 
     var brightness: Int
         get() = preferences.getInt(KEY_BRIGHTNESS, 55).coerceIn(1, 100)
-        set(value) { preferences.edit().putInt(KEY_BRIGHTNESS, value.coerceIn(1, 100)).apply() }
+        set(value) { preferences.edit { putInt(KEY_BRIGHTNESS, value.coerceIn(1, 100)) } }
 
     /** Rotation is a per-design preference: not every glyph looks right spinning. */
     fun continuousRotation(id: String = selectedId): Boolean =
         preferences.getBoolean(KEY_CONTINUOUS_ROTATION_PREFIX + id, false)
 
     fun setContinuousRotation(id: String, enabled: Boolean) {
-        preferences.edit().putBoolean(KEY_CONTINUOUS_ROTATION_PREFIX + id, enabled).apply()
+        preferences.edit { putBoolean(KEY_CONTINUOUS_ROTATION_PREFIX + id, enabled) }
     }
 
     /** How often the charging bolt briefly blinks while charging, in seconds. */
     var chargingBlinkIntervalSec: Int
         get() = preferences.getInt(KEY_CHARGE_BLINK_SEC, 60).coerceIn(15, 180)
-        set(value) { preferences.edit().putInt(KEY_CHARGE_BLINK_SEC, value.coerceIn(15, 180)).apply() }
+        set(value) { preferences.edit { putInt(KEY_CHARGE_BLINK_SEC, value.coerceIn(15, 180)) } }
 
     fun custom(): PixelPattern = PixelPattern.decode(preferences.getString(KEY_CUSTOM, null))
         ?: PixelPattern.blank()
 
     fun saveCustom(pattern: PixelPattern) {
-        preferences.edit().putString(KEY_CUSTOM, pattern.encode()).putString(KEY_SELECTED, "custom").apply()
+        preferences.edit { putString(KEY_CUSTOM, pattern.encode()).putString(KEY_SELECTED, "custom") }
     }
 
     val customAnimationJson: String?
         get() = preferences.getString(KEY_CUSTOM_ANIMATION_JSON, null)
 
     fun saveCustomAnimation(json: String) {
-        preferences.edit()
-            .putString(KEY_CUSTOM_ANIMATION_JSON, json)
-            .putString(KEY_SELECTED, "custom_animation")
-            .apply()
+        preferences.edit {
+            putString(KEY_CUSTOM_ANIMATION_JSON, json)
+            putString(KEY_SELECTED, "custom_animation")
+        }
     }
 
     var whatsappAlertsEnabled: Boolean
         get() = preferences.getBoolean(KEY_WHATSAPP_ALERTS_ENABLED, true)
-        set(value) { preferences.edit().putBoolean(KEY_WHATSAPP_ALERTS_ENABLED, value).apply() }
+        set(value) { preferences.edit { putBoolean(KEY_WHATSAPP_ALERTS_ENABLED, value) } }
 
     var gmailAlertsEnabled: Boolean
         get() = preferences.getBoolean(KEY_GMAIL_ALERTS_ENABLED, true)
-        set(value) { preferences.edit().putBoolean(KEY_GMAIL_ALERTS_ENABLED, value).apply() }
+        set(value) { preferences.edit { putBoolean(KEY_GMAIL_ALERTS_ENABLED, value) } }
 
     var instagramAlertsEnabled: Boolean
         get() = preferences.getBoolean(KEY_INSTAGRAM_ALERTS_ENABLED, true)
-        set(value) { preferences.edit().putBoolean(KEY_INSTAGRAM_ALERTS_ENABLED, value).apply() }
+        set(value) { preferences.edit { putBoolean(KEY_INSTAGRAM_ALERTS_ENABLED, value) } }
 
     var facebookAlertsEnabled: Boolean
         get() = preferences.getBoolean(KEY_FACEBOOK_ALERTS_ENABLED, true)
-        set(value) { preferences.edit().putBoolean(KEY_FACEBOOK_ALERTS_ENABLED, value).apply() }
+        set(value) { preferences.edit { putBoolean(KEY_FACEBOOK_ALERTS_ENABLED, value) } }
 
     var messengerAlertsEnabled: Boolean
         get() = preferences.getBoolean(KEY_MESSENGER_ALERTS_ENABLED, true)
-        set(value) { preferences.edit().putBoolean(KEY_MESSENGER_ALERTS_ENABLED, value).apply() }
+        set(value) { preferences.edit { putBoolean(KEY_MESSENGER_ALERTS_ENABLED, value) } }
 
     var discordAlertsEnabled: Boolean
         get() = preferences.getBoolean(KEY_DISCORD_ALERTS_ENABLED, true)
-        set(value) { preferences.edit().putBoolean(KEY_DISCORD_ALERTS_ENABLED, value).apply() }
+        set(value) { preferences.edit { putBoolean(KEY_DISCORD_ALERTS_ENABLED, value) } }
 
     var googleAlertsEnabled: Boolean
         get() = preferences.getBoolean(KEY_GOOGLE_ALERTS_ENABLED, true)
-        set(value) { preferences.edit().putBoolean(KEY_GOOGLE_ALERTS_ENABLED, value).apply() }
+        set(value) { preferences.edit { putBoolean(KEY_GOOGLE_ALERTS_ENABLED, value) } }
 
     var xboxAlertsEnabled: Boolean
         get() = preferences.getBoolean(KEY_XBOX_ALERTS_ENABLED, true)
-        set(value) { preferences.edit().putBoolean(KEY_XBOX_ALERTS_ENABLED, value).apply() }
+        set(value) { preferences.edit { putBoolean(KEY_XBOX_ALERTS_ENABLED, value) } }
 
     var youtubeAlertsEnabled: Boolean
         get() = preferences.getBoolean(KEY_YOUTUBE_ALERTS_ENABLED, true)
-        set(value) { preferences.edit().putBoolean(KEY_YOUTUBE_ALERTS_ENABLED, value).apply() }
+        set(value) { preferences.edit { putBoolean(KEY_YOUTUBE_ALERTS_ENABLED, value) } }
 
     var redditAlertsEnabled: Boolean
         get() = preferences.getBoolean(KEY_REDDIT_ALERTS_ENABLED, true)
-        set(value) { preferences.edit().putBoolean(KEY_REDDIT_ALERTS_ENABLED, value).apply() }
+        set(value) { preferences.edit { putBoolean(KEY_REDDIT_ALERTS_ENABLED, value) } }
 
     var viberAlertsEnabled: Boolean
         get() = preferences.getBoolean(KEY_VIBER_ALERTS_ENABLED, true)
-        set(value) { preferences.edit().putBoolean(KEY_VIBER_ALERTS_ENABLED, value).apply() }
+        set(value) { preferences.edit { putBoolean(KEY_VIBER_ALERTS_ENABLED, value) } }
 
     var outlookAlertsEnabled: Boolean
         get() = preferences.getBoolean(KEY_OUTLOOK_ALERTS_ENABLED, true)
-        set(value) { preferences.edit().putBoolean(KEY_OUTLOOK_ALERTS_ENABLED, value).apply() }
+        set(value) { preferences.edit { putBoolean(KEY_OUTLOOK_ALERTS_ENABLED, value) } }
 
     var xAlertsEnabled: Boolean
         get() = preferences.getBoolean(KEY_X_ALERTS_ENABLED, true)
-        set(value) { preferences.edit().putBoolean(KEY_X_ALERTS_ENABLED, value).apply() }
+        set(value) { preferences.edit { putBoolean(KEY_X_ALERTS_ENABLED, value) } }
 
     /** Marks that a WhatsApp notification should restart the active Glyph animation. */
     fun triggerWhatsAppNotification(durationMs: Long = WHATSAPP_ALERT_DURATION_MS) {
         if (!whatsappAlertsEnabled) return
-        preferences.edit()
-            .putLong(KEY_WHATSAPP_ALERT_UNTIL, System.currentTimeMillis() + durationMs)
-            .apply()
+        preferences.edit {
+            putLong(KEY_WHATSAPP_ALERT_UNTIL, System.currentTimeMillis() + durationMs)
+             }
     }
 
     val whatsappNotificationActive: Boolean
@@ -126,9 +127,9 @@ class PatternStore(context: Context) {
 
     fun triggerGmailNotification(durationMs: Long = WHATSAPP_ALERT_DURATION_MS) {
         if (!gmailAlertsEnabled) return
-        preferences.edit()
-            .putLong(KEY_GMAIL_ALERT_UNTIL, System.currentTimeMillis() + durationMs)
-            .apply()
+        preferences.edit {
+            putLong(KEY_GMAIL_ALERT_UNTIL, System.currentTimeMillis() + durationMs)
+             }
     }
 
     val gmailNotificationActive: Boolean
@@ -137,9 +138,9 @@ class PatternStore(context: Context) {
 
     fun triggerInstagramNotification(durationMs: Long = WHATSAPP_ALERT_DURATION_MS) {
         if (!instagramAlertsEnabled) return
-        preferences.edit()
-            .putLong(KEY_INSTAGRAM_ALERT_UNTIL, System.currentTimeMillis() + durationMs)
-            .apply()
+        preferences.edit {
+            putLong(KEY_INSTAGRAM_ALERT_UNTIL, System.currentTimeMillis() + durationMs)
+             }
     }
 
     val instagramNotificationActive: Boolean
@@ -148,9 +149,9 @@ class PatternStore(context: Context) {
 
     fun triggerFacebookNotification(durationMs: Long = WHATSAPP_ALERT_DURATION_MS) {
         if (!facebookAlertsEnabled) return
-        preferences.edit()
-            .putLong(KEY_FACEBOOK_ALERT_UNTIL, System.currentTimeMillis() + durationMs)
-            .apply()
+        preferences.edit {
+            putLong(KEY_FACEBOOK_ALERT_UNTIL, System.currentTimeMillis() + durationMs)
+             }
     }
 
     val facebookNotificationActive: Boolean
@@ -159,9 +160,9 @@ class PatternStore(context: Context) {
 
     fun triggerMessengerNotification(durationMs: Long = WHATSAPP_ALERT_DURATION_MS) {
         if (!messengerAlertsEnabled) return
-        preferences.edit()
-            .putLong(KEY_MESSENGER_ALERT_UNTIL, System.currentTimeMillis() + durationMs)
-            .apply()
+        preferences.edit {
+            putLong(KEY_MESSENGER_ALERT_UNTIL, System.currentTimeMillis() + durationMs)
+             }
     }
 
     val messengerNotificationActive: Boolean
@@ -170,7 +171,7 @@ class PatternStore(context: Context) {
 
     fun triggerDiscordNotification(durationMs: Long = WHATSAPP_ALERT_DURATION_MS) {
         if (!discordAlertsEnabled) return
-        preferences.edit().putLong(KEY_DISCORD_ALERT_UNTIL, System.currentTimeMillis() + durationMs).apply()
+        preferences.edit { putLong(KEY_DISCORD_ALERT_UNTIL, System.currentTimeMillis() + durationMs) }
     }
 
     val discordNotificationActive: Boolean
@@ -179,7 +180,7 @@ class PatternStore(context: Context) {
 
     fun triggerGoogleNotification(durationMs: Long = WHATSAPP_ALERT_DURATION_MS) {
         if (!googleAlertsEnabled) return
-        preferences.edit().putLong(KEY_GOOGLE_ALERT_UNTIL, System.currentTimeMillis() + durationMs).apply()
+        preferences.edit { putLong(KEY_GOOGLE_ALERT_UNTIL, System.currentTimeMillis() + durationMs) }
     }
 
     val googleNotificationActive: Boolean
@@ -188,7 +189,7 @@ class PatternStore(context: Context) {
 
     fun triggerXboxNotification(durationMs: Long = WHATSAPP_ALERT_DURATION_MS) {
         if (!xboxAlertsEnabled) return
-        preferences.edit().putLong(KEY_XBOX_ALERT_UNTIL, System.currentTimeMillis() + durationMs).apply()
+        preferences.edit { putLong(KEY_XBOX_ALERT_UNTIL, System.currentTimeMillis() + durationMs) }
     }
 
     val xboxNotificationActive: Boolean
@@ -197,7 +198,7 @@ class PatternStore(context: Context) {
 
     fun triggerYoutubeNotification(durationMs: Long = WHATSAPP_ALERT_DURATION_MS) {
         if (!youtubeAlertsEnabled) return
-        preferences.edit().putLong(KEY_YOUTUBE_ALERT_UNTIL, System.currentTimeMillis() + durationMs).apply()
+        preferences.edit { putLong(KEY_YOUTUBE_ALERT_UNTIL, System.currentTimeMillis() + durationMs) }
     }
 
     val youtubeNotificationActive: Boolean
@@ -206,7 +207,7 @@ class PatternStore(context: Context) {
 
     fun triggerRedditNotification(durationMs: Long = WHATSAPP_ALERT_DURATION_MS) {
         if (!redditAlertsEnabled) return
-        preferences.edit().putLong(KEY_REDDIT_ALERT_UNTIL, System.currentTimeMillis() + durationMs).apply()
+        preferences.edit { putLong(KEY_REDDIT_ALERT_UNTIL, System.currentTimeMillis() + durationMs) }
     }
 
     val redditNotificationActive: Boolean
@@ -215,7 +216,7 @@ class PatternStore(context: Context) {
 
     fun triggerViberNotification(durationMs: Long = WHATSAPP_ALERT_DURATION_MS) {
         if (!viberAlertsEnabled) return
-        preferences.edit().putLong(KEY_VIBER_ALERT_UNTIL, System.currentTimeMillis() + durationMs).apply()
+        preferences.edit { putLong(KEY_VIBER_ALERT_UNTIL, System.currentTimeMillis() + durationMs) }
     }
 
     val viberNotificationActive: Boolean
@@ -224,7 +225,7 @@ class PatternStore(context: Context) {
 
     fun triggerOutlookNotification(durationMs: Long = WHATSAPP_ALERT_DURATION_MS) {
         if (!outlookAlertsEnabled) return
-        preferences.edit().putLong(KEY_OUTLOOK_ALERT_UNTIL, System.currentTimeMillis() + durationMs).apply()
+        preferences.edit { putLong(KEY_OUTLOOK_ALERT_UNTIL, System.currentTimeMillis() + durationMs) }
     }
 
     val outlookNotificationActive: Boolean
@@ -233,7 +234,7 @@ class PatternStore(context: Context) {
 
     fun triggerXNotification(durationMs: Long = WHATSAPP_ALERT_DURATION_MS) {
         if (!xAlertsEnabled) return
-        preferences.edit().putLong(KEY_X_ALERT_UNTIL, System.currentTimeMillis() + durationMs).apply()
+        preferences.edit { putLong(KEY_X_ALERT_UNTIL, System.currentTimeMillis() + durationMs) }
     }
 
     val xNotificationActive: Boolean
@@ -279,10 +280,10 @@ class PatternStore(context: Context) {
             else -> return
         }
         val now = System.currentTimeMillis()
-        preferences.edit()
-            .putString(KEY_LAST_NOTIFICATION_ID, id)
-            .putLong(KEY_NOTIFICATION_LAST_AT_PREFIX + id, now)
-            .apply()
+        preferences.edit {
+            putString(KEY_LAST_NOTIFICATION_ID, id)
+            putLong(KEY_NOTIFICATION_LAST_AT_PREFIX + id, now)
+             }
     }
 
     /** Returns the current notification override, if one is still active. */
@@ -330,23 +331,23 @@ class PatternStore(context: Context) {
 
     var coffeeTriggerEnabled: Boolean
         get() = preferences.getBoolean(KEY_COFFEE_TRIGGER_ENABLED, false)
-        set(value) { preferences.edit().putBoolean(KEY_COFFEE_TRIGGER_ENABLED, value).apply() }
+        set(value) { preferences.edit { putBoolean(KEY_COFFEE_TRIGGER_ENABLED, value) } }
 
     var workTriggerEnabled: Boolean
         get() = preferences.getBoolean(KEY_WORK_TRIGGER_ENABLED, false)
-        set(value) { preferences.edit().putBoolean(KEY_WORK_TRIGGER_ENABLED, value).apply() }
+        set(value) { preferences.edit { putBoolean(KEY_WORK_TRIGGER_ENABLED, value) } }
 
     var cigaretteTriggerEnabled: Boolean
         get() = preferences.getBoolean(KEY_CIGARETTE_TRIGGER_ENABLED, false)
-        set(value) { preferences.edit().putBoolean(KEY_CIGARETTE_TRIGGER_ENABLED, value).apply() }
+        set(value) { preferences.edit { putBoolean(KEY_CIGARETTE_TRIGGER_ENABLED, value) } }
 
     var chargingTriggerEnabled: Boolean
         get() = preferences.getBoolean(KEY_CHARGING_TRIGGER_ENABLED, false)
-        set(value) { preferences.edit().putBoolean(KEY_CHARGING_TRIGGER_ENABLED, value).apply() }
+        set(value) { preferences.edit { putBoolean(KEY_CHARGING_TRIGGER_ENABLED, value) } }
 
     var weightTrainingTriggerEnabled: Boolean
         get() = preferences.getBoolean(KEY_WEIGHT_TRAINING_TRIGGER_ENABLED, false)
-        set(value) { preferences.edit().putBoolean(KEY_WEIGHT_TRAINING_TRIGGER_ENABLED, value).apply() }
+        set(value) { preferences.edit { putBoolean(KEY_WEIGHT_TRAINING_TRIGGER_ENABLED, value) } }
 
     fun triggerEnabled(id: String): Boolean = when (id) {
         "coffee_trigger" -> coffeeTriggerEnabled
@@ -386,9 +387,9 @@ class PatternStore(context: Context) {
             else -> return
         }
         if (id == "charging_trigger") {
-            preferences.edit().putInt(key, value.toIntOrNull()?.coerceIn(1, 100) ?: 100).apply()
+            preferences.edit { putInt(key, value.toIntOrNull()?.coerceIn(1, 100) ?: 100) }
         } else {
-            preferences.edit().putString(key, value).apply()
+            preferences.edit { putString(key, value) }
         }
     }
 
@@ -426,7 +427,7 @@ class PatternStore(context: Context) {
             val end = parseMinutes(parts[1])
             if (start == null || end == null) return@any false
             if (start <= end) currentMinutes in start until end
-            else currentMinutes >= start || currentMinutes < end
+            else currentMinutes in start until 24 * 60 || currentMinutes in 0 until end
         }
     }
 
@@ -440,7 +441,7 @@ class PatternStore(context: Context) {
 
     var foregroundPreviewActive: Boolean
         get() = preferences.getBoolean(KEY_FOREGROUND_PREVIEW, false)
-        set(value) { preferences.edit().putBoolean(KEY_FOREGROUND_PREVIEW, value).apply() }
+        set(value) { preferences.edit { putBoolean(KEY_FOREGROUND_PREVIEW, value) } }
 
     fun current(): PixelPattern = if (selectedId == "custom") custom()
         else GlyphPatterns.build(selectedId, appContext)

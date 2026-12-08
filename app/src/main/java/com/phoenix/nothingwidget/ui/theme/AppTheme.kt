@@ -8,7 +8,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
@@ -71,8 +70,7 @@ fun NothingWidgetTheme(
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as? Activity)?.window ?: return@SideEffect
-            window.statusBarColor = colors.background.toArgb()
-            window.navigationBarColor = colors.background.toArgb()
+            WindowCompat.enableEdgeToEdge(window)
             WindowCompat.getInsetsController(window, view).apply {
                 isAppearanceLightStatusBars = !colors.isDark
                 isAppearanceLightNavigationBars = !colors.isDark

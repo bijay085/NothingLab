@@ -3,9 +3,7 @@ package dev.personal.glyphlab
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.media.AudioManager
 import android.os.BatteryManager
-import java.util.Calendar
 import kotlin.math.ceil
 
 object DynamicGlyphPatterns {
@@ -53,22 +51,5 @@ object DynamicGlyphPatterns {
                         !lowBatteryBlink
                     )
         }
-    }
-
-    fun volume(context: Context): PixelPattern {
-        val audio = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
-        val current = audio?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: 0
-        val max = audio?.getStreamMaxVolume(AudioManager.STREAM_MUSIC)?.coerceAtLeast(1) ?: 1
-        val percent = (current * 100 / max).coerceIn(0, 100)
-        val filledLevels = ceil(percent * 8 / 100.0).toInt().coerceIn(0, 8)
-        return PixelPattern.fromPixels { x, y ->
-            filledLevels > 0 && x in 2..10 && y in (11 - filledLevels)..10
-        }
-    }
-
-    fun dayProgress(now: Calendar = Calendar.getInstance()): PixelPattern {
-        val minutesOfDay = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
-        val filledWidth = (minutesOfDay * 11 / 1440).coerceIn(0, 11)
-        return PixelPattern.fromPixels { x, y -> y in 5..7 && x in 1..(1 + filledWidth) }
     }
 }

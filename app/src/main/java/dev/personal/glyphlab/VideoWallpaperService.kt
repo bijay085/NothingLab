@@ -4,13 +4,13 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Movie
+import android.graphics.ImageDecoder
 import android.graphics.Paint
+import android.graphics.drawable.AnimatedImageDrawable
 import android.graphics.RectF
 import android.media.MediaPlayer
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
 import android.service.wallpaper.WallpaperService
 import android.util.Log
 import android.view.SurfaceHolder
@@ -27,15 +27,15 @@ class VideoWallpaperService : WallpaperService() {
     private inner class WallpaperEngine : Engine() {
         private var player: MediaPlayer? = null
         private var bitmap: Bitmap? = null
-        private var movie: Movie? = null
+        private var movie: AnimatedImageDrawable? = null
         private var surfaceHolder: SurfaceHolder? = null
         private var surfaceReady = false
         private var visible = false
         private var animationScheduled = false
         private var videoLoading = false
         private var videoPrepared = false
-        private var movieStartUptime = 0L
-        private var movieTimeMs = 0L
+        private var gifLoading = false
+        private var assetGeneration = 0L
 
         private val handler = Handler(Looper.getMainLooper())
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -45,12 +45,10 @@ class VideoWallpaperService : WallpaperService() {
                 val currentMovie = movie ?: return
                 if (!shouldPlay()) {
                     animationScheduled = false
-                    drawMovieFrame(currentMovie, movieTimeMs)
+                    drawMovieFrame(currentMovie)
                     return
                 }
-                val duration = currentMovie.duration().coerceAtLeast(DEFAULT_GIF_DURATION_MS)
-                movieTimeMs = ((SystemClock.uptimeMillis() - movieStartUptime) % duration).toLong()
-                drawMovieFrame(currentMovie, movieTimeMs)
+                drawMovieFrame(currentMovie)
                 handler.postDelayed(this, GIF_FRAME_INTERVAL_MS)
             }
         }
@@ -118,6 +116,7 @@ class VideoWallpaperService : WallpaperService() {
             val file = WallpaperStore.currentFile(this@VideoWallpaperService) ?: return
             val mimeType = WallpaperStore.mimeType(this@VideoWallpaperService).orEmpty()
             if (mimeType.startsWith("video/") && (player != null || videoLoading)) return
+            if (mimeType == "image/gif" && (movie != null || gifLoading)) return
             releaseAsset()
             try {
                 if (mimeType.startsWith("video/")) {
@@ -182,12 +181,30 @@ class VideoWallpaperService : WallpaperService() {
         }
 
         private fun startGif(file: java.io.File) {
-            file.inputStream().use { input ->
-                movie = Movie.decodeStream(input)
-            }
-            if (movie == null) throw IllegalStateException("Could not decode GIF")
-            movieTimeMs = 0L
-            refreshPlaybackState()
+            gifLoading = true
+            val generation = assetGeneration
+            Thread {
+                val decoded = try {
+                    ImageDecoder.decodeDrawable(ImageDecoder.createSource(file)) as? AnimatedImageDrawable
+                } catch (e: Exception) {
+                    Log.e(TAG, "Could not decode GIF", e)
+                    null
+                }
+                handler.post {
+                    if (generation != assetGeneration || !surfaceReady) {
+                        decoded?.stop()
+                        return@post
+                    }
+                    gifLoading = false
+                    movie = decoded
+                    if (movie == null) {
+                        Log.e(TAG, "Could not decode GIF")
+                        return@post
+                    }
+                    movie?.repeatCount = AnimatedImageDrawable.REPEAT_INFINITE
+                    refreshPlaybackState()
+                }
+            }.start()
         }
 
         private fun refreshPlaybackState() {
@@ -210,7 +227,7 @@ class VideoWallpaperService : WallpaperService() {
             if (movie != null) {
                 if (shouldPlay()) {
                     if (!animationScheduled) {
-                        movieStartUptime = SystemClock.uptimeMillis() - movieTimeMs
+                        movie?.start()
                         animationScheduled = true
                         handler.post(frameRunnable)
                     }
@@ -230,34 +247,32 @@ class VideoWallpaperService : WallpaperService() {
             if (animationScheduled) {
                 handler.removeCallbacks(frameRunnable)
                 animationScheduled = false
-                movie?.let {
-                    val duration = it.duration().coerceAtLeast(DEFAULT_GIF_DURATION_MS)
-                    movieTimeMs = (SystemClock.uptimeMillis() - movieStartUptime) % duration
-                }
+                movie?.stop()
             }
         }
 
         private fun drawCurrentAsset() {
-            movie?.let { drawMovieFrame(it, movieTimeMs) }
+            movie?.let { drawMovieFrame(it) }
                 ?: bitmap?.let { drawBitmapFrame(it) }
         }
 
-        private fun drawMovieFrame(currentMovie: Movie, timeMs: Long) {
-            currentMovie.setTime(timeMs.toInt())
+        private fun drawMovieFrame(currentMovie: AnimatedImageDrawable) {
             drawToSurface { canvas ->
-                val scale = scaleFor(
+                val drawWidth = currentMovie.intrinsicWidth * scaleFor(
                     canvas.width,
                     canvas.height,
-                    currentMovie.width(),
-                    currentMovie.height(),
+                    currentMovie.intrinsicWidth,
+                    currentMovie.intrinsicHeight,
                 )
-                val drawWidth = currentMovie.width() * scale
-                val drawHeight = currentMovie.height() * scale
-                canvas.save()
-                canvas.translate((canvas.width - drawWidth) / 2f, (canvas.height - drawHeight) / 2f)
-                canvas.scale(scale, scale)
-                currentMovie.draw(canvas, 0f, 0f)
-                canvas.restore()
+                val scale = drawWidth / currentMovie.intrinsicWidth.coerceAtLeast(1)
+                val drawHeight = currentMovie.intrinsicHeight * scale
+                currentMovie.setBounds(
+                    ((canvas.width - drawWidth) / 2f).toInt(),
+                    ((canvas.height - drawHeight) / 2f).toInt(),
+                    ((canvas.width + drawWidth) / 2f).toInt(),
+                    ((canvas.height + drawHeight) / 2f).toInt(),
+                )
+                currentMovie.draw(canvas)
             }
         }
 
@@ -313,6 +328,8 @@ class VideoWallpaperService : WallpaperService() {
         }
 
         private fun releaseAsset() {
+            assetGeneration++
+            gifLoading = false
             stopAnimation()
             player?.let {
                 try {
@@ -325,6 +342,7 @@ class VideoWallpaperService : WallpaperService() {
             player = null
             videoLoading = false
             videoPrepared = false
+            movie?.stop()
             movie = null
             bitmap?.let { if (!it.isRecycled) it.recycle() }
             bitmap = null
@@ -334,7 +352,6 @@ class VideoWallpaperService : WallpaperService() {
     private companion object {
         const val TAG = "VideoWallpaper"
         const val GIF_FRAME_INTERVAL_MS = 33L
-        const val DEFAULT_GIF_DURATION_MS = 1000
         const val SURFACE_RETRY_DELAY_MS = 100L
     }
 }

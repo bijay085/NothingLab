@@ -28,7 +28,7 @@ object ScreenTimeRepository {
 
     fun hasUsageAccess(context: Context): Boolean {
         val appOps = context.getSystemService(AppOpsManager::class.java) ?: return false
-        val mode = appOps.unsafeCheckOpNoThrow(
+        val mode = appOps.checkOpNoThrow(
             AppOpsManager.OPSTR_GET_USAGE_STATS,
             Process.myUid(),
             context.packageName,
@@ -157,7 +157,6 @@ object ScreenTimeRepository {
             val pkg = event.packageName ?: continue
             when (event.eventType) {
                 UsageEvents.Event.ACTIVITY_RESUMED,
-                UsageEvents.Event.MOVE_TO_FOREGROUND,
                 -> {
                     if (pkg == currentPkg) continue
                     closeAt(event.timeStamp)
@@ -167,7 +166,6 @@ object ScreenTimeRepository {
                 }
 
                 UsageEvents.Event.ACTIVITY_PAUSED,
-                UsageEvents.Event.MOVE_TO_BACKGROUND,
                 -> {
                     if (pkg == currentPkg) closeAt(event.timeStamp)
                 }
