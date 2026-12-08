@@ -1,0 +1,86 @@
+name: Release APK
+
+# Builds a signed APK and attaches it to a GitHub release.
+# Runs when a release is published, or by hand from the Actions tab for an existing release tag.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to build and attach the APK to, for example v0.3.0"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Check the version matches the tag
+        run: |
+          VERSION_NAME=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          if [ "v$VERSION_NAME" != "$TAG" ]; then
+            echo "::error::versionName in app/build.gradle.kts is $VERSION_NAME but the tag is $TAG. See VERSION.md."
+            exit 1
+          fi
+
+      - name: Download the Glyph Matrix SDK from Nothing
+        # The SDK may not be shared, so it is fetched from Nothing's official kit and checked before use.
+        run: |
+          mkdir -p app/libs
+          curl -fsSL -o app/libs/glyph-matrix-sdk-2.0.aar \
+            https://raw.githubusercontent.com/Nothing-Developer-Programme/GlyphMatrix-Developer-Kit/main/glyph-matrix-sdk-2.0.aar
+          echo "be00ee9cd7115f6b11984c6e31fe98e298fb726940d1555063610685ef3bbf29  app/libs/glyph-matrix-sdk-2.0.aar" | sha256sum -c -
+
+      - name: Build the release APK
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleRelease
+
+      - name: Sign the APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.NOTHINGLAB_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.NOTHINGLAB_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.NOTHINGLAB_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.NOTHINGLAB_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::Signing secrets are missing. Add the four NOTHINGLAB_* secrets in Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          KEYSTORE="$RUNNER_TEMP/release.jks"
+          echo "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE"
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          UNSIGNED=$(ls app/build/outputs/apk/release/*-unsigned.apk | head -n 1)
+          APK="NothingLab-$TAG.apk"
+          "$BUILD_TOOLS/zipalign" -p -f 4 "$UNSIGNED" "$RUNNER_TEMP/aligned.apk"
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks "$KEYSTORE" --ks-pass env:KEYSTORE_PASSWORD \
+            --ks-key-alias "$KEY_ALIAS" --key-pass env:KEY_PASSWORD \
+            --out "$APK" "$RUNNER_TEMP/aligned.apk"
+          rm -f "$KEYSTORE"
+          "$BUILD_TOOLS/apksigner" verify "$APK"
+          sha256sum "$APK" > "$APK.sha256"
+          cat "$APK.sha256"
+
+      - name: Attach the APK to the release
+        # No --clobber: a published APK is never replaced (see VERSION.md, "Never override").
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" "NothingLab-$TAG.apk" "NothingLab-$TAG.apk.sha256"
