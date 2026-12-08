@@ -59,6 +59,119 @@ Only download Nothing Lab from this repository's [Releases page](https://github.
 - Import your own Glyph animation as a JSON file in the Glyph Museum v4 format (137 LEDs). The app checks the file before adding it to your library.
 - Want an animation built into the app for everyone? Open a pull request that adds the JSON file to `app/src/main/assets/glyph/`, with `title`, `author` and `url` filled in under `meta`. Only add animations you made yourself or have the creator's permission to share.
 
+#### Custom JSON format
+
+Nothing Lab reads Glyph Museum **v4** files for the Phone (4a) Pro. A file must follow these rules:
+
+| Field | Required | Rule |
+|---|---|---|
+| `v` | Yes | Must be `4` |
+| `frames` | Yes | Non-empty array of frames |
+| `frames[].p` | Yes | Exactly 137 brightness values, one per LED |
+| `frames[].p` values | Yes | Whole numbers from `0` (off) to `255` (full brightness) |
+| `frames[].d` | No | Frame duration in milliseconds, from `16` to `10000`. If left out, the frame lasts 40 ms |
+| `meta.title` | No | Animation name shown in the app |
+| `meta.description` | No | Short description |
+| `meta.author` | No | Creator's username |
+| `meta.url` | No | Link to the original post |
+
+Maximum file size: **2 MB**.
+
+**LED layout.** The 137 LEDs are the circular Glyph Matrix, stored row by row from top to bottom, and left to right within each row:
+
+```text
+Row  1:  5 LEDs          ● ● ● ● ●
+Row  2:  9 LEDs      ● ● ● ● ● ● ● ● ●
+Row  3: 11 LEDs    ● ● ● ● ● ● ● ● ● ● ●
+Row  4: 11 LEDs    ● ● ● ● ● ● ● ● ● ● ●
+Row  5: 13 LEDs  ● ● ● ● ● ● ● ● ● ● ● ● ●
+Row  6: 13 LEDs  ● ● ● ● ● ● ● ● ● ● ● ● ●
+Row  7: 13 LEDs  ● ● ● ● ● ● ● ● ● ● ● ● ●
+Row  8: 13 LEDs  ● ● ● ● ● ● ● ● ● ● ● ● ●
+Row  9: 13 LEDs  ● ● ● ● ● ● ● ● ● ● ● ● ●
+Row 10: 11 LEDs    ● ● ● ● ● ● ● ● ● ● ●
+Row 11: 11 LEDs    ● ● ● ● ● ● ● ● ● ● ●
+Row 12:  9 LEDs      ● ● ● ● ● ● ● ● ●
+Row 13:  5 LEDs          ● ● ● ● ●
+```
+
+| Row | LEDs | Positions in `p` |
+|---|---|---|
+| 1 | 5 | 0 to 4 |
+| 2 | 9 | 5 to 13 |
+| 3 | 11 | 14 to 24 |
+| 4 | 11 | 25 to 35 |
+| 5 | 13 | 36 to 48 |
+| 6 | 13 | 49 to 61 |
+| 7 | 13 | 62 to 74 |
+| 8 | 13 | 75 to 87 |
+| 9 | 13 | 88 to 100 |
+| 10 | 11 | 101 to 111 |
+| 11 | 11 | 112 to 122 |
+| 12 | 9 | 123 to 131 |
+| 13 | 5 | 132 to 136 |
+
+**Sample file.** Two frames: the middle row lights up, then only the center LED. Each line inside `p` is one row of the matrix.
+
+```json
+{
+  "v": 4,
+  "meta": {
+    "title": "Center Pulse",
+    "description": "A line that shrinks to a dot",
+    "author": "your-username",
+    "url": "https://app.glyphmuseum.com/post/12345"
+  },
+  "frames": [
+    {
+      "d": 300,
+      "p": [
+        0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0
+      ]
+    },
+    {
+      "d": 300,
+      "p": [
+        0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0
+      ]
+    }
+  ]
+}
+```
+
+**Not accepted:**
+
+- Files with `v` set to anything other than `4`, such as `v: 1`
+- Phone (3) files with 489 pixels per frame
+- RGB or color values; each LED is a single brightness number
+- Full square matrices (for example 13 × 13 = 169 values)
+- Brightness values below 0, above 255, or not whole numbers
+- Files larger than 2 MB
+
 #### Animation credits
 
 The built-in animations come from [Glyph Museum](https://app.glyphmuseum.com) and belong to their creators. Each animation file keeps its title, creator and post link.
