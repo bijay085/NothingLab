@@ -61,3 +61,45 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
+
+// The Glyph Matrix SDK license does not allow sharing the file, so it is not in this repository.
+// Instead, the build downloads it from Nothing's official GlyphMatrix Developer Kit when it is missing.
+val glyphSdkFile = layout.projectDirectory.file("libs/glyph-matrix-sdk-2.0.aar").asFile
+
+val downloadGlyphSdk by tasks.registering {
+    description = "Downloads the Glyph Matrix SDK from Nothing's official GlyphMatrix Developer Kit if it is missing."
+    val target = glyphSdkFile
+    outputs.file(target)
+    onlyIf { !target.exists() }
+    doLast {
+        val url = "https://raw.githubusercontent.com/Nothing-Developer-Programme/GlyphMatrix-Developer-Kit/main/glyph-matrix-sdk-2.0.aar"
+        // SHA-256 of the official file, so a changed or tampered download is never used.
+        val expectedSha256 = "be00ee9cd7115f6b11984c6e31fe98e298fb726940d1555063610685ef3bbf29"
+        val bytes = try {
+            java.net.URI(url).toURL().readBytes()
+        } catch (e: Exception) {
+            throw GradleException(
+                "Could not download the Glyph Matrix SDK. Check your internet connection, " +
+                    "or download glyph-matrix-sdk-2.0.aar from " +
+                    "https://github.com/Nothing-Developer-Programme/GlyphMatrix-Developer-Kit " +
+                    "and put it at ${target.path}",
+                e,
+            )
+        }
+        val actualSha256 = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(bytes)
+            .joinToString("") { "%02x".format(it) }
+        if (actualSha256 != expectedSha256) {
+            throw GradleException(
+                "The downloaded Glyph Matrix SDK does not match the expected file " +
+                    "(SHA-256 $actualSha256). Nothing may have released a new version; " +
+                    "check https://github.com/Nothing-Developer-Programme/GlyphMatrix-Developer-Kit",
+            )
+        }
+        target.parentFile.mkdirs()
+        target.writeBytes(bytes)
+        logger.lifecycle("Downloaded the Glyph Matrix SDK to ${target.path}")
+    }
+}
+
+tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(downloadGlyphSdk) }
