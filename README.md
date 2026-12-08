@@ -58,7 +58,7 @@ Only download Nothing Lab from this repository's [Releases page](https://github.
 #### Custom animations
 
 - Import your own Glyph animation as a JSON file in the Glyph Museum v4 format (137 LEDs). The app checks the file before adding it to your library.
-- Want an animation built into the app for everyone? Open a pull request that adds the JSON file to `app/src/main/assets/glyph/`, with `title`, `author` and `url` filled in under `meta`. Only add animations you made yourself or have the creator's permission to share.
+- Want an animation built into the app for everyone? Open a pull request that adds the JSON file to `app/src/main/assets/glyph/`, with `title` and `url` (required) and `author` filled in under `meta`. Only add animations you made yourself or have the creator's permission to share.
 
 #### Custom JSON format
 
@@ -71,17 +71,17 @@ Nothing Lab reads Glyph Museum **v4** files for the Phone (4a) Pro. A file must 
 | `frames[].p` | Yes | Exactly 137 brightness values, one per LED |
 | `frames[].p` values | Yes | Whole numbers from `0` (off) to `255` (full brightness) |
 | `frames[].d` | No | Frame duration in milliseconds, from `16` to `10000`. If left out, the frame lasts 40 ms |
-| `meta.title` | No | Animation name shown in the app |
+| `meta.title` | Built-in library: Yes. Your own import: No | Animation name shown in the app |
 | `meta.description` | No | Short description |
-| `meta.author` | No | Creator's username |
-| `meta.url` | No | Link to the original post |
+| `meta.author` | Built-in library: Yes, if the post lists one. Your own import: No | Creator's username |
+| `meta.url` | Built-in library: Yes. Your own import: No | Link to the original post |
 
 Maximum file size: **2 MB**.
 
-**Why fill in `meta` if it is optional?** The animation works without it, but:
+**Why fill in `meta`?** The app can play your own imported file without it, but:
 
 - `title` is the name the app shows for the animation in your Glyph library.
-- `author` and `url` credit the creator and point back to the original post. Animations added to the built-in library should have both.
+- `author` and `url` credit the creator and point back to the original post. Every animation in the built-in library must have a `title` and a `url`, plus the `author` whenever the post shows one.
 - `description` tells people what the animation looks like before they play it.
 
 **LED layout.** The 137 LEDs are the circular Glyph Matrix, stored row by row from top to bottom, and left to right within each row:
