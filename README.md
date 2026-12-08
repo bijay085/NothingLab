@@ -141,6 +141,9 @@ Make it any way you like. Nothing Lab only checks that the file follows the [fil
 
 ### File format
 
+<details>
+<summary>Show the file format: fields, LED layout, sample file and rejected files</summary>
+
 The file must be Glyph Museum **v4** for the Phone (4a) Pro, and no larger than **2 MB**.
 
 | Field | Required | Rule |
@@ -251,6 +254,8 @@ Each line inside `p` is one row of the matrix.
 </details>
 
 **Rejected files:** any `v` other than `4`, Phone (3) files with 489 pixels, color or RGB values, full square matrices (169 values), brightness outside 0 to 255 or not a whole number, and files over 2 MB.
+
+</details>
 
 ### Step 3 (optional): Add it to the app for everyone
 
