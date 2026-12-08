@@ -1,6 +1,6 @@
 # Nothing Lab
 
-**Glyph Matrix animations, Nothing-style widgets and live wallpapers for the Nothing Phone (4a) Pro.**
+**Nothing-style widgets and live wallpapers for Nothing phones, plus Glyph Matrix animations for the Nothing Phone (4a) Pro.**
 
 [![Latest release](https://img.shields.io/github/v/release/bijay085/NothingLab)](https://github.com/bijay085/NothingLab/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
@@ -9,9 +9,13 @@
 
 Nothing Lab is a free, open-source Android app that brings three things together in one place:
 
-- **Glyph animations** on the rear Glyph Matrix, for notifications, schedules, charging or just for fun.
-- **Home-screen widgets** in the Nothing style: clocks, calendar, weather, screen time and more.
-- **Wallpapers** from your own images, videos and GIFs.
+| Feature | Works on |
+|---|---|
+| **Home-screen widgets** in the Nothing style: clocks, calendar, weather, screen time and more | All Nothing phones |
+| **Wallpapers** from your own images, videos and GIFs | All Nothing phones |
+| **Glyph animations** on the rear Glyph Matrix, for notifications, schedules, charging or just for fun | Nothing Phone (4a) Pro only |
+
+So far it has only been tested on the Nothing Phone (4a) Pro. If you try it on another Nothing phone, please [open an issue](https://github.com/bijay085/NothingLab/issues/new/choose) and say how it went.
 
 > Nothing Lab is an independent project and is not affiliated with Nothing Technology Limited. “Nothing Phone” and “Nothing OS” are trademarks of their respective owner.
 
@@ -30,7 +34,7 @@ Nothing Lab is a free, open-source Android app that brings three things together
 
 ## Install
 
-You need a Nothing Phone (4a) Pro on Android 14 or newer.
+You need a Nothing phone on Android 14 or newer. Glyph animations also need the Nothing Phone (4a) Pro.
 
 1. On your phone, open the [latest release](https://github.com/bijay085/NothingLab/releases/latest).
 2. Under **Assets**, download the `.apk` file.
