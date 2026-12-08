@@ -144,7 +144,7 @@ class VideoWallpaperService : WallpaperService() {
                                 MediaPlayer.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING
                         },
                     )
-                    setVolume(0f, 0f)
+                    setVolume(videoVolume(), videoVolume())
                     setOnPreparedListener { prepared ->
                         if (player === prepared) {
                             videoLoading = false
@@ -207,6 +207,12 @@ class VideoWallpaperService : WallpaperService() {
             val current = player
             if (current != null) {
                 if (!videoPrepared) return
+                val volume = videoVolume()
+                try {
+                    current.setVolume(volume, volume)
+                } catch (e: Exception) {
+                    Log.w(TAG, "Could not update wallpaper volume", e)
+                }
                 val shouldPlay = shouldPlay()
                 try {
                     if (shouldPlay && !current.isPlaying) {
@@ -237,7 +243,12 @@ class VideoWallpaperService : WallpaperService() {
         }
 
         private fun shouldPlay(): Boolean =
-            surfaceReady && visible
+            surfaceReady && (visible || WallpaperStore.keepRunningWhenLocked(this@VideoWallpaperService))
+
+        private fun videoVolume(): Float = if (
+            WallpaperStore.soundEnabled(this@VideoWallpaperService) &&
+            (visible || WallpaperStore.soundWhileLocked(this@VideoWallpaperService))
+        ) 1f else 0f
 
         private fun stopAnimation() {
             if (animationScheduled) {

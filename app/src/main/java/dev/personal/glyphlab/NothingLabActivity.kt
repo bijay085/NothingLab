@@ -16,10 +16,15 @@ import android.os.Looper
 import android.provider.Settings
 import android.util.Log
 import android.widget.Toast
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import org.json.JSONObject
 import androidx.activity.ComponentActivity
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
+import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -65,8 +70,18 @@ class NothingLabActivity : ComponentActivity() {
     private var continuousRotation by mutableStateOf(false)
     private var hasWallpaperVideo by mutableStateOf(false)
     private var wallpaperApplied by mutableStateOf(false)
+    private var wallpaperAssetUri by mutableStateOf<Uri?>(null)
+    private var wallpaperAssetRevision by mutableStateOf(0L)
+    private var wallpaperMimeType by mutableStateOf<String?>(null)
+    private var wallpaperPreviewMode by mutableStateOf(false)
     private var wallpaperFitMode by mutableStateOf(WallpaperFitMode.SMART_CROP)
+    private var wallpaperKeepRunningWhenLocked by mutableStateOf(true)
+    private var wallpaperSoundEnabled by mutableStateOf(false)
+    private var wallpaperSoundWhileLocked by mutableStateOf(false)
     private var wallpaperStatusText by mutableStateOf("Nothing selected yet.")
+    private var availableUpdateVersion by mutableStateOf<String?>(null)
+    private var updateDownloadUrl: String? = null
+    private var isCheckingForUpdate by mutableStateOf(false)
     private var hasMediaPermission by mutableStateOf(false)
     private var hasImagePermission by mutableStateOf(false)
     private var deviceVideoOptions by mutableStateOf<List<DeviceVideoOption>>(emptyList())
@@ -216,10 +231,11 @@ class NothingLabActivity : ComponentActivity() {
     }
 
     private val mediaPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { granted ->
-        hasMediaPermission = granted
-        if (granted) {
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) { grants ->
+        hasMediaPermission = grants[Manifest.permission.READ_MEDIA_VIDEO] == true ||
+            grants[Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED] == true
+        if (hasMediaPermission) {
             toast("Video access allowed")
             loadDeviceVideos()
         } else {
@@ -228,10 +244,11 @@ class NothingLabActivity : ComponentActivity() {
     }
 
     private val imagePermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { granted ->
-        hasImagePermission = granted
-        if (granted) {
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) { grants ->
+        hasImagePermission = grants[Manifest.permission.READ_MEDIA_IMAGES] == true ||
+            grants[Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED] == true
+        if (hasImagePermission) {
             toast("Image access allowed")
             loadDeviceImages()
         } else {
@@ -240,11 +257,21 @@ class NothingLabActivity : ComponentActivity() {
     }
 
     private fun requestMediaPermission() {
-        mediaPermissionLauncher.launch(Manifest.permission.READ_MEDIA_VIDEO)
+        mediaPermissionLauncher.launch(
+            arrayOf(
+                Manifest.permission.READ_MEDIA_VIDEO,
+                Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED,
+            ),
+        )
     }
 
     private fun requestImagePermission() {
-        imagePermissionLauncher.launch(Manifest.permission.READ_MEDIA_IMAGES)
+        imagePermissionLauncher.launch(
+            arrayOf(
+                Manifest.permission.READ_MEDIA_IMAGES,
+                Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED,
+            ),
+        )
     }
 
     private fun openGlyphJsonPicker() {
@@ -351,9 +378,23 @@ class NothingLabActivity : ComponentActivity() {
         videoPicker.launch(PickVisualMediaRequest(mediaType))
     }
 
-    private fun selectDeviceVideo(video: DeviceVideo) = copyWallpaperAssetToStore(video.uri)
+    private fun selectDeviceVideo(video: DeviceVideo) =
+        copyWallpaperAssetToStore(video.uri, previewOnly = true)
 
-    private fun copyWallpaperAssetToStore(uri: Uri) {
+    private fun previewDeviceVideo(video: DeviceVideo) =
+        copyWallpaperAssetToStore(video.uri, previewOnly = false)
+
+    private fun previewDeviceImage(uri: Uri) =
+        copyWallpaperAssetToStore(uri, previewOnly = false)
+
+    private fun wallpaperTypeLabel(mimeType: String): String = when {
+        mimeType == "image/gif" -> "GIF wallpaper"
+        mimeType.startsWith("video/") -> "Video wallpaper"
+        mimeType.startsWith("image/") -> "Image wallpaper"
+        else -> "Wallpaper"
+    }
+
+    private fun copyWallpaperAssetToStore(uri: Uri, previewOnly: Boolean = false) {
         wallpaperStatusText = "Copying wallpaper..."
         toast("Copying wallpaper...")
         Thread {
@@ -365,6 +406,10 @@ class NothingLabActivity : ComponentActivity() {
                     dest.outputStream().use { output -> input.copyTo(output) }
                 } ?: throw IllegalStateException("No input stream for selected wallpaper")
                 WallpaperStore.setMimeType(applicationContext, mimeType)
+                WallpaperStore.setFitMode(
+                    applicationContext,
+                    recommendedWallpaperFit(mimeType, dest),
+                )
                 val detail = if (mimeType.startsWith("video/")) {
                     VideoWallpaperAnalyzer.analyze(applicationContext, dest).detail
                 } else {
@@ -372,13 +417,19 @@ class NothingLabActivity : ComponentActivity() {
                 }
                 runOnUiThread {
                     hasWallpaperVideo = true
+                    wallpaperAssetUri = Uri.fromFile(dest)
+                    wallpaperAssetRevision++
+                    wallpaperMimeType = mimeType
                     wallpaperApplied = isOurWallpaperActive()
-                    wallpaperStatusText = if (wallpaperApplied) {
+                    wallpaperStatusText = if (previewOnly) {
+                        "$detail Preview ready. Compare fit modes, then tap Set wallpaper."
+                    } else if (wallpaperApplied) {
                         "$detail Wallpaper is currently applied."
                     } else {
                         "$detail Tap Set as wallpaper when ready."
                     }
-                    toast("Wallpaper ready")
+                    toast(if (previewOnly) "Opening system wallpaper preview" else "Wallpaper ready")
+                    if (previewOnly) openWallpaperSystemPreview()
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Could not copy selected wallpaper", e)
@@ -390,9 +441,183 @@ class NothingLabActivity : ComponentActivity() {
         }.start()
     }
 
+    private fun recommendedWallpaperFit(mimeType: String, file: java.io.File): WallpaperFitMode {
+        val dimensions = if (mimeType.startsWith("video/")) {
+            VideoWallpaperAnalyzer.analyze(applicationContext, file).let { it.widthPx to it.heightPx }
+        } else {
+            android.graphics.BitmapFactory.Options().let { options ->
+                options.inJustDecodeBounds = true
+                android.graphics.BitmapFactory.decodeFile(file.absolutePath, options)
+                options.outWidth to options.outHeight
+            }
+        }
+        val ratio = if (dimensions.first > 0 && dimensions.second > 0) {
+            dimensions.first.toFloat() / dimensions.second.toFloat()
+        } else {
+            0f
+        }
+        return if (ratio in 0.35f..0.75f) {
+            WallpaperFitMode.SMART_CROP
+        } else {
+            WallpaperFitMode.FIT
+        }
+    }
+
     private fun updateWallpaperFitMode(mode: WallpaperFitMode) {
         wallpaperFitMode = mode
         WallpaperStore.setFitMode(applicationContext, mode)
+    }
+
+    private fun updateWallpaperKeepRunningWhenLocked(enabled: Boolean) {
+        wallpaperKeepRunningWhenLocked = enabled
+        WallpaperStore.setKeepRunningWhenLocked(applicationContext, enabled)
+    }
+
+    private fun updateWallpaperSoundEnabled(enabled: Boolean) {
+        wallpaperSoundEnabled = enabled
+        WallpaperStore.setSoundEnabled(applicationContext, enabled)
+    }
+
+    private fun updateWallpaperSoundWhileLocked(enabled: Boolean) {
+        wallpaperSoundWhileLocked = enabled
+        WallpaperStore.setSoundWhileLocked(applicationContext, enabled)
+    }
+
+    private fun checkForUpdates() {
+        if (isCheckingForUpdate) return
+        isCheckingForUpdate = true
+        Thread {
+            var connection: HttpURLConnection? = null
+            try {
+                connection = URL(
+                    "https://api.github.com/repos/bijay085/NothingLab/releases/latest",
+                ).openConnection() as HttpURLConnection
+                connection.connectTimeout = 10_000
+                connection.readTimeout = 10_000
+                connection.setRequestProperty("Accept", "application/vnd.github+json")
+                if (connection.responseCode !in 200..299) {
+                    throw IllegalStateException("Release check failed: ${connection.responseCode}")
+                }
+
+                val release = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                val releaseVersion = release.getString("tag_name").removePrefix("v")
+                val assets = release.getJSONArray("assets")
+                var apkUrl: String? = null
+                for (index in 0 until assets.length()) {
+                    val asset = assets.getJSONObject(index)
+                    val name = asset.getString("name")
+                    if (name.startsWith("NothingLab-") && name.endsWith(".apk")) {
+                        apkUrl = asset.getString("browser_download_url")
+                        break
+                    }
+                }
+                if (apkUrl == null) throw IllegalStateException("Release APK is not available")
+
+                runOnUiThread {
+                    availableUpdateVersion = if (isVersionNewer(
+                        packageManager.getPackageInfo(
+                            packageName,
+                            PackageManager.PackageInfoFlags.of(0),
+                        ).versionName.orEmpty(),
+                        releaseVersion,
+                    )) {
+                        releaseVersion
+                    } else {
+                        null
+                    }
+                    updateDownloadUrl = if (availableUpdateVersion != null) apkUrl else null
+                    isCheckingForUpdate = false
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "Could not check for updates", e)
+                runOnUiThread {
+                    availableUpdateVersion = null
+                    updateDownloadUrl = null
+                    isCheckingForUpdate = false
+                }
+            } finally {
+                connection?.disconnect()
+            }
+        }.start()
+    }
+
+    private fun installAvailableUpdate() {
+        val downloadUrl = updateDownloadUrl
+        val version = availableUpdateVersion
+        if (downloadUrl == null || version == null) {
+            checkForUpdates()
+            return
+        }
+
+        toast("Downloading Nothing Lab ${version}…")
+        Thread {
+            var connection: HttpURLConnection? = null
+            try {
+                connection = URL(downloadUrl).openConnection() as HttpURLConnection
+                connection.connectTimeout = 15_000
+                connection.readTimeout = 30_000
+                if (connection.responseCode !in 200..299) {
+                    throw IllegalStateException("APK download failed: ${connection.responseCode}")
+                }
+                val safeVersion = version.replace(Regex("[^A-Za-z0-9._-]"), "_")
+                val apkFile = File(cacheDir, "NothingLab-${safeVersion}.apk")
+                connection.inputStream.use { input ->
+                    apkFile.outputStream().use { output -> input.copyTo(output) }
+                }
+                runOnUiThread { launchApkInstaller(apkFile) }
+            } catch (e: Exception) {
+                Log.w(TAG, "Could not download update", e)
+                runOnUiThread { toast("Could not download the update") }
+            } finally {
+                connection?.disconnect()
+            }
+        }.start()
+    }
+
+    private fun launchApkInstaller(apkFile: File) {
+        try {
+            val apkUri = FileProvider.getUriForFile(
+                this,
+                "dev.personal.glyphlab.fileprovider",
+                apkFile,
+            )
+            startActivity(
+                Intent(Intent.ACTION_VIEW)
+                    .setDataAndType(apkUri, "application/vnd.android.package-archive")
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not open APK installer", e)
+            toast("Could not open the APK installer")
+        }
+    }
+
+    private fun isVersionNewer(current: String, latest: String): Boolean {
+        val currentParts = current.split(".").map { it.toIntOrNull() ?: 0 }
+        val latestParts = latest.split(".").map { it.toIntOrNull() ?: 0 }
+        for (index in 0 until maxOf(currentParts.size, latestParts.size)) {
+            val currentPart = currentParts.getOrElse(index) { 0 }
+            val latestPart = latestParts.getOrElse(index) { 0 }
+            if (latestPart != currentPart) return latestPart > currentPart
+        }
+        return false
+    }
+
+    private fun openWallpaperSystemPreview() {
+        if (WallpaperStore.currentFile(applicationContext) == null) {
+            toast("Choose a wallpaper file first")
+            return
+        }
+        try {
+            val intent = Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).putExtra(
+                WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
+                ComponentName(this, VideoWallpaperService::class.java),
+            )
+            startActivity(intent)
+        } catch (e: Exception) {
+            Log.e(TAG, "Could not open live wallpaper preview", e)
+            toast("Could not open the system wallpaper preview: " + e.javaClass.simpleName)
+        }
     }
 
     private fun applyWallpaperVideo() {
@@ -413,19 +638,26 @@ class NothingLabActivity : ComponentActivity() {
         }
     }
 
-    private fun removeWallpaperVideo() {
-        wallpaperApplied = isOurWallpaperActive()
-        if (wallpaperApplied) {
-            wallpaperStatusText =
-                "This wallpaper is still active. Remove it in system wallpaper settings before clearing the saved file."
-            toast("Remove the active wallpaper in system settings first")
-            return
+    private fun clearWallpaper(target: WallpaperClearTarget) {
+        try {
+            val flags = when (target) {
+                WallpaperClearTarget.HOME -> WallpaperManager.FLAG_SYSTEM
+                WallpaperClearTarget.LOCK -> WallpaperManager.FLAG_LOCK
+                WallpaperClearTarget.BOTH -> WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK
+            }
+            WallpaperManager.getInstance(this).clear(flags)
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not clear active wallpaper through the system", e)
         }
         val hadWallpaper = WallpaperStore.currentFile(applicationContext) != null
         WallpaperStore.clear(applicationContext)
         hasWallpaperVideo = false
-        wallpaperStatusText = "No wallpaper selected."
-        toast(if (hadWallpaper) "Wallpaper removed" else "No wallpaper to remove")
+        wallpaperAssetUri = null
+        wallpaperAssetRevision++
+        wallpaperMimeType = null
+        wallpaperApplied = false
+        wallpaperStatusText = if (hadWallpaper) "Wallpaper cleared from " + target.label.lowercase() + "." else "No wallpaper selected."
+        toast(wallpaperStatusText)
     }
 
     private val callback = object : GlyphMatrixManager.Callback {
@@ -470,8 +702,13 @@ class NothingLabActivity : ComponentActivity() {
         continuousRotation = rotationAllowed(selectedId) && store.continuousRotation(selectedId)
         customPattern = store.custom()
         hasWallpaperVideo = WallpaperStore.currentFile(this) != null
+        wallpaperAssetUri = WallpaperStore.currentFile(this)?.let { Uri.fromFile(it) }
+        wallpaperMimeType = WallpaperStore.mimeType(this)
         wallpaperApplied = isOurWallpaperActive()
         wallpaperFitMode = WallpaperStore.fitMode(this)
+        wallpaperKeepRunningWhenLocked = WallpaperStore.keepRunningWhenLocked(this)
+        wallpaperSoundEnabled = WallpaperStore.soundEnabled(this)
+        wallpaperSoundWhileLocked = WallpaperStore.soundWhileLocked(this)
         if (hasWallpaperVideo) {
             wallpaperStatusText = if (wallpaperApplied) {
                 "Wallpaper is currently applied."
@@ -485,8 +722,12 @@ class NothingLabActivity : ComponentActivity() {
             }
         }
         hasMediaPermission = checkSelfPermission(Manifest.permission.READ_MEDIA_VIDEO) ==
+            PackageManager.PERMISSION_GRANTED ||
+            checkSelfPermission(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED) ==
             PackageManager.PERMISSION_GRANTED
         hasImagePermission = checkSelfPermission(Manifest.permission.READ_MEDIA_IMAGES) ==
+            PackageManager.PERMISSION_GRANTED ||
+            checkSelfPermission(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED) ==
             PackageManager.PERMISSION_GRANTED
         if (hasMediaPermission) loadDeviceVideos()
         if (hasImagePermission) loadDeviceImages()
@@ -505,9 +746,11 @@ class NothingLabActivity : ComponentActivity() {
 
             NothingWidgetTheme(themeMode = themeMode) {
                 Column(modifier = Modifier.fillMaxSize()) {
-                    MainTabBar(
+                    if (!wallpaperPreviewMode) {
+                        MainTabBar(
                         selectedTab = selectedTab,
                         onTabSelected = {
+                            wallpaperPreviewMode = false
                             selectedTab = it
                             searchQuery = ""
                         },
@@ -515,7 +758,25 @@ class NothingLabActivity : ComponentActivity() {
                         onThemeModeChange = onThemeModeChange,
                         query = searchQuery,
                         onQueryChange = { searchQuery = it },
+                        glyphEnabled = glyphEnabled,
+                        alwaysOnActive = alwaysOnActive,
+                        notificationAccessEnabled = notificationAccessEnabled,
+                        wallpaperKeepRunningWhenLocked = wallpaperKeepRunningWhenLocked,
+                        wallpaperSoundEnabled = wallpaperSoundEnabled,
+                        wallpaperSoundWhileLocked = wallpaperSoundWhileLocked,
+                        onWallpaperKeepRunningChanged = ::updateWallpaperKeepRunningWhenLocked,
+                        onWallpaperSoundChanged = ::updateWallpaperSoundEnabled,
+                        onWallpaperSoundWhileLockedChanged = ::updateWallpaperSoundWhileLocked,
+                        availableUpdateVersion = availableUpdateVersion,
+                        isCheckingForUpdate = isCheckingForUpdate,
+                        onCheckForUpdates = ::checkForUpdates,
+                        onInstallUpdate = ::installAvailableUpdate,
+                        onOpenGlyphSettings = ::openGlyphSettings,
+                        onOpenToySettings = ::openToySettings,
+                        onOpenNotificationSettings = ::openNotificationSettings,
+                        onRotatePattern = ::rotatePattern,
                     )
+                    }
                     Box(modifier = Modifier.weight(1f)) {
                         when (selectedTab) {
                             2 -> {
@@ -523,7 +784,6 @@ class NothingLabActivity : ComponentActivity() {
                                 dynamicRevision = dynamicRevision,
                                 selectedId = selectedId,
                                 pattern = currentPattern(),
-                                brightness = brightness,
                                 connected = connected,
                                 glyphEnabled = glyphEnabled,
                                 alwaysOnActive = alwaysOnActive,
@@ -533,19 +793,14 @@ class NothingLabActivity : ComponentActivity() {
                                 onPatternSelected = ::selectPattern,
                                 onPreviewDesign = ::previewDesign,
                                 onClearGlyph = ::clearGlyph,
-                                onBrightnessChanged = ::updateBrightness,
                                 onChargingBlinkIntervalChanged = ::updateChargingBlinkInterval,
-                                onRotatePattern = ::rotatePattern,
-                                onContinuousRotationChanged = ::updateContinuousRotation,
                                 onShowPattern = { previewDesign(selectedId) },
                                 onOpenGlyphSettings = ::openGlyphSettings,
                                 onStopPreview = { stopLive() },
                                 onImportJson = ::openGlyphJsonPicker,
                                 onImportJsonText = ::importCustomAnimationJson,
-                                onOpenToySettings = ::openToySettings,
-                                onOpenNotificationSettings = ::openNotificationSettings,
                                 searchQuery = searchQuery,
-                                notificationAccessEnabled = notificationAccessEnabled,
+                                onSearchQueryChange = { searchQuery = it },
                                 notificationEnabled = ::notificationEnabled,
                                 onNotificationEnabledChanged = ::updateNotificationEnabled,
                                 onTestNotification = ::testNotification,
@@ -557,6 +812,10 @@ class NothingLabActivity : ComponentActivity() {
                                 onFitModeChange = ::updateWallpaperFitMode,
                                 hasVideo = hasWallpaperVideo,
                                 wallpaperApplied = wallpaperApplied,
+                                activeWallpaperLabel = wallpaperMimeType?.let(::wallpaperTypeLabel),
+                                selectedAssetUri = wallpaperAssetUri,
+                                wallpaperAssetRevision = wallpaperAssetRevision,
+                                wallpaperMimeType = wallpaperMimeType,
                                 statusText = wallpaperStatusText,
                                 requirementText = remember { VideoWallpaperAnalyzer.requirement(applicationContext) },
                                 hasMediaPermission = hasMediaPermission,
@@ -564,14 +823,21 @@ class NothingLabActivity : ComponentActivity() {
                                 onRequestMediaPermission = ::requestMediaPermission,
                                 onRequestImagePermission = ::requestImagePermission,
                                 onSelectDeviceVideo = ::selectDeviceVideo,
-                                onSelectDeviceImage = { image -> copyWallpaperAssetToStore(image) },
+                                onPreviewDeviceVideo = ::previewDeviceVideo,
+                                onSelectDeviceImage = { image -> copyWallpaperAssetToStore(image, previewOnly = true) },
+                                onPreviewDeviceImage = ::previewDeviceImage,
                                 hasImagePermission = hasImagePermission,
                                 deviceImages = deviceImageOptions,
                                 deviceGifs = deviceGifOptions,
                                 onChooseWallpaper = ::chooseWallpaper,
-                                onApplyWallpaper = ::applyWallpaperVideo,
-                                onRemoveVideo = ::removeWallpaperVideo,
+                                onApplyWallpaper = { mode ->
+                                    updateWallpaperFitMode(mode)
+                                    applyWallpaperVideo()
+                                },
+                                onClearWallpaper = ::clearWallpaper,
+                                onPreviewModeChanged = { wallpaperPreviewMode = it },
                                 searchQuery = searchQuery,
+                                onSearchQueryChange = { searchQuery = it },
                             )
                         }
                             0 -> {
@@ -616,6 +882,8 @@ class NothingLabActivity : ComponentActivity() {
         alwaysOnActive = readAlwaysOnActive()
         notificationAccessEnabled = hasNotificationAccess()
         wallpaperApplied = isOurWallpaperActive()
+        wallpaperAssetUri = WallpaperStore.currentFile(applicationContext)?.let { Uri.fromFile(it) }
+        wallpaperMimeType = WallpaperStore.mimeType(applicationContext)
         if (hasWallpaperVideo) {
             wallpaperStatusText = if (wallpaperApplied) {
                 "Wallpaper is currently applied."
@@ -665,12 +933,6 @@ class NothingLabActivity : ComponentActivity() {
         }
     }
 
-    private fun updateBrightness(value: Int) {
-        brightness = value.coerceIn(1, 100)
-        store.brightness = brightness
-        if (connected) displayOnPhone()
-    }
-
     private fun updateChargingBlinkInterval(value: Int) {
         chargingBlinkIntervalSec = value.coerceIn(15, 180)
         store.chargingBlinkIntervalSec = chargingBlinkIntervalSec
@@ -683,26 +945,6 @@ class NothingLabActivity : ComponentActivity() {
         saveAsCustom(rotated)
     }
 
-    private fun updateContinuousRotation(enabled: Boolean) {
-        toast(if (enabled) "Continuous rotation on" else "Continuous rotation off")
-        store.setContinuousRotation(selectedId, enabled)
-        continuousRotation = enabled && rotationAllowed()
-        rotationHandler.removeCallbacks(rotationTick)
-        rotationDegrees = 0
-        if (continuousRotation) {
-            if (!connected) {
-                nextConnectIsPreview = false
-                startLive()
-            } else {
-                rotationHandler.postDelayed(rotationTick, ROTATION_INTERVAL_MS)
-            }
-            updateStatus("Continuous rotation enabled for this design")
-        } else {
-            if (connected) displayOnPhone()
-            updateStatus("Continuous rotation stopped")
-        }
-    }
-
     private fun saveAsCustom(pattern: PixelPattern) {
         store.saveCustom(pattern)
         customPattern = pattern
@@ -710,30 +952,6 @@ class NothingLabActivity : ComponentActivity() {
         continuousRotation = rotationAllowed("custom") && store.continuousRotation("custom")
         updateStatus("Pattern updated.")
         if (connected) displayOnPhone()
-    }
-
-    private fun startLive() {
-        glyphEnabled = isGlyphEnabled()
-        if (glyphEnabled != true) {
-            val message = if (glyphEnabled == false) {
-                "Glyph Interface is off. Enable it in system settings first."
-            } else {
-                "Could not verify Glyph Interface status. Check system settings first."
-            }
-            updateStatus(message)
-            toast(message)
-            openGlyphSettings()
-            return
-        }
-        if (alwaysOnActive == true) {
-            updateStatus("Always-on Glyph is active. Previewing \"$selectedId\" now.")
-            toast("Preview started")
-            startDirectPreview()
-        } else {
-            updateStatus("Enable Nothing Lab in Always-on Glyph settings to use this design.")
-            toast("Open Glyph settings to enable Nothing Lab")
-            openToySettings()
-        }
     }
 
     private fun displayOnPhone() {

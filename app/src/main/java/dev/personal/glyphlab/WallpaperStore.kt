@@ -19,6 +19,9 @@ object WallpaperStore {
     private const val MIME_PREFS = "wallpaper_asset"
     private const val MIME_KEY = "mime_type"
     private const val FIT_MODE_KEY = "fit_mode"
+    private const val KEEP_RUNNING_WHEN_LOCKED_KEY = "keep_running_when_locked"
+    private const val SOUND_ENABLED_KEY = "sound_enabled"
+    private const val SOUND_WHILE_LOCKED_KEY = "sound_while_locked"
 
     fun assetFile(context: Context): File = File(context.filesDir, ASSET_NAME)
 
@@ -54,6 +57,33 @@ object WallpaperStore {
             .edit {
                 putString(FIT_MODE_KEY, mode.name)
             }
+    }
+
+    fun keepRunningWhenLocked(context: Context): Boolean =
+        context.getSharedPreferences(MIME_PREFS, Context.MODE_PRIVATE)
+            .getBoolean(KEEP_RUNNING_WHEN_LOCKED_KEY, true)
+
+    fun setKeepRunningWhenLocked(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(MIME_PREFS, Context.MODE_PRIVATE)
+            .edit { putBoolean(KEEP_RUNNING_WHEN_LOCKED_KEY, enabled) }
+    }
+
+    fun soundEnabled(context: Context): Boolean =
+        context.getSharedPreferences(MIME_PREFS, Context.MODE_PRIVATE)
+            .getBoolean(SOUND_ENABLED_KEY, false)
+
+    fun setSoundEnabled(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(MIME_PREFS, Context.MODE_PRIVATE)
+            .edit { putBoolean(SOUND_ENABLED_KEY, enabled) }
+    }
+
+    fun soundWhileLocked(context: Context): Boolean =
+        context.getSharedPreferences(MIME_PREFS, Context.MODE_PRIVATE)
+            .getBoolean(SOUND_WHILE_LOCKED_KEY, false)
+
+    fun setSoundWhileLocked(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(MIME_PREFS, Context.MODE_PRIVATE)
+            .edit { putBoolean(SOUND_WHILE_LOCKED_KEY, enabled) }
     }
 
     fun clear(context: Context) {

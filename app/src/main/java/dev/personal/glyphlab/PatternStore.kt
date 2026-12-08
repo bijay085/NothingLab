@@ -461,6 +461,17 @@ class PatternStore(context: Context) {
     fun current(): PixelPattern = if (selectedId == "custom") custom()
         else GlyphPatterns.build(selectedId, appContext)
 
+    fun favoriteGlyphIds(): Set<String> =
+        preferences.getStringSet(KEY_FAVORITE_GLYPHS, emptySet()).orEmpty()
+
+
+    fun setGlyphFavorite(id: String, favorite: Boolean) {
+        val updated = favoriteGlyphIds().toMutableSet().apply {
+            if (favorite) add(id) else remove(id)
+        }
+        preferences.edit { putStringSet(KEY_FAVORITE_GLYPHS, updated) }
+    }
+
     companion object {
         const val KEY_SELECTED = "selected_pattern"
         const val KEY_CUSTOM = "custom_pattern"
@@ -468,6 +479,7 @@ class PatternStore(context: Context) {
         const val KEY_CONTINUOUS_ROTATION_PREFIX = "continuous_rotation_"
         const val KEY_CHARGE_BLINK_SEC = "charging_blink_interval_sec"
         const val KEY_FOREGROUND_PREVIEW = "foreground_preview_active"
+        const val KEY_FAVORITE_GLYPHS = "favorite_glyphs"
         const val KEY_CUSTOM_ANIMATION_JSON = "custom_animation_json"
         const val KEY_WHATSAPP_ALERT_UNTIL = "whatsapp_alert_until"
         const val WHATSAPP_ALERT_DURATION_MS = 10_000L

@@ -1,13 +1,9 @@
 package dev.personal.glyphlab
 
 import android.app.TimePickerDialog
-import android.content.Intent
-import android.content.pm.PackageManager
-import androidx.core.net.toUri
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -20,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
@@ -68,6 +63,13 @@ private val NOTIFICATION_GLYPH_IDS = setOf(
     "outlook_notification",
     "x_notification",
 )
+private val STATIC_GLYPH_IDS = setOf(
+    "dark_bat_signal",
+    "hardware",
+    "loki",
+    "punisher_skull",
+)
+
 private val TRIGGER_GLYPH_IDS = setOf(
     "coffee_trigger",
     "work_notification_trigger",
@@ -113,11 +115,9 @@ fun GlyphLibraryScreen(
     dynamicRevision: Int,
     selectedId: String,
     pattern: PixelPattern,
-    brightness: Int,
     connected: Boolean,
     glyphEnabled: Boolean?,
     alwaysOnActive: Boolean?,
-    notificationAccessEnabled: Boolean,
     statusText: String,
     continuousRotation: Boolean,
     chargingBlinkIntervalSec: Int,
@@ -127,27 +127,19 @@ fun GlyphLibraryScreen(
     notificationEnabled: (String) -> Boolean,
     onNotificationEnabledChanged: (String, Boolean) -> Unit,
     onTestNotification: (String) -> Unit,
-    onBrightnessChanged: (Int) -> Unit,
     onChargingBlinkIntervalChanged: (Int) -> Unit,
-    onRotatePattern: () -> Unit,
-    onContinuousRotationChanged: (Boolean) -> Unit,
     onShowPattern: () -> Unit,
     onOpenGlyphSettings: () -> Unit,
     onStopPreview: () -> Unit,
     onImportJson: () -> Unit,
     onImportJsonText: (String) -> Boolean,
-    onOpenToySettings: () -> Unit,
-    onOpenNotificationSettings: () -> Unit,
     searchQuery: String = "",
+    onSearchQueryChange: (String) -> Unit = {},
 
 ) {
     val context = LocalContext.current
     val colors = AppTheme.colors
     val dimensions = AppTheme.dimensions
-    val appVersion = context.packageManager.getPackageInfo(
-        context.packageName,
-        PackageManager.PackageInfoFlags.of(0),
-    ).versionName ?: "unknown"
     val selected = GlyphPatterns.entries.firstOrNull { it.id == selectedId }
         ?: GlyphPatterns.entries.first()
     val activeTitle = if (selectedId == "custom" && pattern.encode().none { it == '1' }) {
@@ -155,7 +147,6 @@ fun GlyphLibraryScreen(
     } else {
         selected.title
     }
-    var showControls by rememberSaveable { mutableStateOf(false) }
     var notificationEditorId by rememberSaveable { mutableStateOf<String?>(null) }
     var notificationEditorEnabled by rememberSaveable { mutableStateOf(true) }
     var triggerEditorId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -174,12 +165,14 @@ fun GlyphLibraryScreen(
                     entry.id.contains(query, ignoreCase = true)
             }
     }
-    val filterTabs = listOf("All", "Notification", "Trigger", "Animated", "Static")
+    val filterTabs = listOf("All", "Favorites", "Notification", "Trigger", "Animated", "Static")
     var selectedCategory by rememberSaveable { mutableStateOf("All") }
     val activeFilter = selectedCategory.takeIf { it in filterTabs } ?: "All"
     val preferenceStore = remember { PatternStore(context) }
+    var favoriteGlyphIds by remember { mutableStateOf(preferenceStore.favoriteGlyphIds()) }
     var summaryRevision by rememberSaveable { mutableIntStateOf(0) }
     val summaryIds = when (activeFilter) {
+        "Favorites" -> favoriteGlyphIds
         "Notification" -> NOTIFICATION_GLYPH_IDS
         "Trigger" -> TRIGGER_GLYPH_IDS
         else -> emptySet()
@@ -190,20 +183,22 @@ fun GlyphLibraryScreen(
         }
     }
     val deactivatedCount = summaryIds.size - activatedCount
-    val visibleGroups = remember(selectableEntries, activeFilter) {
+    val visibleEntries = remember(selectableEntries, activeFilter, favoriteGlyphIds) {
         selectableEntries
             .filter { entry ->
                 when (activeFilter) {
+                    "Favorites" -> entry.id in favoriteGlyphIds
                     "Notification" -> entry.category == "Notifications"
                     "Animated" -> entry.category !in setOf("Notifications", "Triggers") &&
+                        entry.id !in STATIC_GLYPH_IDS &&
                         GlyphAnimationCatalog.find(entry.id) != null
                     "Static" -> entry.category !in setOf("Notifications", "Triggers") &&
-                        GlyphAnimationCatalog.find(entry.id) == null
+                        entry.id in STATIC_GLYPH_IDS
                     "Trigger" -> entry.category == "Triggers"
                     else -> entry.category !in setOf("Notifications", "Triggers")
                 }
             }
-            .groupBy { it.category }
+            .sortedBy { it.title.lowercase() }
     }
 
     LazyColumn(
@@ -215,15 +210,7 @@ fun GlyphLibraryScreen(
         verticalArrangement = Arrangement.spacedBy(dimensions.itemSpacing),
     ) {
         item(key = "glyph-header", contentType = "header") {
-            Column(verticalArrangement = Arrangement.spacedBy(dimensions.itemSpacing)) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Text("Glyph", style = AppTheme.typography.title, color = colors.textPrimary, modifier = Modifier.weight(1f))
-                }
-                Text(
-                    "Choose an animation or live pattern for your rear Glyph.",
-                    style = AppTheme.typography.subtitle,
-                    color = colors.textSecondary,
-                )
+            Column(verticalArrangement = Arrangement.spacedBy(dimensions.large)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(dimensions.small),
@@ -282,7 +269,6 @@ fun GlyphLibraryScreen(
                         title = activeTitle,
                         pattern = pattern,
                         tags = buildList {
-                            add("Active glyph")
                             add(
                                 when {
                                     glyphEnabled == false -> "Glyph disabled"
@@ -293,7 +279,6 @@ fun GlyphLibraryScreen(
                                 },
                             )
                             if (continuousRotation) add("Rotating")
-                            if (selectedId == "custom") add("Imported")
                         },
                         selected = true,
                         secondaryAction = "Clear" to onClearGlyph,
@@ -318,8 +303,6 @@ fun GlyphLibraryScreen(
                         )
                     }
                 }
-                Spacer(Modifier.height(4.dp))
-                Text("Available designs", style = AppTheme.typography.section, color = colors.textPrimary)
             }
         }
 
@@ -333,17 +316,34 @@ fun GlyphLibraryScreen(
             )
         }
 
-        visibleGroups.forEach { (category, entriesInCategory) ->
-            if (activeFilter == "All") {
-                item(key = "category-$category", contentType = "category") {
-                    Text(category, style = AppTheme.typography.cardTitle, color = colors.textSecondary)
+        if (visibleEntries.isEmpty()) {
+            item(key = "no-glyph-results", contentType = "empty") {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = dimensions.large),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(dimensions.small),
+                ) {
+                    Text("No glyphs found", style = AppTheme.typography.cardTitle, color = colors.textPrimary)
+                    Text(
+                        "Try another search or clear the current search.",
+                        style = AppTheme.typography.subtitle,
+                        color = colors.textSecondary,
+                    )
+                    SecondaryActionButton(
+                        text = "Clear search",
+                        onClick = { onSearchQueryChange("") },
+                    )
                 }
             }
-            items(
-                items = entriesInCategory,
-                key = { it.id },
-                contentType = { "glyph-card" },
-            ) { entry ->
+        }
+
+        visibleEntries.forEach { entry ->
+            item(
+                key = entry.id,
+                contentType = "glyph-card",
+            ) {
                 // Keep JSON parsing off the main thread. Large animation assets must not
                 // block Compose while the Glyph tab is opening or scrolling.
                 val animationEntry = remember(entry.id) { GlyphAnimationCatalog.find(entry.id) }
@@ -365,7 +365,10 @@ fun GlyphLibraryScreen(
                     animation.value?.let { loaded ->
                         val frame = loaded.representativeFrame()
                         PixelPattern.fromPixels { x, y -> frame.brightnessAt(x, y) >= 24 }
-                    } ?: GlyphPatterns.build(entry.id)
+                    } ?: when (entry.id) {
+                        "battery" -> DynamicGlyphPatterns.battery(context)
+                        else -> GlyphPatterns.build(entry.id, context)
+                    }
                 }
                 var notificationActive by remember(entry.id, summaryRevision) {
                     mutableStateOf(
@@ -381,6 +384,7 @@ fun GlyphLibraryScreen(
                     title = entry.title,
                     pattern = itemPattern,
                     tags = when {
+                        entry.id in STATIC_GLYPH_IDS -> listOf("Static", "1 frame")
                         animationEntry != null -> listOf(
                             "Animated",
                             animation.value?.let { "${it.frames.size} frames" } ?: "Loading",
@@ -416,6 +420,11 @@ fun GlyphLibraryScreen(
                         selectedId -> "Selected" to { }
                         else -> "Select" to { onPatternSelected(entry.id) }
                     },
+                    favoriteAction = (if (entry.id in favoriteGlyphIds) "Remove favorite" else "Add favorite") to {
+                        val favorite = entry.id !in favoriteGlyphIds
+                        preferenceStore.setGlyphFavorite(entry.id, favorite)
+                        favoriteGlyphIds = preferenceStore.favoriteGlyphIds()
+                    },
                     primaryEnabled = entry.id in NOTIFICATION_GLYPH_IDS ||
                         entry.id in TRIGGER_GLYPH_IDS ||
                         entry.id !in NOTIFICATION_GLYPH_IDS && entry.id !in TRIGGER_GLYPH_IDS && entry.id != selectedId,
@@ -431,132 +440,6 @@ fun GlyphLibraryScreen(
                         }
                         else -> null
                     },
-                )
-            }
-        }
-    }
-
-    if (showControls) {
-        Dialog(
-            onDismissRequest = { showControls = false },
-            properties = DialogProperties(usePlatformDefaultWidth = false),
-        ) {
-            Column(
-                modifier = Modifier
-                    .padding(24.dp)
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(dimensions.cornerRadius))
-                    .background(colors.card)
-                    .border(1.dp, colors.cardBorder, RoundedCornerShape(dimensions.cornerRadius))
-                    .padding(dimensions.large),
-                verticalArrangement = Arrangement.spacedBy(dimensions.medium),
-            ) {
-                Text("Settings", style = AppTheme.typography.section, color = colors.textPrimary)
-                Text("About Nothing Lab", style = AppTheme.typography.cardTitle, color = colors.textPrimary)
-                Text("Version $appVersion", style = AppTheme.typography.subtitle, color = colors.textSecondary)
-                Text("What's updated", style = AppTheme.typography.cardTitle, color = colors.textPrimary)
-                Text(
-                    "• New Glyph animations and Night Night time trigger\n" +
-                        "• Notification and trigger activation controls\n" +
-                        "• Charging and animation playback fixes",
-                    style = AppTheme.typography.subtitle,
-                    color = colors.textSecondary,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SecondaryActionButton(
-                        text = "GitHub",
-                        onClick = {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, "https://github.com/bijay085/NothingLab".toUri()))
-                        },
-                        modifier = Modifier.weight(1f),
-                    )
-                    SecondaryActionButton(
-                        text = "Website",
-                        onClick = {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, "https://bijaykoirala0.com.np/".toUri()))
-                        },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                Text("Brightness", style = AppTheme.typography.subtitle, color = colors.textSecondary)
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(colors.surfaceVariant)
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            "Brightness",
-                            style = AppTheme.typography.subtitle,
-                            color = colors.textPrimary,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text(
-                            "$brightness%",
-                            style = AppTheme.typography.cardTitle,
-                            color = colors.primary,
-                        )
-                    }
-                    Slider(
-                        value = brightness.toFloat(),
-                        onValueChange = { onBrightnessChanged(it.toInt().coerceIn(1, 100)) },
-                        valueRange = 1f..100f,
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = SliderDefaults.colors(
-                            thumbColor = colors.primary,
-                            activeTrackColor = colors.primary,
-                            inactiveTrackColor = colors.divider,
-                        ),
-                    )
-                }
-                SecondaryActionButton(
-                    text = "Rotate pattern",
-                    onClick = onRotatePattern,
-                    modifier = Modifier.align(Alignment.End),
-                )
-                if (selectedId !in ORIENTATION_SENSITIVE_IDS) {
-                    SettingsToggleRow(
-                        label = "Rotate continuously",
-                        checked = continuousRotation,
-                        onCheckedChange = onContinuousRotationChanged,
-                    )
-                } else {
-                    Text(
-                        "Rotation isn't offered for \"${selected.title}\" - its orientation matters.",
-                        style = AppTheme.typography.subtitle,
-                        color = colors.textSecondary,
-                    )
-                }
-                // This mirrors Nothing OS's own Always-on Glyph Toy state; it can't be switched
-                // from here, only from the system's toy picker. The switch is read-only display
-                // of the real OS status - only the text below navigates to that picker.
-                SettingsToggleRow(
-                    label = "Always on",
-                    checked = alwaysOnActive == true,
-                    onCheckedChange = {},
-                    interactive = false,
-                )
-                Text(
-                    when (alwaysOnActive) {
-                        true -> "Active - controlled by Nothing OS. Tap to change the design there."
-                        false -> "Inactive - tap to open Nothing OS's Always-on Glyph Toy picker."
-                        null -> "Status unavailable - tap to try opening Nothing OS's picker anyway."
-                    },
-                    style = AppTheme.typography.subtitle,
-                    color = colors.textSecondary,
-                    modifier = Modifier.clickable { onOpenToySettings() },
-                )
-                SecondaryActionButton(
-                    text = if (notificationAccessEnabled) {
-                        "Notification Access enabled"
-                    } else {
-                        "Enable Notification Access"
-                    },
-                    onClick = onOpenNotificationSettings,
-                    modifier = Modifier.fillMaxWidth(),
-                    accent = notificationAccessEnabled,
                 )
             }
         }
@@ -918,6 +801,7 @@ private fun GlyphCatalogCard(
     primaryAction: Pair<String, () -> Unit>,
     primaryEnabled: Boolean = true,
     extraAction: Pair<String, () -> Unit>? = null,
+    favoriteAction: Pair<String, () -> Unit>? = null,
 ) {
     val colors = AppTheme.colors
     val dimensions = AppTheme.dimensions
@@ -966,6 +850,11 @@ private fun GlyphCatalogCard(
                 modifier = Modifier.fillMaxWidth(),
                 enabled = primaryEnabled,
             )
+        }
+        if (favoriteAction != null) {
+            TextButton(onClick = favoriteAction.second, modifier = Modifier.fillMaxWidth()) {
+                Text(favoriteAction.first, style = AppTheme.typography.button, color = colors.primary)
+            }
         }
         if (extraAction != null) {
             TextButton(onClick = extraAction.second, modifier = Modifier.fillMaxWidth()) {

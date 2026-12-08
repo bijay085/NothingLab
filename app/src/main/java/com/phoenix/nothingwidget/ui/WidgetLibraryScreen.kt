@@ -90,7 +90,7 @@ fun WidgetLibraryScreen(
             is LibraryFilter.Category -> catalog.filter { it.category == filter.category }
         }
         val q = query.trim()
-        if (q.isEmpty()) {
+        val filtered = if (q.isEmpty()) {
             inCategory
         } else {
             inCategory.filter { widget ->
@@ -100,6 +100,7 @@ fun WidgetLibraryScreen(
                     widget.metadata.tags.any { it.contains(q, ignoreCase = true) }
             }
         }
+        filtered.sortedBy { it.name.lowercase() }
     }
 
     Box(

@@ -58,6 +58,19 @@ Always use `X.Y.Z` as the placeholder version below, never a real version number
 
 ---
 
+## [0.5.0] - 2026-12-08
+
+### Newly Added
+- Wallpaper preview with live video playback, phone-ratio preview sizing, Fit, Fill, Smart crop, and compact mode.
+- Wallpaper playback settings for lock-screen behavior and sound.
+- Glyph favorites and alphabetical sorting for Glyphs and Widgets.
+- Settings update checker with direct APK installation.
+
+### Fixes
+- Simplified Glyph and Wallpaper library layouts and removed duplicate labels.
+
+---
+
 ## [0.4.0] - 2026-12-08
 
 `versionCode` 5.

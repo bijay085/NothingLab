@@ -32,7 +32,7 @@ class EditorActivity : Activity() {
         scroller.addView(layout)
         setContentView(scroller)
 
-        Ui.add(layout, Ui.label(this, "Pixel editor", 29f, Ui.text, true))
+        Ui.add(layout, Ui.label(this, "Pixel editor", 29f, Ui.TEXT, true))
         Ui.add(layout, Ui.label(this, "Draw on your Nothing Phone (4a) Pro 13 × 13 Glyph Matrix.",
             14f, Ui.secondaryText), top = 7)
 
