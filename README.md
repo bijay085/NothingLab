@@ -25,6 +25,7 @@ So far it has only been tested on the Nothing Phone (4a) Pro. If you try it on a
 - [Glyph animations](#glyph-animations)
 - [Widgets](#widgets)
 - [Wallpapers](#wallpapers)
+- [What's included and what you bring](#whats-included-and-what-you-bring)
 - [Make your own Glyph animation](#make-your-own-glyph-animation)
 - [Permissions](#permissions)
 - [Build from source](#build-from-source)
@@ -71,6 +72,35 @@ Nothing-style home-screen widgets, each with its own settings, styles and a prev
 - Use an image, video or GIF from your phone as your wallpaper.
 - Videos and GIFs play as a live wallpaper.
 - Nothing Lab crops and resizes the file to fit your screen, and tells you when the shape doesn't match well.
+
+## What's included and what you bring
+
+For wallpapers and Glyph animations, Nothing Lab is a player and a connector. We don't make the content; the app runs what you give it.
+
+- **Wallpapers:** no wallpapers are included. Download any image, video or GIF you like and are allowed to use, then set it in the app.
+- **Glyph animations:** the app plays any compatible animation as a Glyph Toy, a trigger or a notification. Make your own, or take one from another source properly, with credit and the creator's permission. See [Make your own Glyph animation](#make-your-own-glyph-animation). The built-in animations are made by Glyph Museum creators, not by us; see [Credits](#credits).
+- **Widgets:** these are built into the app. To suggest a new widget, send us:
+  - an image or design of how it should look,
+  - what it should do,
+  - the code, if you have it.
+
+  Send it by [issue](https://github.com/bijay085/NothingLab/issues/new/choose), pull request or email ([bijaykoirala003@gmail.com](mailto:bijaykoirala003@gmail.com)).
+
+<details>
+<summary>Widget code format</summary>
+
+Widgets are written in Kotlin as standard Android home-screen widgets (`AppWidgetProvider` with `RemoteViews` and XML layouts). Each widget has its own folder in `app/src/main/java/com/phoenix/nothingwidget/widgets/<widget_name>/`. Copy the structure of an existing widget, such as `year_progress`:
+
+```text
+YearProgressConfig.kt           Settings the widget can have
+YearProgressCustomization.kt    Styles and options the user can change
+YearProgressRenderer.kt         Draws the widget
+YearProgressWidgetReceiver.kt   Connects the widget to Android
+```
+
+</details>
+
+**Later:** if the project grows, we may add our own wallpapers, live and video wallpapers, and Glyph animations.
 
 ## Make your own Glyph animation
 
