@@ -28,6 +28,7 @@ With Nothing Lab you can:
 - [Permissions](#permissions)
 - [Project structure](#project-structure)
 - [Contributing](#contributing)
+- [Contact](#contact)
 - [License](#license)
 
 ## Download and install
@@ -175,6 +176,8 @@ Row 13:  5 LEDs          ● ● ● ● ●
 #### Animation credits
 
 The built-in animations come from [Glyph Museum](https://app.glyphmuseum.com) and belong to their creators. Each animation file keeps its title, creator and post link.
+
+Are you a creator and want your animation removed or your credit changed? Email [bijaykoirala003@gmail.com](mailto:bijaykoirala003@gmail.com) and it will be taken out in the next release.
 
 <details>
 <summary>All 57 built-in animations and their creators</summary>
@@ -361,6 +364,21 @@ SETUP-WINDOWS.md                               Windows setup notes
 - **Found a security problem?** Do not open a public issue. Report it privately as described in [SECURITY.md](SECURITY.md).
 
 If Nothing Lab is useful to you, starring the repository helps other Nothing Phone users find it.
+
+## Contact
+
+You can reach me in two ways:
+
+- **On GitHub:** [open an issue](https://github.com/bijay085/NothingLab/issues/new/choose) for bugs and feature ideas, or send a pull request if you want to contribute. See [CONTRIBUTING.md](CONTRIBUTING.md).
+- **By email:** [bijaykoirala003@gmail.com](mailto:bijaykoirala003@gmail.com)
+
+Email me if you want to:
+
+- Request something added to or removed from the app, such as a widget, an animation or a feature.
+- Have your animation or other asset removed from Nothing Lab, or your credit corrected.
+- Ask anything else about the project.
+
+Portfolio: [bijaykoirala0.com.np](https://bijaykoirala0.com.np/)
 
 ## License
 
