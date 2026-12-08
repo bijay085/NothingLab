@@ -1,6 +1,6 @@
 # Nothing Lab
 
-**Nothing-style widgets and live wallpapers for Nothing phones, plus Glyph Matrix animations for the Nothing Phone (4a) Pro.**
+**Glyph Matrix animations for the Nothing Phone (4a) Pro, plus Nothing-style widgets and live wallpapers for all Nothing phones.**
 
 [![Latest release](https://img.shields.io/github/v/release/bijay085/NothingLab)](https://github.com/bijay085/NothingLab/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
