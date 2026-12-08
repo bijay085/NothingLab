@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   release:
@@ -39,3 +40,9 @@ jobs:
           )
 
           gh release create "$TAG" --title "$TAG" --notes "$NOTES" --target master
+
+          # The default GITHUB_TOKEN cannot trigger a new workflow run from the
+          # release it just created (GitHub blocks that to prevent loops), so
+          # kick off the APK build directly. workflow_dispatch is exempt from
+          # that restriction.
+          gh workflow run release-apk.yml --ref master -f tag="$TAG"
