@@ -54,6 +54,80 @@ Only download Nothing Lab from this repository's [Releases page](https://github.
 - Custom JSON import with validation for the supported v4/137-LED format.
 - Brightness, rotation, preview, and Always-on Glyph Toy integration where supported.
 
+#### Custom animations
+
+- Import your own Glyph animation as a JSON file in the Glyph Museum v4 format (137 LEDs). The app checks the file before adding it to your library.
+- Want an animation built into the app for everyone? Open a pull request that adds the JSON file to `app/src/main/assets/glyph/`, with `title`, `author` and `url` filled in under `meta`. Only add animations you made yourself or have the creator's permission to share.
+
+#### Animation credits
+
+The built-in animations come from [Glyph Museum](https://app.glyphmuseum.com) and belong to their creators. Each animation file keeps its title, creator and post link.
+
+<details>
+<summary>All 57 built-in animations and their creators</summary>
+
+| Animation | Creator | Glyph Museum post |
+|---|---|---|
+| Alien | @pauwma | [Post 7353](https://app.glyphmuseum.com/post/7353) |
+| Always Watching | @espii | [Post 8157](https://app.glyphmuseum.com/post/8157) |
+| Blinking Deadpool (2 versions) | @athul | [Post 19381](https://app.glyphmuseum.com/post/19381) |
+| Bouncing DVD Logo | @megh | [Post 8302](https://app.glyphmuseum.com/post/8302) |
+| Breathing Glyph | @nobody | [Post 14244](https://app.glyphmuseum.com/post/14244) |
+| bunni | @wiktorjanik83 | [Post 11090](https://app.glyphmuseum.com/post/11090) |
+| Charging 4a Pro | @rybacki67 | [Post 31566](https://app.glyphmuseum.com/post/31566) |
+| Cigrette Puff | @mrkcsgo1 | [Post 22114](https://app.glyphmuseum.com/post/22114) |
+| Coffee | @josephvmosley | [Post 17942](https://app.glyphmuseum.com/post/17942) |
+| cute-term | @thepenwing | [Post 19354](https://app.glyphmuseum.com/post/19354) |
+| Dark Bat Signal | @djagy | [Post 32064](https://app.glyphmuseum.com/post/32064) |
+| Discord | @gamingonthebike | [Post 16312](https://app.glyphmuseum.com/post/16312) |
+| Electrons | @heptiron | [Post 8239](https://app.glyphmuseum.com/post/8239) |
+| Facebook Glyph | @synthtios | [Post 19332](https://app.glyphmuseum.com/post/19332) |
+| Gameboy | @renesebecek | [Post 32040](https://app.glyphmuseum.com/post/32040) |
+| Gmail Animated | @vprochy69 | [Post 16717](https://app.glyphmuseum.com/post/16717) |
+| Google Notif | @harnor2013 | [Post 20011](https://app.glyphmuseum.com/post/20011) |
+| Hardware | @ooxinoo | [Post 8149](https://app.glyphmuseum.com/post/8149) |
+| Highway | @jango | [Post 16577](https://app.glyphmuseum.com/post/16577) |
+| Hmm I Tried | @pratyaksh1013 | [Post 8270](https://app.glyphmuseum.com/post/8270) |
+| Instagram | @doktor | [Post 17625](https://app.glyphmuseum.com/post/17625) |
+| Is Typing | @pao | [Post 8381](https://app.glyphmuseum.com/post/8381) |
+| Kitten Anim | @wasif35676 | [Post 16620](https://app.glyphmuseum.com/post/16620) |
+| Little Bat | @samuelkaloo96 | [Post 20982](https://app.glyphmuseum.com/post/20982) |
+| Loki | @kirb | [Post 31471](https://app.glyphmuseum.com/post/31471) |
+| LookingEyes 4a Pro | @vishwaknama | [Post 7826](https://app.glyphmuseum.com/post/7826) |
+| Lucky Block | @megh | [Post 7635](https://app.glyphmuseum.com/post/7635) |
+| Mangekyou Itachi | @dvsvathsan | [Post 20335](https://app.glyphmuseum.com/post/20335) |
+| matrix | @sgabelli | [Post 18657](https://app.glyphmuseum.com/post/18657) |
+| Messenger animated | @polo8989789 | [Post 15963](https://app.glyphmuseum.com/post/15963) |
+| Mountainside | @5colon | [Post 10859](https://app.glyphmuseum.com/post/10859) |
+| Octopus | @nanomakeysim | [Post 10759](https://app.glyphmuseum.com/post/10759) |
+| Outlook | @josephvmosley | [Post 18569](https://app.glyphmuseum.com/post/18569) |
+| Pacman | @renjithrad25 | [Post 7827](https://app.glyphmuseum.com/post/7827) |
+| Partic Accelerator | @danykodkod | [Post 19404](https://app.glyphmuseum.com/post/19404) |
+| Pokeball | @saitama7p | [Post 32391](https://app.glyphmuseum.com/post/32391) |
+| The Punisher Skull | @lixadores | [Post 20434](https://app.glyphmuseum.com/post/20434) |
+| Reddit | @gamingonthebike | [Post 16311](https://app.glyphmuseum.com/post/16311) |
+| Retro Snake | @chayananjame | [Post 9372](https://app.glyphmuseum.com/post/9372) |
+| Roaming Cat | @mastermhz | [Post 9673](https://app.glyphmuseum.com/post/9673) |
+| Skl_Mschf | @mdsainath1995 | [Post 11365](https://app.glyphmuseum.com/post/11365) |
+| Skull | @blackloop0947 | [Post 11181](https://app.glyphmuseum.com/post/11181) |
+| Skull a | @rbhl | [Post 8972](https://app.glyphmuseum.com/post/8972) |
+| Slime (4a) | @renjithrad25 | [Post 7907](https://app.glyphmuseum.com/post/7907) |
+| Snowflakes | Not listed | [Post 21624](https://app.glyphmuseum.com/post/21624) |
+| Spider-man | @hans231 | [Post 18270](https://app.glyphmuseum.com/post/18270) |
+| Straw Hat | @ogsmokeem98 | [Post 20961](https://app.glyphmuseum.com/post/20961) |
+| The Maze | @peterkrisan | [Post 11706](https://app.glyphmuseum.com/post/11706) |
+| Topside blackhole | @lukashrdlicka22 | [Post 14704](https://app.glyphmuseum.com/post/14704) |
+| Viber | Not listed | [Post 17297](https://app.glyphmuseum.com/post/17297) |
+| Water Ripple | @aboutpop | [Post 14040](https://app.glyphmuseum.com/post/14040) |
+| Weight training | @kasemchai2539 | [Post 10995](https://app.glyphmuseum.com/post/10995) |
+| WhatsApp Notifica | @ditin | [Post 32278](https://app.glyphmuseum.com/post/32278) |
+| Work Notifications | @ghpatil27 | [Post 19649](https://app.glyphmuseum.com/post/19649) |
+| X | Not listed | [Post 15224](https://app.glyphmuseum.com/post/15224) |
+| Xbox Notification | @harnor2013 | [Post 20014](https://app.glyphmuseum.com/post/20014) |
+| Youtube | @harnor2013 | [Post 20006](https://app.glyphmuseum.com/post/20006) |
+
+</details>
+
 ### Notification Glyphs
 
 Notification animations can be enabled or disabled individually and tested from their Edit action. Notification access is configured once from the app settings.
