@@ -1,8 +1,43 @@
 # Nothing Lab
 
-Nothing Lab is an open-source Android app for the Nothing Phone (4a) Pro. It combines Glyph Matrix animations, notification and time triggers, customizable Android widgets, and media wallpapers in one app.
+**Glyph Matrix animations, Nothing-style widgets and live wallpapers for the Nothing Phone (4a) Pro.**
+
+[![Latest release](https://img.shields.io/github/v/release/bijay085/NothingLab)](https://github.com/bijay085/NothingLab/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
+![Android 14+](https://img.shields.io/badge/Android-14%2B-3DDC84)
+![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF)
+
+Nothing Lab is a free, open-source Android app for the Nothing Phone (4a) Pro. It combines Glyph Matrix animations, notification and time triggers, customizable Android widgets, and media wallpapers in one app.
+
+With Nothing Lab you can:
+
+- Play custom Glyph animations on the rear 137-LED Glyph Matrix.
+- Light up the Glyph Matrix for notifications from WhatsApp, Gmail, Instagram, Discord and other apps.
+- Run Glyph animations on a schedule or while your phone is charging.
+- Add Nothing-style home-screen widgets: clocks, calendar, weather, screen time and more.
+- Set video, image or GIF live wallpapers.
 
 > Nothing Lab is an independent project and is not affiliated with Nothing Technology Limited. “Nothing Phone” and “Nothing OS” are trademarks of their respective owner.
+
+## Contents
+
+- [Download and install](#download-and-install)
+- [Features](#features)
+- [Requirements](#requirements)
+- [Build from source](#build-from-source)
+- [Permissions](#permissions)
+- [Project structure](#project-structure)
+- [Contributing](#contributing)
+- [License](#license)
+
+## Download and install
+
+1. On your Nothing Phone, open the [latest release](https://github.com/bijay085/NothingLab/releases/latest).
+2. Under **Assets**, download the `.apk` file.
+3. Open the downloaded file. If Android asks, allow your browser or file manager to install apps.
+4. Open Nothing Lab. Permissions are only requested when you use the feature that needs them.
+
+Only download Nothing Lab from this repository's [Releases page](https://github.com/bijay085/NothingLab/releases). See [SECURITY.md](SECURITY.md) for how to check your download.
 
 ## Features
 
@@ -77,18 +112,19 @@ Widget customization supports per-widget settings, previews, styles, transparent
 
 ## Requirements
 
-- Android 14 or newer (API 34+)
-- Java 17
-- A compatible Nothing Phone with Glyph Matrix hardware
-- Nothing Glyph Matrix SDK 2.0 AAR at:
+To use the app:
 
-```
-app/libs/glyph-matrix-sdk-2.0.aar
-```
+- Android 14 or newer (API 34+)
+- A compatible Nothing Phone with Glyph Matrix hardware
+
+To build from source, you also need:
+
+- Java 17
+- Nothing Glyph Matrix SDK 2.0 AAR at `app/libs/glyph-matrix-sdk-2.0.aar`
 
 The vendor SDK binary is excluded from Git. Obtain it through the appropriate Nothing developer distribution and place a licensed copy at the documented path.
 
-## Build
+## Build from source
 
 Open the project in Android Studio, or use Windows PowerShell:
 
@@ -130,6 +166,14 @@ app/src/test/                                  Focused unit tests
 docs/PROJECT-REPORT.md                         Technical project report
 SETUP-WINDOWS.md                               Windows setup notes
 ```
+
+## Contributing
+
+- **Found a bug or have an idea?** [Open an issue](https://github.com/bijay085/NothingLab/issues/new/choose) and pick Bug report or Feature request.
+- **Want to contribute code or Glyph animations?** Read [CONTRIBUTING.md](CONTRIBUTING.md). All changes go through pull requests and are reviewed before merging.
+- **Found a security problem?** Do not open a public issue. Report it privately as described in [SECURITY.md](SECURITY.md).
+
+If Nothing Lab is useful to you, starring the repository helps other Nothing Phone users find it.
 
 ## License
 
