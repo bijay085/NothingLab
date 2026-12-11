@@ -1,23 +1,7 @@
-MIT License
+# Licensing and attribution
 
-Copyright (c) 2026 Bijay Koirala
+Nothing Lab's source code, documentation, original Glyph animations, and community contributions expressly licensed under the MIT License are covered by [LICENSE](LICENSE). Contributors retain copyright in their original work, and their credits are recorded in the project. Applicable copyright and license notices must be preserved when redistributing MIT-licensed work.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+Third-party Glyph designs, user-imported animations, and content accessed through external integrations are not automatically covered by the project's MIT License. They remain subject to their respective creators' licenses and permissions.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-This licence covers the code and the Glyph animations made by Nothing Lab (gen_*.json). It does not cover animations made by other people, such as community designs, which belong to their creators.
+The Nothing Glyph Matrix SDK is governed by its own license and is not covered by Nothing Lab's MIT License.
