@@ -72,6 +72,7 @@ Always use `X.Y.Z` as the placeholder version below, never a real version number
 - Refreshed design: true-black dark theme and paper-white light theme, sharper corners, crisp monochrome buttons and tabs, cleaner labels, and Glyph previews that show the real 137-LED circular matrix with lit LEDs glowing like the phone.
 
 ### Fixes
+- The app is much smaller: the download is about 6 MB instead of about 25 MB. The release build now strips unused code and resources, and animation files that can't work on Phone (4a) Pro were removed.
 - Always-on Glyph uses less battery while animations, rotation, notifications or the charging animation are showing.
 - Glyph library scrolls more smoothly, and thumbnails you have already seen appear instantly.
 - Selecting, previewing and switching Glyph designs, and moving the brightness slider, respond faster.
@@ -90,7 +91,6 @@ Always use `X.Y.Z` as the placeholder version below, never a real version number
 - Imported custom animations no longer slow down every settings change and notification, and re-importing one while it's selected now updates the Always-on Glyph immediately.
 - Each new message triggers the notification Glyph once instead of twice, and background notifications such as "Checking for new messages" no longer trigger it.
 - App icon uses much less memory.
-- Correction to the 0.4.0 notes: the Nothing, Bulb and Glyph Beat animations listed there were never available in the app. Their files were made for Phone (3) and don't work on Phone (4a) Pro, so they have been removed along with an unused Minecraft TNT file, making the app smaller.
 
 ---
 
