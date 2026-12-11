@@ -356,6 +356,7 @@ app/src/main/assets/glyph/                     Built-in Glyph animations for Pho
 app/src/main/assets/glyph_phone3/              Built-in Glyph animations for Phone (3)
 app/src/widgets/                               Widget resources and previews
 app/src/test/                                  Unit tests
+tools/glyph_generator/                         Python scripts that generate the Nothing Lab Glyph animations
 docs/PROJECT-REPORT.md                         Technical project report
 SETUP-WINDOWS.md                               Windows setup notes
 VERSION.md                                     Version history and versioning rules
@@ -379,6 +380,8 @@ If Nothing Lab is useful to you, a star on this repository helps other Nothing P
 The built-in Glyph animations come from [Glyph Museum](https://app.glyphmuseum.com) and belong to their creators. If you made one of them and want it removed or your credit changed, email [bijaykoirala003@gmail.com](mailto:bijaykoirala003@gmail.com) and it will be taken out in the next release.
 
 30 animations were made by Nothing Lab itself: Rain, Ripples, Spiral, Bouncing Ball, Radar, Heartbeat, Sea Waves, Twinkle, Snowfall, Breathing, Pulse Ring, Scanline, Equalizer, Plasma Flow, Fireworks, Orbit, Checkerboard, Digital Rain, Lightning, Dot Loader, Clock, Fire, Diagonal Wipe, Tunnel, Pinwheel, Eye, Diamonds, Comet, Spinner and Rising Bubbles. They are drawn separately for each phone's matrix (13×13 and 25×25), so they look sharp on both.
+
+These animations are produced by two small Python scripts in [`tools/glyph_generator/`](tools/glyph_generator). The app does not run them: they write the finished JSON files into `app/src/main/assets/glyph/` and `glyph_phone3/`, and only those JSON files ship in the APK. To change or add one, edit the script and run `python tools/glyph_generator/gen_glyphs.py` (the first 10) or `gen_glyphs2.py` (the other 20) with Python 3, no extra packages. Running a script again gives the same files. A new animation also needs its entry in `GlyphAnimationCatalog.kt` and `GlyphPatterns.kt` (the existing generated ones show how).
 
 <details>
 <summary>All built-in animations and their creators</summary>
