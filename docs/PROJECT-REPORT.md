@@ -59,8 +59,11 @@ All earlier bundled Glyph animations, notification Glyphs and trigger features w
 
 The current Glyph functionality includes:
 
-- **Animation library:** device-specific Glyphs with Animated, Static, Notification and Trigger filters, live previews, and favorites. The Clock Glyph is drawn from the real time.
-- **Notification and trigger Glyphs:** an app's own Glyph when it notifies you (needs notification access), and scheduled Glyphs such as Work, Coffee or Night.
+- **Animation library:** about 90 original Glyphs per phone, drawn separately for each matrix: animated loops, still designs and a hero set (Spider, Spider Web, Bat, Reactor). Animated, Static, Notification and Trigger filters, live previews, and favorites.
+- **Real-time Clock:** an analog clock Glyph drawn from the current time and updated every minute.
+- **Notification Glyphs:** a Glyph for 34 apps that plays when the app notifies you (needs notification access). Ongoing notifications, bursts and silent notifications are skipped, and the Glyph stops when the notification is opened or dismissed.
+- **Trigger Glyphs:** Work, Coffee/Tea, Cigarette Puff, Weight Training, Night Night and Water reminder.
+- **Device note:** Settings warns when the detected phone is not a Phone (3) or Phone (4a) Pro; a manual model choice hides it.
 - **Custom imports:** import a JSON file or paste JSON directly into the app.
 - **Glyph Carousel widget:** step or shuffle through selected animations from the home screen, optionally on a timer. Only one instance can be added because it controls the same rear Glyph Matrix.
 

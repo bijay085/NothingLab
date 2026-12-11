@@ -88,11 +88,15 @@ Available on Phone (3) and Phone (4a) Pro.
 
 | Feature | What it does |
 |---|---|
-| Animation library | Browse device-specific Glyphs, filter by Animated, Static, Notification or Trigger, preview them live, and save favorites. Includes a Clock that shows the real time. |
-| Notification and trigger Glyphs | Show an app's own Glyph when it notifies you, and scheduled Glyphs such as Work, Coffee or Night. Notification Glyphs need notification access. |
+| Animation library | About 90 original Glyphs per phone, each drawn separately for that phone's matrix: animated loops (Spinner, Fire, Hourglass, Gear, Rain, Wi-Fi, Butterfly and more), still designs (Heart, Star, Cat, Robot and more) and a hero set (Spider, Spider Web, Bat, Reactor). Filter by Animated, Static, Notification or Trigger, preview them live, and save favorites. |
+| Real-time Clock | An analog clock Glyph drawn from the current time, updated every minute. |
+| Notification Glyphs | A Glyph for 34 apps (messaging, mail, social, video, shopping and payments) that plays when the app notifies you. Needs notification access. Ongoing notifications, notification bursts and silent notifications are skipped, and the Glyph stops when you open or dismiss the notification. |
+| Trigger Glyphs | Glyphs for Work, Coffee/Tea, Cigarette Puff, Weight Training, Night Night and Water reminder. |
 | Always-on Glyph | Keep an animation running while idle, where Always-on Glyph Toy is supported, with brightness control. |
 | Charging Glyph | Show a battery that fills row by row during charging and stops at your chosen level. |
 | Custom animations | Import your own JSON animations into the library. |
+
+If Settings detects a phone that is not a Phone (3) or Phone (4a) Pro, it shows a note not to use the Glyph features. Choosing a model by hand in Settings hides that note.
 
 See the [important update](#important-update) for details on removed animations and trigger features.
 
@@ -297,8 +301,11 @@ The built-in `gen_*.json` animations are original Nothing Lab designs, generated
 To add or modify a bundled animation, edit a generator script and run it with Python 3 (no additional packages required):
 
 ```bash
-python tools/glyph_generator/gen_glyphs2.py
+python tools/glyph_generator/gen_glyphs3.py        # notification, trigger, animated and still Glyphs
+python tools/glyph_generator/gen_glyphs_heroes.py  # hero set
 ```
+
+The older scripts `gen_glyphs.py` and `gen_glyphs2.py` generate the first animated designs. Each script writes both phones' files with the same drawing code, so the two matrices stay in step.
 
 Then copy an existing `gen_` entry in `GlyphAnimationCatalog.kt` and `GlyphPatterns.kt` for the new animation.
 
