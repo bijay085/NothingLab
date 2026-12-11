@@ -1,0 +1,4 @@
+<resources>
+    <string name="widget_dice_name">Dice &amp; Coin</string>
+    <string name="widget_dice_description">Tap to roll a dice or flip a coin</string>
+</resources>

@@ -3,7 +3,8 @@ package com.phoenix.nothingwidget.widgets.weather
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
-import android.util.Log
+import com.phoenix.nothingwidget.core.widget_state.launchWidgetWork
+import com.phoenix.nothingwidget.core.widget_state.runWidgetWork
 
 /**
  * Weather AppWidgetProvider: no UI styling here.
@@ -16,13 +17,10 @@ class WeatherWidgetReceiver : AppWidgetProvider() {
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray,
     ) {
-        try {
-            WeatherWidgetRenderer.render(context, appWidgetManager, appWidgetIds)
-        } catch (error: Exception) {
-            Log.e(TAG, "Weather widget update failed", error)
-        }
+        runWidgetWork(TAG) { WeatherWidgetRenderer.render(context, appWidgetManager, appWidgetIds) }
         WeatherRefreshWorker.enqueuePeriodic(context)
-        WeatherRefreshWorker.enqueueNow(context)
+        // onUpdate also fires on launcher restarts and resizes; don't refetch recent weather.
+        WeatherRefreshWorker.enqueueNowIfStale(context)
     }
 
     override fun onEnabled(context: Context) {
@@ -37,18 +35,31 @@ class WeatherWidgetReceiver : AppWidgetProvider() {
         private const val TAG = "WeatherWidget"
 
         fun pushCurrent(context: Context) {
-            WeatherWidgetRenderer.renderAll(context)
+            val appContext = context.applicationContext
+            launchWidgetWork(TAG) { WeatherWidgetRenderer.renderAll(appContext) }
         }
 
         fun requestRefresh(context: Context) {
-            WeatherWidgetRenderer.renderAll(context)
-            WeatherRefreshWorker.enqueueNow(context.applicationContext)
+            val appContext = context.applicationContext
+            launchWidgetWork(TAG) { WeatherWidgetRenderer.renderAll(appContext) }
+            WeatherRefreshWorker.enqueueNow(appContext)
         }
+
+        /**
+         * Automatic variant for app start: takes a location fix and fetches weather only when the
+         * cached weather is stale, instead of every time the app is opened.
+         */
+        fun refreshIfStale(context: Context) {
+            if (WeatherCache.isFresh(context, APP_OPEN_REFRESH_AGE_MS)) return
+            captureLocationThenRefresh(context)
+        }
+
+        private const val APP_OPEN_REFRESH_AGE_MS = 30L * 60L * 1000L
 
         fun captureLocationThenRefresh(context: Context) {
             val appContext = context.applicationContext
             WeatherLocationHelper.captureAndPersist(appContext) { city ->
-                WeatherWidgetRenderer.renderAll(appContext, cityOverride = city)
+                launchWidgetWork(TAG) { WeatherWidgetRenderer.renderAll(appContext, cityOverride = city) }
                 WeatherRefreshWorker.enqueueNow(appContext)
             }
         }

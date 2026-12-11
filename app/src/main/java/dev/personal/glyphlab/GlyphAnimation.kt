@@ -3,7 +3,7 @@ package dev.personal.glyphlab
 import org.json.JSONObject
 
 /**
- * A brightness-preserving animation frame for the 13×13 Glyph Matrix.
+ * A brightness-preserving animation frame: 13×13 for the Phone (4a) Pro, or 25×25 for Phone (3).
  *
  * Pixel values are logical brightness values in the JSON format's 0..255 range.
  * The renderer converts them to the SDK's device intensity range.
@@ -13,19 +13,39 @@ data class GlyphFrame(
     val durationMs: Long,
 ) {
     init {
-        require(pixels.size == PixelPattern.PIXELS) {
-            "Glyph frames must contain exactly ${PixelPattern.PIXELS} pixels"
+        require(pixels.size == PixelPattern.PIXELS || pixels.size == PHONE3_PIXELS) {
+            "Glyph frames must contain ${PixelPattern.PIXELS} (4a Pro) or $PHONE3_PIXELS (Phone 3) pixels"
         }
         require(durationMs > 0L) { "Frame duration must be positive" }
         require(pixels.all { it in 0..255 }) { "Pixel brightness must be between 0 and 255" }
     }
 
-    fun brightnessAt(x: Int, y: Int): Int = pixels[y * PixelPattern.SIDE + x]
+    /** Side of this frame's grid: 13 for the 4a Pro, 25 for Phone (3). */
+    val side: Int get() = if (pixels.size == PHONE3_PIXELS) PHONE3_SIDE else PixelPattern.SIDE
+
+    /** Brightness at (x, y) of the 13×13 grid; a Phone (3) frame is sampled down (brightest cell wins). */
+    fun brightnessAt(x: Int, y: Int): Int {
+        if (side == PixelPattern.SIDE) return pixels[y * PixelPattern.SIDE + x]
+        val x0 = x * side / PixelPattern.SIDE
+        val x1 = ((x + 1) * side + PixelPattern.SIDE - 1) / PixelPattern.SIDE
+        val y0 = y * side / PixelPattern.SIDE
+        val y1 = ((y + 1) * side + PixelPattern.SIDE - 1) / PixelPattern.SIDE
+        var best = 0
+        for (sy in y0 until minOf(y1, side)) for (sx in x0 until minOf(x1, side)) {
+            best = maxOf(best, pixels[sy * side + sx])
+        }
+        return best
+    }
 
     override fun equals(other: Any?): Boolean =
         other is GlyphFrame && durationMs == other.durationMs && pixels.contentEquals(other.pixels)
 
     override fun hashCode(): Int = 31 * pixels.contentHashCode() + durationMs.hashCode()
+
+    companion object {
+        const val PHONE3_SIDE = 25
+        const val PHONE3_PIXELS = PHONE3_SIDE * PHONE3_SIDE
+    }
 }
 
 data class GlyphAnimation(
@@ -48,18 +68,46 @@ data class GlyphAnimation(
 }
 
 /**
- * Parses only Glyph Museum v4 files for the Nothing Phone (4a) Pro.
- *
- * The 4a Pro format stores its circular matrix as 137 LEDs in centered rows.
- * No Phone (3) 489-LED files or full square matrices are accepted.
+ * Parses Glyph Museum files. Two formats exist and they are never mixed:
+ * - [parse]: v4, 137 LEDs, Nothing Phone (4a) Pro (13×13 circular matrix).
+ * - [parsePhone3]: v1, 489 LEDs, Nothing Phone (3) (25×25 circular matrix).
+ * Each stores only the real LEDs, row by row, centred; the parser puts them back on the grid.
  */
 object GlyphAnimationJson {
     fun parse(json: String, targetSide: Int = PixelPattern.SIDE): GlyphAnimation {
         require(targetSide == PixelPattern.SIDE) { "The 4a Pro matrix is 13×13" }
+        return parseFrames(
+            json = json,
+            version = 4,
+            device = "Phone (4a) Pro",
+            ledCount = LED_COUNT,
+            expand = ::expand4aProFrame,
+        )
+    }
 
+    /** Phone (3): format v1, 489 LEDs per frame, expanded onto the 25×25 grid. */
+    fun parsePhone3(json: String): GlyphAnimation = parseFrames(
+        json = json,
+        version = 1,
+        device = "Phone (3)",
+        ledCount = PHONE3_LED_COUNT,
+        expand = ::expandPhone3Frame,
+    )
+
+    /** Parses [json] in the format of the matrix the phone has. */
+    fun parseFor(json: String, phone3: Boolean): GlyphAnimation =
+        if (phone3) parsePhone3(json) else parse(json)
+
+    private fun parseFrames(
+        json: String,
+        version: Int,
+        device: String,
+        ledCount: Int,
+        expand: (IntArray) -> IntArray,
+    ): GlyphAnimation {
         val root = JSONObject(json)
-        require(root.optInt("v", -1) == 4) {
-            "Unsupported Glyph format: expected Phone (4a) Pro format v4"
+        require(root.optInt("v", -1) == version) {
+            "Unsupported Glyph format: expected $device format v$version"
         }
         val meta = root.optJSONObject("meta")
         val sourceFrames = root.optJSONArray("frames")
@@ -71,17 +119,17 @@ object GlyphAnimationJson {
                     ?: throw IllegalArgumentException("Frame $index is not an object")
                 val pixels = sourceFrame.optJSONArray("p")
                     ?: throw IllegalArgumentException("Frame $index is missing pixel data")
-                require(pixels.length() == LED_COUNT) {
-                    "Frame $index is not a 4a Pro frame: expected $LED_COUNT LEDs"
+                require(pixels.length() == ledCount) {
+                    "Frame $index is not a $device frame: expected $ledCount LEDs"
                 }
-                val sourcePixels = IntArray(LED_COUNT) { pixelIndex ->
+                val sourcePixels = IntArray(ledCount) { pixelIndex ->
                     val value = pixels.optInt(pixelIndex, Int.MIN_VALUE)
                     require(value in 0..255) {
                         "Frame $index pixel $pixelIndex must be an integer from 0 to 255"
                     }
                     value
                 }
-                val targetPixels = expand4aProFrame(sourcePixels)
+                val targetPixels = expand(sourcePixels)
                 val durationMs = if (sourceFrame.has("d")) {
                     val value = sourceFrame.optLong("d", Long.MIN_VALUE)
                     require(value in MIN_FRAME_DURATION_MS..MAX_FRAME_DURATION_MS) {
@@ -108,7 +156,7 @@ object GlyphAnimationJson {
     private fun expand4aProFrame(pixels: IntArray): IntArray {
         val grid = IntArray(PixelPattern.PIXELS)
         var index = 0
-        ROWS_13.forEachIndexed { row, width ->
+        PixelPattern.MATRIX_ROW_WIDTHS.forEachIndexed { row, width ->
             val start = (PixelPattern.SIDE - width) / 2
             repeat(width) { column ->
                 grid[row * PixelPattern.SIDE + start + column] = pixels[index++]
@@ -117,23 +165,49 @@ object GlyphAnimationJson {
         return grid
     }
 
-    private val ROWS_13 = intArrayOf(
-        5, 9, 11, 11, 13, 13, 13, 13, 13, 11, 11, 9, 5,
-    )
+    /** Widths of Phone (3)'s 25 rows: cells inside a circle of radius² 153 (sums to 489). */
+    internal val PHONE3_ROW_WIDTHS: IntArray = IntArray(GlyphFrame.PHONE3_SIDE) { y ->
+        val dy = y - 12
+        (0 until GlyphFrame.PHONE3_SIDE).count { x -> (x - 12) * (x - 12) + dy * dy <= 153 }
+    }
+
+    private fun expandPhone3Frame(pixels: IntArray): IntArray {
+        val side = GlyphFrame.PHONE3_SIDE
+        val grid = IntArray(GlyphFrame.PHONE3_PIXELS)
+        var index = 0
+        PHONE3_ROW_WIDTHS.forEachIndexed { row, width ->
+            val start = (side - width) / 2
+            repeat(width) { column -> grid[row * side + start + column] = pixels[index++] }
+        }
+        return grid
+    }
+
     private const val LED_COUNT = 137
+    private const val PHONE3_LED_COUNT = 489
 
     private const val DEFAULT_FRAME_DURATION_MS = 40L
     private const val MIN_FRAME_DURATION_MS = 16L
     private const val MAX_FRAME_DURATION_MS = 10_000L
 }
-
 /** Small state holder for duration-aware playback on a Handler or coroutine. */
 class GlyphAnimationPlayer(private val animation: GlyphAnimation) {
     var frameIndex: Int = 0
         private set
 
     private var animationStartedAtMs: Long = Long.MIN_VALUE
-    private val cycleDurationMs = animation.frames.sumOf { it.durationMs }
+
+    /** Cumulative end time of each frame within one cycle, for O(log n) frame lookup. */
+    private val frameEndsMs = LongArray(animation.frames.size).also { ends ->
+        var total = 0L
+        animation.frames.forEachIndexed { index, frame ->
+            total += frame.durationMs
+            ends[index] = total
+        }
+    }
+    private val cycleDurationMs = frameEndsMs.last()
+
+    /** A single-frame design never changes, so callers needn't wake for it. */
+    val isStatic: Boolean get() = animation.frames.size == 1
 
     fun reset(nowMs: Long) {
         frameIndex = 0
@@ -142,20 +216,32 @@ class GlyphAnimationPlayer(private val animation: GlyphAnimation) {
 
     fun frameAt(nowMs: Long): GlyphFrame {
         if (animationStartedAtMs == Long.MIN_VALUE || nowMs < animationStartedAtMs) reset(nowMs)
+        val index = indexAt(cycleElapsed(nowMs))
+        frameIndex = index
+        return animation.frames[index]
+    }
 
-        // Keep one fixed cycle origin so short animations loop back to frame 0 correctly.
-        val cycleElapsedMs = (nowMs - animationStartedAtMs) % cycleDurationMs
-        var elapsedBeforeFrameMs = 0L
-        for (index in animation.frames.indices) {
-            val frameEndMs = elapsedBeforeFrameMs + animation.frames[index].durationMs
-            if (cycleElapsedMs < frameEndMs) {
-                frameIndex = index
-                return animation.frames[index]
-            }
-            elapsedBeforeFrameMs = frameEndMs
+    /**
+     * Time until the visible frame changes, so callers can sleep exactly that long instead of
+     * polling. Single-frame animations return the whole (static) cycle length.
+     */
+    fun millisUntilNextFrame(nowMs: Long): Long {
+        if (animationStartedAtMs == Long.MIN_VALUE || nowMs < animationStartedAtMs) reset(nowMs)
+        val elapsed = cycleElapsed(nowMs)
+        return (frameEndsMs[indexAt(elapsed)] - elapsed).coerceAtLeast(1L)
+    }
+
+    // Keep one fixed cycle origin so short animations loop back to frame 0 correctly.
+    private fun cycleElapsed(nowMs: Long): Long = (nowMs - animationStartedAtMs) % cycleDurationMs
+
+    /** First frame whose end time is strictly after [cycleElapsedMs]. */
+    private fun indexAt(cycleElapsedMs: Long): Int {
+        var low = 0
+        var high = frameEndsMs.size - 1
+        while (low < high) {
+            val mid = (low + high) ushr 1
+            if (frameEndsMs[mid] > cycleElapsedMs) high = mid else low = mid + 1
         }
-
-        frameIndex = 0
-        return animation.frames[0]
+        return low
     }
 }

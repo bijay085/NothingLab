@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_dice_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="center"
+    android:orientation="horizontal"
+    android:padding="16dp"
+    android:background="@drawable/utility_widget_background">
+        <LinearLayout android:id="@+id/dice_box" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+        <TextView android:id="@+id/dice_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="serif" android:includeFontPadding="false" android:text="DICE" android:textColor="#A5A5A5" android:textSize="12sp"  />
+        <TextView android:id="@+id/dice_value" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="serif" android:includeFontPadding="false" android:text="4" android:textColor="#FFFFFF" android:textSize="44sp" android:textStyle="bold" />
+        </LinearLayout>
+        <View android:layout_width="1dp" android:layout_height="match_parent" android:background="#2A2A2A" />
+        <LinearLayout android:id="@+id/coin_box" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+        <TextView android:id="@+id/coin_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="serif" android:includeFontPadding="false" android:text="COIN" android:textColor="#A5A5A5" android:textSize="12sp"  />
+        <TextView android:id="@+id/coin_value" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="serif" android:includeFontPadding="false" android:text="HEADS" android:textColor="#FFFFFF" android:textSize="24sp" android:textStyle="bold" android:layout_marginTop="8dp" />
+        </LinearLayout>
+</LinearLayout>

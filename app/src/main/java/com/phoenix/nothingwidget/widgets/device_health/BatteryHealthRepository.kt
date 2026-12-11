@@ -82,11 +82,6 @@ object BatteryHealthRepository {
         )
     }
 
-    fun percentageOrNa(context: Context): String {
-        val p = read(context).percentage
-        return if (p < 0) DEVICE_HEALTH_NA else "$p%"
-    }
-
     fun temperatureCOrNull(context: Context): Float? {
         val intent = context.registerReceiver(
             null,

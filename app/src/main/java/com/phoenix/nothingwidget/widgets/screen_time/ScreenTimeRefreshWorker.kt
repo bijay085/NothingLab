@@ -5,8 +5,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.util.Log
 import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.ExistingWorkPolicy
-import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.Worker
@@ -14,8 +12,12 @@ import androidx.work.WorkerParameters
 import java.util.concurrent.TimeUnit
 
 /**
- * Keeps Screen Time widgets fresh when AlarmManager is deferred by Doze / OEM battery.
- * Periodic (15m) plus a short one-shot chain while at least one widget is pinned.
+ * Fallback refresh (every 15 min) for Screen Time widgets when the per-minute non-wakeup alarm
+ * is deferred by Doze / OEM battery savers.
+ *
+ * Battery: there used to also be a self-rescheduling 60 s one-shot chain on top of the alarm,
+ * waking the phone twice a minute. It was removed; [ensureScheduled] cancels any chain still
+ * queued from an older install.
  */
 class ScreenTimeRefreshWorker(
     appContext: Context,
@@ -29,7 +31,6 @@ class ScreenTimeRefreshWorker(
                 return Result.success()
             }
             ScreenTimeWidgetRenderer.renderAll(applicationContext)
-            enqueueNext(applicationContext)
             Result.success()
         } catch (error: Exception) {
             Log.e(TAG, "Screen Time worker failed", error)
@@ -55,34 +56,10 @@ class ScreenTimeRefreshWorker(
             )
         }
 
-        fun enqueueNow(context: Context) {
-            if (!hasPinnedWidgets(context)) return
-            val request = OneTimeWorkRequestBuilder<ScreenTimeRefreshWorker>().build()
-            WorkManager.getInstance(context).enqueueUniqueWork(
-                UNIQUE_CHAIN,
-                ExistingWorkPolicy.REPLACE,
-                request,
-            )
-        }
-
-        fun enqueueNext(context: Context) {
-            if (!hasPinnedWidgets(context)) {
-                cancel(context)
-                return
-            }
-            val request = OneTimeWorkRequestBuilder<ScreenTimeRefreshWorker>()
-                .setInitialDelay(ScreenTimeConfig.REFRESH_INTERVAL_MS, TimeUnit.MILLISECONDS)
-                .build()
-            WorkManager.getInstance(context).enqueueUniqueWork(
-                UNIQUE_CHAIN,
-                ExistingWorkPolicy.REPLACE,
-                request,
-            )
-        }
-
         fun ensureScheduled(context: Context) {
             enqueuePeriodic(context)
-            enqueueNext(context)
+            // Legacy 60 s chain from older versions; cancelling an absent chain is a no-op.
+            WorkManager.getInstance(context).cancelUniqueWork(UNIQUE_CHAIN)
         }
 
         fun cancel(context: Context) {

@@ -1,5 +1,6 @@
 package dev.personal.glyphlab
 
+import com.phoenix.nothingwidget.ui.theme.FloatingBarInset
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import android.media.MediaPlayer
@@ -10,6 +11,7 @@ import android.view.SurfaceHolder
 import android.view.SurfaceView
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -86,6 +88,8 @@ fun VideoWallpaperScreen(
     wallpaperAssetRevision: Long,
     statusText: String,
     requirementText: String,
+    showInfo: Boolean = false,
+    onInfoDismiss: () -> Unit = {},
     hasMediaPermission: Boolean,
     hasImagePermission: Boolean,
     deviceVideos: List<DeviceVideoOption>,
@@ -145,16 +149,17 @@ fun VideoWallpaperScreen(
         return
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(colors.background)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = dimensions.large)
-            .padding(top = dimensions.medium, bottom = dimensions.large * 2),
+    androidx.compose.foundation.lazy.LazyColumn(
+        modifier = Modifier.fillMaxSize().background(colors.background),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+            start = dimensions.large,
+            end = dimensions.large,
+            top = dimensions.medium,
+            bottom = dimensions.large * 2 + FloatingBarInset.value,
+        ),
         verticalArrangement = Arrangement.spacedBy(dimensions.medium),
     ) {
-        if (wallpaperApplied) {
+        if (wallpaperApplied) item(key = "active") {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -173,7 +178,7 @@ fun VideoWallpaperScreen(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .size(dimensions.previewSize)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(12.dp))
                         .background(colors.surfaceVariant),
                 ) {
                     if (selectedAssetUri != null) {
@@ -219,58 +224,76 @@ fun VideoWallpaperScreen(
         }
         }
 
-        WallpaperTypeTabs(
-            selected = selectedType,
-            onSelected = { selectedType = it },
-        )
-        Text(
-            when (selectedType) {
-                WallpaperMediaType.VIDEO -> requirementText
-                WallpaperMediaType.IMAGE -> "Images are scaled and cropped to fit your screen."
-                WallpaperMediaType.GIF -> "GIFs loop automatically and are scaled to fit your screen."
-            },
-            style = AppTheme.typography.subtitle,
-            color = colors.textSecondary,
-        )
-        if (!wallpaperApplied) {
-            SecondaryActionButton(
-                text = "Choose file",
-                onClick = { onChooseWallpaper(selectedType) },
-                modifier = Modifier.fillMaxWidth(),
+        item(key = "tabs") { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            WallpaperTypeTabs(
+                selected = selectedType,
+                onSelected = { selectedType = it },
+                modifier = Modifier.weight(1f),
+            )
+            if (!wallpaperApplied) {
+                CompactButton(
+                    text = "Choose file",
+                    onClick = { onChooseWallpaper(selectedType) },
+                    filled = false,
+                    modifier = Modifier.width(112.dp),
+                )
+            }
+        } }
+        if (showInfo) item(key = "info") {
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = onInfoDismiss,
+                containerColor = colors.card,
+                text = {
+                    Text(
+                        when (selectedType) {
+                            WallpaperMediaType.VIDEO -> requirementText
+                            WallpaperMediaType.IMAGE -> "Images are scaled and cropped to fit your screen."
+                            WallpaperMediaType.GIF -> "GIFs loop automatically and are scaled to fit your screen."
+                        },
+                        style = AppTheme.typography.subtitle,
+                        color = colors.textPrimary,
+                    )
+                },
+                confirmButton = {
+                    androidx.compose.material3.TextButton(onClick = onInfoDismiss) { Text("OK", color = colors.primary) }
+                },
             )
         }
 
         if (selectedType == WallpaperMediaType.VIDEO) {
             if (!hasMediaPermission) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(shape)
-                        .background(colors.surfaceVariant)
-                        .border(1.dp, colors.cardBorder, shape)
-                        .padding(dimensions.cardPadding),
-                    verticalArrangement = Arrangement.spacedBy(dimensions.small),
-                ) {
-                    Text("Allow video access to browse device videos.", style = AppTheme.typography.subtitle, color = colors.textSecondary)
-                    SecondaryActionButton(
-                        text = "Allow access",
-                        onClick = onRequestMediaPermission,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                item(key = "video-permission") {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(shape)
+                            .background(colors.surfaceVariant)
+                            .border(1.dp, colors.cardBorder, shape)
+                            .padding(dimensions.cardPadding),
+                        verticalArrangement = Arrangement.spacedBy(dimensions.small),
+                    ) {
+                        Text("Allow video access to browse device videos.", style = AppTheme.typography.subtitle, color = colors.textSecondary)
+                        SecondaryActionButton(
+                            text = "Allow access",
+                            onClick = onRequestMediaPermission,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
             } else {
                 if (filteredVideos.isEmpty()) {
-                    if (query.isNotEmpty()) {
-                        Text("No videos found for \"$query\".", style = AppTheme.typography.subtitle, color = colors.textSecondary)
-                        SecondaryActionButton(
-                            text = "Clear search",
-                            onClick = { onSearchQueryChange("") },
-                        )
-                    } else {
-                        Text("No videos found on this device.", style = AppTheme.typography.subtitle, color = colors.textSecondary)
+                    item(key = "video-empty") {
+                        Column(verticalArrangement = Arrangement.spacedBy(dimensions.small)) {
+                            if (query.isNotEmpty()) {
+                                Text("No videos found for \"$query\".", style = AppTheme.typography.subtitle, color = colors.textSecondary)
+                                SecondaryActionButton(text = "Clear search", onClick = { onSearchQueryChange("") })
+                            } else {
+                                Text("No videos found on this device.", style = AppTheme.typography.subtitle, color = colors.textSecondary)
+                            }
+                        }
                     }
                 }
-                DeviceVideoList(
+                deviceVideoItems(
                     options = filteredVideos,
                     onSelect = onSelectDeviceVideo,
                     onPreview = {
@@ -283,61 +306,60 @@ fun VideoWallpaperScreen(
             val isImageTab = selectedType == WallpaperMediaType.IMAGE
             val options = if (isImageTab) filteredImages else filteredGifs
             if (!hasImagePermission) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(shape)
-                        .background(colors.surfaceVariant)
-                        .padding(dimensions.cardPadding),
-                    verticalArrangement = Arrangement.spacedBy(dimensions.small),
-                ) {
-                    Text("ACCESS YOUR MEDIA", style = AppTheme.typography.chip, color = colors.primary)
-                    Text(
-                        "Allow image access to list ${if (isImageTab) "images" else "GIFs"} on this device.",
-                        style = AppTheme.typography.subtitle,
-                        color = colors.textSecondary,
-                    )
-                    SecondaryActionButton(
-                        text = "Allow access",
-                        onClick = onRequestImagePermission,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            } else {
-                if (options.isEmpty()) {
-                    if (query.isNotEmpty()) {
+                item(key = "image-permission") {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(shape)
+                            .background(colors.surfaceVariant)
+                            .padding(dimensions.cardPadding),
+                        verticalArrangement = Arrangement.spacedBy(dimensions.small),
+                    ) {
+                        Text("ACCESS YOUR MEDIA", style = AppTheme.typography.chip, color = colors.primary)
                         Text(
-                            "No " + (if (isImageTab) "images" else "GIFs") + " found for \"$query\".",
+                            "Allow image access to list ${if (isImageTab) "images" else "GIFs"} on this device.",
                             style = AppTheme.typography.subtitle,
                             color = colors.textSecondary,
                         )
                         SecondaryActionButton(
-                            text = "Clear search",
-                            onClick = { onSearchQueryChange("") },
-                        )
-                    } else {
-                        Text(
-                            if (isImageTab) "No images found on this device." else "No GIFs found on this device.",
-                            style = AppTheme.typography.subtitle,
-                            color = colors.textSecondary,
+                            text = "Allow access",
+                            onClick = onRequestImagePermission,
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
-                } else {
-                    DeviceImageList(
-                        options = options,
-                        onSelect = { onSelectDeviceImage(it.image.uri) },
-                        onPreview = {
-                            isPreviewing = true
-                            onPreviewDeviceImage(it.image.uri)
-                        },
-                    )
                 }
+            } else if (options.isEmpty()) {
+                item(key = "image-empty") {
+                    Column(verticalArrangement = Arrangement.spacedBy(dimensions.small)) {
+                        if (query.isNotEmpty()) {
+                            Text(
+                                "No " + (if (isImageTab) "images" else "GIFs") + " found for \"$query\".",
+                                style = AppTheme.typography.subtitle,
+                                color = colors.textSecondary,
+                            )
+                            SecondaryActionButton(text = "Clear search", onClick = { onSearchQueryChange("") })
+                        } else {
+                            Text(
+                                if (isImageTab) "No images found on this device." else "No GIFs found on this device.",
+                                style = AppTheme.typography.subtitle,
+                                color = colors.textSecondary,
+                            )
+                        }
+                    }
+                }
+            } else {
+                deviceImageItems(
+                    options = options,
+                    onSelect = { onSelectDeviceImage(it.image.uri) },
+                    onPreview = {
+                        isPreviewing = true
+                        onPreviewDeviceImage(it.image.uri)
+                    },
+                )
             }
         }
-
     }
 }
-
 @Composable
 private fun WallpaperPreviewPane(
     fitMode: WallpaperFitMode,
@@ -455,7 +477,7 @@ private fun WallpaperFitSelector(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(12.dp))
                         .background(if (selected == mode) colors.primary else colors.surfaceVariant)
                         .clickable { onSelected(mode) }
                         .padding(vertical = 9.dp),
@@ -475,12 +497,13 @@ private fun WallpaperFitSelector(
 private fun WallpaperTypeTabs(
     selected: WallpaperMediaType,
     onSelected: (WallpaperMediaType) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val colors = AppTheme.colors
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(colors.surfaceVariant)
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -505,31 +528,27 @@ private fun WallpaperTypeTabs(
     }
 }
 
-@Composable
-private fun DeviceVideoList(
+private fun androidx.compose.foundation.lazy.LazyListScope.deviceVideoItems(
     options: List<DeviceVideoOption>,
     onSelect: (DeviceVideo) -> Unit,
     onPreview: (DeviceVideo) -> Unit,
 ) {
-    val colors = AppTheme.colors
-    LazyColumn(
-        modifier = Modifier.heightIn(max = 560.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
+    run {
         items(
             items = options,
             key = { it.video.uri.toString() },
             contentType = { "video" },
         ) { option ->
+            val colors = AppTheme.colors
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(12.dp))
                     .background(colors.card)
                     .border(
                         1.dp,
                         if (option.good) colors.primary.copy(alpha = 0.65f) else colors.cardBorder,
-                        RoundedCornerShape(16.dp),
+                        RoundedCornerShape(12.dp),
                     )
                     .padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -544,52 +563,58 @@ private fun DeviceVideoList(
                 )
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(option.video.displayName, style = AppTheme.typography.cardTitle, color = colors.textPrimary)
+                    Text(
+                        option.video.displayName,
+                        style = AppTheme.typography.cardTitle,
+                        color = colors.textPrimary,
+                        maxLines = 2,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
                     Spacer(Modifier.height(6.dp))
                     WidgetTagRow(mediaTags(option.video.widthPx, option.video.heightPx, option.tag))
-                }
-                Spacer(Modifier.width(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    SecondaryActionButton(
-                        text = "Select",
-                        onClick = { onSelect(option.video) },
-                        accent = option.good,
-                    )
-                    SecondaryActionButton(
-                        text = "Preview",
-                        onClick = { onPreview(option.video) },
-                    )
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        CompactButton(
+                            text = "Preview",
+                            onClick = { onPreview(option.video) },
+                            filled = false,
+                            icon = androidx.compose.material.icons.Icons.Filled.PlayArrow,
+                            modifier = Modifier.weight(1f),
+                        )
+                        CompactButton(
+                            text = "Select",
+                            onClick = { onSelect(option.video) },
+                            filled = true,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                 }
             }
         }
     }
 }
 
-@Composable
-private fun DeviceImageList(
+private fun androidx.compose.foundation.lazy.LazyListScope.deviceImageItems(
     options: List<DeviceImageOption>,
     onSelect: (DeviceImageOption) -> Unit,
     onPreview: (DeviceImageOption) -> Unit,
 ) {
-    val colors = AppTheme.colors
-    LazyColumn(
-        modifier = Modifier.heightIn(max = 560.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
+    run {
         items(
             items = options,
             key = { it.image.uri.toString() },
             contentType = { "image" },
         ) { option ->
+            val colors = AppTheme.colors
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(12.dp))
                     .background(colors.card)
                     .border(
                         1.dp,
                         if (option.good) colors.primary.copy(alpha = 0.65f) else colors.cardBorder,
-                        RoundedCornerShape(16.dp),
+                        RoundedCornerShape(12.dp),
                     )
                     .padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -604,23 +629,33 @@ private fun DeviceImageList(
                 )
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(option.image.displayName, style = AppTheme.typography.cardTitle, color = colors.textPrimary)
+                    Text(
+                        option.image.displayName,
+                        style = AppTheme.typography.cardTitle,
+                        color = colors.textPrimary,
+                        maxLines = 2,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
                     Spacer(Modifier.height(6.dp))
                     WidgetTagRow(
                         mediaTags(option.image.widthPx, option.image.heightPx, option.tag),
                     )
-                }
-                Spacer(Modifier.width(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    SecondaryActionButton(
-                        text = "Select",
-                        onClick = { onSelect(option) },
-                        accent = option.good,
-                    )
-                    SecondaryActionButton(
-                        text = "Preview",
-                        onClick = { onPreview(option) },
-                    )
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        CompactButton(
+                            text = "Preview",
+                            onClick = { onPreview(option) },
+                            filled = false,
+                            icon = androidx.compose.material.icons.Icons.Filled.PlayArrow,
+                            modifier = Modifier.weight(1f),
+                        )
+                        CompactButton(
+                            text = "Select",
+                            onClick = { onSelect(option) },
+                            filled = true,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                 }
             }
         }

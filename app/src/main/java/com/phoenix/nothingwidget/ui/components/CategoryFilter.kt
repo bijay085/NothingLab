@@ -47,7 +47,7 @@ fun CategoryFilter(
     ) {
         items(filters, key = { it.label }) { filter ->
             val isSelected = filter == selected
-            val shape = RoundedCornerShape(999.dp)
+            val shape = RoundedCornerShape(dimensions.chipRadius)
             val interactionSource = remember { MutableInteractionSource() }
             val pressed by interactionSource.collectIsPressedAsState()
             val scale by animateFloatAsState(
@@ -72,15 +72,15 @@ fun CategoryFilter(
                     .clip(shape)
                     .background(background)
                     .border(
-                        width = 1.dp,
+                        width = dimensions.hairline,
                         color = if (isSelected) colors.primary else colors.divider,
                         shape = shape,
                     )
                     .clickable(
                         interactionSource = interactionSource,
-                        indication = ripple(color = colors.primary),
+                        indication = ripple(color = colors.textPrimary),
                     ) { onSelected(filter) }
-                    .padding(horizontal = dimensions.medium),
+                    .padding(horizontal = 14.dp),
             ) {
                 Text(
                     text = filter.label,

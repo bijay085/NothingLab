@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_battery_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="center_vertical"
+    android:orientation="vertical"
+    android:padding="16dp"
+    android:background="@drawable/utility_widget_background">
+        <TextView android:id="@+id/battery_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="serif" android:includeFontPadding="false" android:text="BATTERY" android:textColor="#A5A5A5" android:textSize="12sp"  />
+        <TextView android:id="@+id/battery_percent" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="serif" android:includeFontPadding="false" android:text="76%" android:textColor="#FFFFFF" android:textSize="40sp" android:textStyle="bold" android:layout_marginTop="2dp" />
+        <TextView android:id="@+id/battery_bar" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="serif" android:includeFontPadding="false" android:text="&#9679;" android:textColor="#333333" android:textSize="12sp" android:layout_marginTop="6dp" />
+        <TextView android:id="@+id/battery_status" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="serif" android:includeFontPadding="false" android:text="ON BATTERY" android:textColor="#A5A5A5" android:textSize="12sp" android:layout_marginTop="6dp" />
+</LinearLayout>

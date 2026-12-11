@@ -31,14 +31,32 @@ import com.phoenix.nothingwidget.widgets.quick_actions.QuickActionsWidgetReceive
 import com.phoenix.nothingwidget.widgets.weather.WeatherConfig
 import com.phoenix.nothingwidget.widgets.weather.WeatherCustomization
 import com.phoenix.nothingwidget.widgets.weather.WeatherWidgetReceiver
+import com.phoenix.nothingwidget.widgets.utility.BatteryReceiver
+import com.phoenix.nothingwidget.widgets.utility.CountdownReceiver
+import com.phoenix.nothingwidget.widgets.utility.CounterReceiver
+import com.phoenix.nothingwidget.widgets.utility.DayProgressReceiver
+import com.phoenix.nothingwidget.widgets.utility.EightBallReceiver
+import com.phoenix.nothingwidget.widgets.utility.GlyphClockReceiver
+import com.phoenix.nothingwidget.widgets.utility.HabitReceiver
+import com.phoenix.nothingwidget.widgets.utility.QuoteReceiver
+import com.phoenix.nothingwidget.widgets.utility.WaterReceiver
+import com.phoenix.nothingwidget.widgets.utility.DiceReceiver
+import com.phoenix.nothingwidget.widgets.utility.GlyphListReceiver
+import com.phoenix.nothingwidget.widgets.utility.MoonReceiver
+import com.phoenix.nothingwidget.widgets.utility.NextEventReceiver
+import com.phoenix.nothingwidget.widgets.utility.NoteReceiver
+import com.phoenix.nothingwidget.widgets.utility.StopwatchReceiver
+import com.phoenix.nothingwidget.widgets.utility.StorageReceiver
+import com.phoenix.nothingwidget.widgets.utility.SunReceiver
+import com.phoenix.nothingwidget.widgets.utility.WorldClockReceiver
+import com.phoenix.nothingwidget.widgets.month_progress.MonthProgressConfig
+import com.phoenix.nothingwidget.widgets.month_progress.MonthProgressWidgetReceiver
 import com.phoenix.nothingwidget.widgets.year_progress.YearProgressConfig
-import com.phoenix.nothingwidget.widgets.year_progress.YearProgressCustomization
 import com.phoenix.nothingwidget.widgets.year_progress.YearProgressWidgetReceiver
 import com.phoenix.nothingwidget.widgets.focus_session.FocusSessionConfig
 import com.phoenix.nothingwidget.widgets.focus_session.FocusSessionCustomization
 import com.phoenix.nothingwidget.widgets.focus_session.FocusSessionWidgetReceiver
 import com.phoenix.nothingwidget.widgets.calendar.CalendarAgendaConfig
-import com.phoenix.nothingwidget.widgets.calendar.CalendarAgendaCustomization
 import com.phoenix.nothingwidget.widgets.calendar.CalendarAgendaWidgetReceiver
 import com.phoenix.nothingwidget.widgets.calendar.CalendarConfig
 import com.phoenix.nothingwidget.widgets.calendar.CalendarCustomization
@@ -57,6 +75,7 @@ object WidgetCatalog {
     const val ID_CALENDAR = CalendarConfig.WIDGET_ID
     const val ID_CALENDAR_AGENDA = CalendarAgendaConfig.WIDGET_ID
     const val ID_YEAR_PROGRESS = YearProgressConfig.WIDGET_ID
+    const val ID_MONTH_PROGRESS = MonthProgressConfig.WIDGET_ID
     const val ID_FOCUS_SESSION = FocusSessionConfig.WIDGET_ID
 
     /** Description and tags come from each widget's own `res/xml/<widget>_meta.xml`. */
@@ -64,7 +83,9 @@ object WidgetCatalog {
         // This is the catalog's added date, not the time the catalog is read. Using the
         // current time here made every widget permanently appear as newly introduced.
         // Update this value only when a genuinely new widget batch is added.
-        val catalogAddedAtMillis = 1796667300000L // 2026-12-08T00:00:00+05:45
+        val catalogAddedAtMillis = 1793470500000L // 2026-11-01T00:00:00+05:45
+        // Month Progress was added later, so it (alone) shows under "Newly Introduced".
+        val monthProgressAddedAtMillis = 1797358500000L // 2026-12-16T00:00:00+05:45
         return listOf(
             WidgetItem(
                 id = ID_ROUND_CLOCK,
@@ -186,7 +207,6 @@ object WidgetCatalog {
                 providerClassName = CalendarAgendaWidgetReceiver::class.java.name,
                 previewResId = R.drawable.calendar_agenda_preview,
                 previewCircular = false,
-                customization = CalendarAgendaCustomization,
             ),
             WidgetItem(
                 id = ID_YEAR_PROGRESS,
@@ -197,7 +217,199 @@ object WidgetCatalog {
                 providerClassName = YearProgressWidgetReceiver::class.java.name,
                 previewResId = R.drawable.year_progress_preview,
                 previewCircular = false,
-                customization = YearProgressCustomization,
+            ),
+            WidgetItem(
+                id = ID_MONTH_PROGRESS,
+                name = "Month Progress",
+                category = WidgetCategory.System,
+                metadata = WidgetMetadata.read(context, R.xml.month_progress_meta),
+                addedAtMillis = monthProgressAddedAtMillis,
+                providerClassName = MonthProgressWidgetReceiver::class.java.name,
+                previewResId = R.drawable.month_progress_preview,
+                previewCircular = false,
+            ),
+            WidgetItem(
+                id = "battery_widget",
+                name = "Battery",
+                category = WidgetCategory.Battery,
+                metadata = WidgetMetadata.read(context, R.xml.battery_widget_meta),
+                addedAtMillis = monthProgressAddedAtMillis,
+                providerClassName = BatteryReceiver::class.java.name,
+                previewResId = R.drawable.battery_widget_preview,
+                previewCircular = false,
+            ),
+            WidgetItem(
+                id = "world_clock_widget",
+                name = "World Clock",
+                category = WidgetCategory.Clock,
+                metadata = WidgetMetadata.read(context, R.xml.world_clock_widget_meta),
+                addedAtMillis = monthProgressAddedAtMillis,
+                providerClassName = WorldClockReceiver::class.java.name,
+                previewResId = R.drawable.world_clock_widget_preview,
+                previewCircular = false,
+            ),
+            WidgetItem(
+                id = "moon_widget",
+                name = "Moon Phase",
+                category = WidgetCategory.System,
+                metadata = WidgetMetadata.read(context, R.xml.moon_widget_meta),
+                addedAtMillis = monthProgressAddedAtMillis,
+                providerClassName = MoonReceiver::class.java.name,
+                previewResId = R.drawable.moon_widget_preview,
+                previewCircular = false,
+            ),
+            WidgetItem(
+                id = "sun_widget",
+                name = "Sunrise & Sunset",
+                category = WidgetCategory.Weather,
+                metadata = WidgetMetadata.read(context, R.xml.sun_widget_meta),
+                addedAtMillis = monthProgressAddedAtMillis,
+                providerClassName = SunReceiver::class.java.name,
+                previewResId = R.drawable.sun_widget_preview,
+                previewCircular = false,
+            ),
+            WidgetItem(
+                id = "counter_widget",
+                name = "Counter",
+                category = WidgetCategory.System,
+                metadata = WidgetMetadata.read(context, R.xml.counter_widget_meta),
+                addedAtMillis = monthProgressAddedAtMillis,
+                providerClassName = CounterReceiver::class.java.name,
+                previewResId = R.drawable.counter_widget_preview,
+                previewCircular = false,
+            ),
+            WidgetItem(
+                id = "note_widget",
+                name = "Quick Note",
+                category = WidgetCategory.System,
+                metadata = WidgetMetadata.read(context, R.xml.note_widget_meta),
+                addedAtMillis = monthProgressAddedAtMillis,
+                providerClassName = NoteReceiver::class.java.name,
+                previewResId = R.drawable.note_widget_preview,
+                previewCircular = false,
+                editActivityClassName = "com.phoenix.nothingwidget.widgets.utility.NoteEditActivity",
+            ),
+            WidgetItem(
+                id = "stopwatch_widget",
+                name = "Stopwatch",
+                category = WidgetCategory.Clock,
+                metadata = WidgetMetadata.read(context, R.xml.stopwatch_widget_meta),
+                addedAtMillis = monthProgressAddedAtMillis,
+                providerClassName = StopwatchReceiver::class.java.name,
+                previewResId = R.drawable.stopwatch_widget_preview,
+                previewCircular = false,
+            ),
+            WidgetItem(
+                id = "dice_widget",
+                name = "Dice & Coin",
+                category = WidgetCategory.System,
+                metadata = WidgetMetadata.read(context, R.xml.dice_widget_meta),
+                addedAtMillis = monthProgressAddedAtMillis,
+                providerClassName = DiceReceiver::class.java.name,
+                previewResId = R.drawable.dice_widget_preview,
+                previewCircular = false,
+            ),
+            WidgetItem(
+                id = "glyph_list_widget",
+                name = "Glyph Carousel",
+                category = WidgetCategory.System,
+                metadata = WidgetMetadata.read(context, R.xml.glyph_list_widget_meta),
+                addedAtMillis = monthProgressAddedAtMillis,
+                providerClassName = GlyphListReceiver::class.java.name,
+                previewResId = R.drawable.glyph_list_widget_preview,
+                previewCircular = false,
+                editActivityClassName = "com.phoenix.nothingwidget.widgets.utility.GlyphListEditActivity",
+            ),
+            WidgetItem(
+                id = "next_event_widget",
+                name = "Next Event",
+                category = WidgetCategory.Calendar,
+                metadata = WidgetMetadata.read(context, R.xml.next_event_widget_meta),
+                addedAtMillis = monthProgressAddedAtMillis,
+                providerClassName = NextEventReceiver::class.java.name,
+                previewResId = R.drawable.next_event_widget_preview,
+                previewCircular = false,
+            ),
+            WidgetItem(
+                id = "storage_widget",
+                name = "Storage & RAM",
+                category = WidgetCategory.System,
+                metadata = WidgetMetadata.read(context, R.xml.storage_widget_meta),
+                addedAtMillis = monthProgressAddedAtMillis,
+                providerClassName = StorageReceiver::class.java.name,
+                previewResId = R.drawable.storage_widget_preview,
+                previewCircular = false,
+            ),
+            WidgetItem(
+                id = "day_progress_widget",
+                name = "Day Progress",
+                category = WidgetCategory.Clock,
+                metadata = WidgetMetadata.read(context, R.xml.day_progress_widget_meta),
+                addedAtMillis = monthProgressAddedAtMillis,
+                providerClassName = DayProgressReceiver::class.java.name,
+                previewResId = R.drawable.day_progress_widget_preview,
+                previewCircular = false,
+            ),
+            WidgetItem(
+                id = "water_widget",
+                name = "Water Tracker",
+                category = WidgetCategory.System,
+                metadata = WidgetMetadata.read(context, R.xml.water_widget_meta),
+                addedAtMillis = monthProgressAddedAtMillis,
+                providerClassName = WaterReceiver::class.java.name,
+                previewResId = R.drawable.water_widget_preview,
+                previewCircular = false,
+            ),
+            WidgetItem(
+                id = "habit_widget",
+                name = "Habit Streak",
+                category = WidgetCategory.System,
+                metadata = WidgetMetadata.read(context, R.xml.habit_widget_meta),
+                addedAtMillis = monthProgressAddedAtMillis,
+                providerClassName = HabitReceiver::class.java.name,
+                previewResId = R.drawable.habit_widget_preview,
+                previewCircular = false,
+            ),
+            WidgetItem(
+                id = "eight_ball_widget",
+                name = "Magic 8-Ball",
+                category = WidgetCategory.System,
+                metadata = WidgetMetadata.read(context, R.xml.eight_ball_widget_meta),
+                addedAtMillis = monthProgressAddedAtMillis,
+                providerClassName = EightBallReceiver::class.java.name,
+                previewResId = R.drawable.eight_ball_widget_preview,
+                previewCircular = false,
+            ),
+            WidgetItem(
+                id = "quote_widget",
+                name = "Daily Thought",
+                category = WidgetCategory.System,
+                metadata = WidgetMetadata.read(context, R.xml.quote_widget_meta),
+                addedAtMillis = monthProgressAddedAtMillis,
+                providerClassName = QuoteReceiver::class.java.name,
+                previewResId = R.drawable.quote_widget_preview,
+                previewCircular = false,
+            ),
+            WidgetItem(
+                id = "countdown_widget",
+                name = "Countdown",
+                category = WidgetCategory.Calendar,
+                metadata = WidgetMetadata.read(context, R.xml.countdown_widget_meta),
+                addedAtMillis = monthProgressAddedAtMillis,
+                providerClassName = CountdownReceiver::class.java.name,
+                previewResId = R.drawable.countdown_widget_preview,
+                previewCircular = false,
+                editActivityClassName = "com.phoenix.nothingwidget.widgets.utility.CountdownEditActivity",
+            ),
+            WidgetItem(
+                id = "glyph_clock_widget",
+                name = "Glyph Clock",
+                category = WidgetCategory.Clock,
+                metadata = WidgetMetadata.read(context, R.xml.glyph_clock_widget_meta),
+                addedAtMillis = monthProgressAddedAtMillis,
+                providerClassName = GlyphClockReceiver::class.java.name,
+                previewResId = R.drawable.glyph_clock_widget_preview,
+                previewCircular = false,
             ),
             WidgetItem(
                 id = ID_FOCUS_SESSION,

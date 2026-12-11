@@ -8,6 +8,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import com.phoenix.nothingwidget.core.widget_state.runWidgetWork
 
 /**
  * Compact Screen Time AppWidgetProvider.
@@ -39,7 +40,7 @@ class ScreenTimeWidgetReceiver : AppWidgetProvider() {
 
             ScreenTimeConfig.ACTION_OPEN_ACCESS -> {
                 try {
-                    context.startActivity(ScreenTimeRepository.usageAccessSettingsIntent())
+                    context.startActivity(ScreenTimeRepository.usageAccessSettingsIntent(context))
                 } catch (error: Exception) {
                     Log.e(TAG, "Could not open usage access settings", error)
                 }
@@ -54,11 +55,7 @@ class ScreenTimeWidgetReceiver : AppWidgetProvider() {
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray,
     ) {
-        try {
-            ScreenTimeWidgetRenderer.render(context, appWidgetManager, appWidgetIds)
-        } catch (error: Exception) {
-            Log.e(TAG, "Screen Time widget update failed", error)
-        }
+        runWidgetWork(TAG) { ScreenTimeWidgetRenderer.render(context, appWidgetManager, appWidgetIds) }
         scheduleRefresh(context)
         ScreenTimeRefreshWorker.ensureScheduled(context)
     }
@@ -76,8 +73,10 @@ class ScreenTimeWidgetReceiver : AppWidgetProvider() {
     private fun scheduleRefresh(context: Context) {
         val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
         val triggerAt = System.currentTimeMillis() + ScreenTimeConfig.REFRESH_INTERVAL_MS
+        // Non-wakeup: a widget can't be seen with the screen off, so never wake the phone for it.
+        // The alarm is delivered as soon as the device wakes up anyway.
         alarmManager.setAndAllowWhileIdle(
-            AlarmManager.RTC_WAKEUP,
+            AlarmManager.RTC,
             triggerAt,
             refreshPendingIntent(context),
         )

@@ -1,0 +1,4 @@
+<resources>
+    <string name="widget_world_clock_name">World Clock</string>
+    <string name="widget_world_clock_description">Local, London and New York time at a glance</string>
+</resources>

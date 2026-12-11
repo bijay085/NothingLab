@@ -7,6 +7,7 @@ import android.content.Intent
 import android.util.Log
 import android.widget.Toast
 import androidx.core.content.ContextCompat
+import com.phoenix.nothingwidget.core.widget_state.runWidgetWork
 
 /**
  * 4×1 Quick Actions widget: three slots from [QuickActionType].
@@ -35,11 +36,7 @@ class QuickActionsWidgetReceiver : AppWidgetProvider() {
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray,
     ) {
-        try {
-            QuickActionsRenderer.render(context, appWidgetManager, appWidgetIds)
-        } catch (error: Exception) {
-            Log.e(TAG, "Quick Actions update failed", error)
-        }
+        runWidgetWork(TAG) { QuickActionsRenderer.render(context, appWidgetManager, appWidgetIds) }
     }
 
     override fun onAppWidgetOptionsChanged(
@@ -48,10 +45,8 @@ class QuickActionsWidgetReceiver : AppWidgetProvider() {
         appWidgetId: Int,
         newOptions: android.os.Bundle?,
     ) {
-        try {
+        runWidgetWork(TAG) {
             QuickActionsRenderer.render(context, appWidgetManager, intArrayOf(appWidgetId))
-        } catch (error: Exception) {
-            Log.e(TAG, "Quick Actions resize update failed", error)
         }
     }
 
@@ -95,7 +90,7 @@ class QuickActionsWidgetReceiver : AppWidgetProvider() {
 
         val ok = QuickActionsFlashlight.toggle(app)
         if (!ok) toast(app, "Flashlight unavailable")
-        QuickActionsRenderer.renderAll(app)
+        runWidgetWork(TAG) { QuickActionsRenderer.renderAll(app) }
     }
 
     private fun toast(context: Context, message: String) {

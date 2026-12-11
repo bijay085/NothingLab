@@ -1,0 +1,4 @@
+<resources>
+    <string name="widget_moon_name">Moon Phase</string>
+    <string name="widget_moon_description">Today\'s moon phase, illumination and next full or new moon</string>
+</resources>

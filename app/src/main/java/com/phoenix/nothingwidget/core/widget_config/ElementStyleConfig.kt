@@ -18,7 +18,6 @@ data class ElementStyleConfig(
     companion object {
         const val FONT_WEIGHT_NORMAL = "normal"
         const val FONT_WEIGHT_LIGHT = "light"
-        const val FONT_WEIGHT_MEDIUM = "medium"
     }
 }
 

@@ -4,30 +4,37 @@
     android:height="200dp"
     android:viewportWidth="200"
     android:viewportHeight="200">
+    <!-- Contour glass: narrow neck, flared shoulder, pinched waist, full lower body, round foot. -->
     <path
-        android:fillColor="#202126"
-        android:pathData="M88,44h24v24c0,8 14,14 20,32 4,13 4,31 4,50 0,28-14,43-36,45-22-2-36-17-36-45 0-19 0-37 4-50 6-18 20-24 20-32z"
+        android:fillColor="#3B2118"
+        android:pathData="M92,40h16v18c0,14 15,12 15,28 0,12 -3,14 -4,24 4,10 8,16 8,32 0,28 -10,40 -27,40 -17,0 -27,-12 -27,-40 0,-16 4,-22 8,-32 -1,-10 -4,-12 -4,-24 0,-16 15,-14 15,-28z"
         android:strokeColor="#E9E9EB"
         android:strokeLineJoin="round"
-        android:strokeWidth="3" />
-    <path
-        android:fillColor="#3B2118"
-        android:pathData="M70,98q30-13 60,0l4,52c0,28-14,43-34,45-20-2-34-17-34-45z" />
+        android:strokeWidth="2.5" />
+    <!-- Red label with the white ribbon. -->
     <path
         android:fillColor="#D92732"
-        android:pathData="M68,116q32-12 64,0l1,29q-33,12-66,0z" />
+        android:pathData="M76,120q24,-8 48,0l3,26q-27,8 -54,0z" />
     <path
         android:fillColor="#F5F5F5"
-        android:pathData="M68,124q32-12 64,0l1,9q-33-12-66,0z" />
+        android:pathData="M75,131q25,-10 50,0v6q-25,-10 -50,0z" />
+    <!-- Grip flutes on the base. -->
     <path
-        android:fillColor="#3B2118"
-        android:pathData="M88,50h24v22H88z" />
+        android:pathData="M86,156v18M100,158v22M114,156v18"
+        android:strokeColor="#33FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="2" />
+    <!-- Gloss. -->
+    <path
+        android:pathData="M84,92q-3,14 -1,24"
+        android:strokeColor="#40FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.5" />
+    <!-- Cap. -->
     <path
         android:fillColor="#E9E9EB"
-        android:pathData="M82,34h36v16H82z"
-        android:strokeColor="#E9E9EB"
-        android:strokeWidth="3" />
+        android:pathData="M90,34h20v6h-20z" />
     <path
         android:fillColor="#D92732"
-        android:pathData="M80,26h40l-4,8H84z" />
+        android:pathData="M88,26h24v8h-24z" />
 </vector>

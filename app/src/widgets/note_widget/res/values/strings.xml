@@ -1,0 +1,4 @@
+<resources>
+    <string name="widget_note_name">Quick Note</string>
+    <string name="widget_note_description">A short note on your home screen, tap to edit</string>
+</resources>

@@ -8,6 +8,7 @@ import com.phoenix.nothingwidget.ui.customization.WidgetCustomizationScreen
 fun CustomizeRectangularClockScreen(
     onBack: () -> Unit,
     onApplied: (() -> Unit)? = null,
+    onAddToHome: (() -> Unit)? = null,
 ) {
     WidgetCustomizationScreen(
         widgetName = "Rectangular Clock",
@@ -15,5 +16,6 @@ fun CustomizeRectangularClockScreen(
         customization = RectangularClockCustomization,
         onBack = onBack,
         onApplied = onApplied,
+        onAddToHome = onAddToHome,
     )
 }

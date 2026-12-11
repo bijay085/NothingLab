@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
 import com.phoenix.nothingwidget.core.widget_config.WidgetCustomizationRepository
+import com.phoenix.nothingwidget.core.widget_state.runWidgetWork
 import java.security.SecureRandom
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
@@ -30,7 +31,7 @@ class FidgetSpinnerWidgetReceiver : AppWidgetProvider() {
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray,
     ) {
-        FidgetSpinnerRenderer.render(context, appWidgetManager, appWidgetIds)
+        runWidgetWork(TAG) { FidgetSpinnerRenderer.render(context, appWidgetManager, appWidgetIds) }
     }
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
@@ -53,7 +54,6 @@ class FidgetSpinnerWidgetReceiver : AppWidgetProvider() {
         val runToken = nextRunToken.incrementAndGet()
         var angle = FidgetSpinnerStateStore.rotation(app, appWidgetId)
         val startAngle = angle
-        val config = WidgetCustomizationRepository.config(app, FidgetSpinnerCustomization)
         val duration = randomDuration(
             FidgetSpinnerConfig.MIN_SPIN_DURATION_MS,
             FidgetSpinnerConfig.MAX_SPIN_DURATION_MS,
@@ -64,12 +64,14 @@ class FidgetSpinnerWidgetReceiver : AppWidgetProvider() {
         val totalRotation = turns * 360f + remainingTurn
         activeRuns[appWidgetId] = runToken
         currentAngles[appWidgetId] = angle
-        FidgetSpinnerRenderer.renderOne(app, appWidgetId, angle, config)
 
         val pendingResult = goAsync()
         Thread {
-            val startedAt = SystemClock.uptimeMillis()
             try {
+                // Settings read and first frame happen here, off the main thread.
+                val config = WidgetCustomizationRepository.config(app, FidgetSpinnerCustomization)
+                FidgetSpinnerRenderer.renderOne(app, appWidgetId, angle, config)
+                val startedAt = SystemClock.uptimeMillis()
                 while (activeRuns[appWidgetId] == runToken) {
                     SystemClock.sleep(FidgetSpinnerConfig.FRAME_DELAY_MS)
                     if (activeRuns[appWidgetId] != runToken) break
@@ -89,6 +91,8 @@ class FidgetSpinnerWidgetReceiver : AppWidgetProvider() {
                     FidgetSpinnerRenderer.renderOne(app, appWidgetId, targetAngle, config)
                 }
             } finally {
+                // Never leave the widget stuck as "running" if anything above failed.
+                if (activeRuns.remove(appWidgetId, runToken)) currentAngles.remove(appWidgetId)
                 pendingResult.finish()
             }
         }.start()
@@ -108,6 +112,7 @@ class FidgetSpinnerWidgetReceiver : AppWidgetProvider() {
     }
 
     companion object {
+        private const val TAG = "FidgetSpinnerWidget"
         private val secureRandom = SecureRandom()
         private val nextRunToken = AtomicLong(0L)
         private val activeRuns = ConcurrentHashMap<Int, Long>()

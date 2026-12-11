@@ -1,85 +1,75 @@
 package dev.personal.glyphlab
 
+import android.app.Notification
+import android.os.SystemClock
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
-import android.util.Log
 
 /**
  * Receives WhatsApp notification events without reading notification text or message content.
  * Notification access must be enabled by the user in Android Settings.
  */
 class WhatsAppNotificationService : NotificationListenerService() {
+    private val patternStore by lazy(LazyThreadSafetyMode.NONE) { PatternStore(applicationContext) }
+
+    /** Last trigger time per app, to collapse bursts (message + group summary, quick edits). */
+    private val lastTriggerAt = HashMap<String, Long>()
+
     override fun onNotificationPosted(sbn: StatusBarNotification) {
-        when (sbn.packageName) {
-            WHATSAPP_PACKAGE -> {
-                PatternStore(applicationContext).triggerNotification("whatsapp_notification")
-                Log.d(TAG, "WhatsApp notification triggered the WhatsApp Glyph")
-            }
-            GMAIL_PACKAGE -> {
-                PatternStore(applicationContext).triggerNotification("gmail_notification")
-                Log.d(TAG, "Gmail notification triggered the Gmail Glyph")
-            }
-            INSTAGRAM_PACKAGE -> {
-                PatternStore(applicationContext).triggerNotification("instagram_notification")
-                Log.d(TAG, "Instagram notification triggered the Instagram Glyph")
-            }
-            FACEBOOK_PACKAGE -> {
-                PatternStore(applicationContext).triggerNotification("facebook_notification")
-                Log.d(TAG, "Facebook notification triggered the Facebook Glyph")
-            }
-            MESSENGER_PACKAGE -> {
-                PatternStore(applicationContext).triggerNotification("messenger_notification")
-                Log.d(TAG, "Messenger notification triggered the Messenger Glyph")
-            }
-            DISCORD_PACKAGE -> {
-                PatternStore(applicationContext).triggerNotification("discord_notification")
-                Log.d(TAG, "Discord notification triggered the Discord Glyph")
-            }
-            GOOGLE_PACKAGE -> {
-                PatternStore(applicationContext).triggerNotification("google_notification")
-                Log.d(TAG, "Google notification triggered the Google Glyph")
-            }
-            XBOX_PACKAGE -> {
-                PatternStore(applicationContext).triggerNotification("xbox_notification")
-                Log.d(TAG, "Xbox notification triggered the Xbox Glyph")
-            }
-            YOUTUBE_PACKAGE -> {
-                PatternStore(applicationContext).triggerNotification("youtube_notification")
-                Log.d(TAG, "YouTube notification triggered the YouTube Glyph")
-            }
-            REDDIT_PACKAGE -> {
-                PatternStore(applicationContext).triggerNotification("reddit_notification")
-                Log.d(TAG, "Reddit notification triggered the Reddit Glyph")
-            }
-            VIBER_PACKAGE -> {
-                PatternStore(applicationContext).triggerNotification("viber_notification")
-                Log.d(TAG, "Viber notification triggered the Viber Glyph")
-            }
-            OUTLOOK_PACKAGE -> {
-                PatternStore(applicationContext).triggerNotification("outlook_notification")
-                Log.d(TAG, "Outlook notification triggered the Outlook Glyph")
-            }
-            X_PACKAGE -> {
-                PatternStore(applicationContext).triggerNotification("x_notification")
-                Log.d(TAG, "X notification triggered the X Glyph")
-            }
-        }
+        val target = TARGETS[sbn.packageName] ?: return
+        if (!isNewAlert(sbn)) return
+        patternStore.triggerNotification(target.notificationId)
     }
+
+    /**
+     * Filters out posts that aren't a new alert for the user, so the Glyph animation (and its
+     * preference writes) only runs once per real notification:
+     * - ongoing background notifications ("Checking for new messages", backups, media),
+     *   except calls;
+     * - bursts from the same app within [BURST_WINDOW_MS]: a new message usually posts both
+     *   the message and its group summary, and edits/progress re-post the same notification.
+     */
+    private fun isNewAlert(sbn: StatusBarNotification): Boolean {
+        if (sbn.isOngoing && sbn.notification.category != Notification.CATEGORY_CALL) return false
+        val now = SystemClock.elapsedRealtime()
+        val last = lastTriggerAt[sbn.packageName]
+        if (last != null && now - last < BURST_WINDOW_MS) return false
+        lastTriggerAt[sbn.packageName] = now
+        return true
+    }
+
+    private class Target(val notificationId: String, val label: String)
 
     private companion object {
         const val TAG = "WhatsAppGlyph"
-        const val WHATSAPP_PACKAGE = "com.whatsapp"
-        const val GMAIL_PACKAGE = "com.google.android.gm"
-        const val INSTAGRAM_PACKAGE = "com.instagram.android"
-        const val FACEBOOK_PACKAGE = "com.facebook.katana"
-        const val MESSENGER_PACKAGE = "com.facebook.orca"
-        const val DISCORD_PACKAGE = "com.discord"
-        const val GOOGLE_PACKAGE = "com.google.android.googlequicksearchbox"
-        const val XBOX_PACKAGE = "com.microsoft.xboxone"
-        const val YOUTUBE_PACKAGE = "com.google.android.youtube"
-        const val REDDIT_PACKAGE = "com.reddit.frontpage"
-        const val VIBER_PACKAGE = "com.viber.voip"
-        const val OUTLOOK_PACKAGE = "com.microsoft.office.outlook"
-        const val X_PACKAGE = "com.twitter.android"
+        const val BURST_WINDOW_MS = 1_500L
+
+        val TARGETS: Map<String, Target> = mapOf(
+            "com.whatsapp" to Target("whatsapp_notification", "WhatsApp"),
+            "com.google.android.gm" to Target("gmail_notification", "Gmail"),
+            "com.instagram.android" to Target("instagram_notification", "Instagram"),
+            "com.facebook.katana" to Target("facebook_notification", "Facebook"),
+            "com.facebook.orca" to Target("messenger_notification", "Messenger"),
+            "com.discord" to Target("discord_notification", "Discord"),
+            "com.google.android.googlequicksearchbox" to Target("google_notification", "Google"),
+            "com.microsoft.xboxone" to Target("xbox_notification", "Xbox"),
+            "com.google.android.youtube" to Target("youtube_notification", "YouTube"),
+            "com.reddit.frontpage" to Target("reddit_notification", "Reddit"),
+            "com.viber.voip" to Target("viber_notification", "Viber"),
+            "com.microsoft.office.outlook" to Target("outlook_notification", "Outlook"),
+            "com.twitter.android" to Target("x_notification", "X"),
+            // Phone (3) apps
+            "tv.twitch.android.app" to Target("twitch_notification", "Twitch"),
+            "com.linkedin.android" to Target("linkedin_notification", "LinkedIn"),
+            "com.zhiliaoapp.musically" to Target("tiktok_notification", "TikTok"),
+            "com.ss.android.ugc.trill" to Target("tiktok_notification", "TikTok"),
+            "org.telegram.messenger" to Target("telegram_notification", "Telegram"),
+            "org.telegram.messenger.web" to Target("telegram_notification", "Telegram"),
+            "com.microsoft.teams" to Target("teams_notification", "Teams"),
+            "com.spotify.music" to Target("spotify_notification", "Spotify"),
+            "com.instagram.barcelona" to Target("threads_notification", "Threads"),
+            "com.phonepe.app" to Target("phonepe_notification", "PhonePe"),
+            "com.snapchat.android" to Target("snapchat_notification", "Snapchat"),
+        )
     }
 }

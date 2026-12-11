@@ -8,7 +8,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.util.Log
+import com.phoenix.nothingwidget.core.widget_state.runWidgetWork
 
 /**
  * Resizable Screen Time Large AppWidgetProvider.
@@ -44,19 +44,18 @@ class ScreenTimeLargeWidgetReceiver : AppWidgetProvider() {
                     AppWidgetManager.INVALID_APPWIDGET_ID,
                 )
                 if (id != AppWidgetManager.INVALID_APPWIDGET_ID) {
-                    ScreenTimeLargePageStore.setPage(
-                        context,
-                        id,
-                        intent.getIntExtra(
-                            ScreenTimeLargeConfig.EXTRA_PAGE,
-                            ScreenTimeLargeConfig.PAGE_TODAY,
-                        ),
+                    val page = intent.getIntExtra(
+                        ScreenTimeLargeConfig.EXTRA_PAGE,
+                        ScreenTimeLargeConfig.PAGE_TODAY,
                     )
-                    ScreenTimeLargeRenderer.render(
-                        context,
-                        AppWidgetManager.getInstance(context),
-                        intArrayOf(id),
-                    )
+                    runWidgetWork(TAG) {
+                        ScreenTimeLargePageStore.setPage(context, id, page)
+                        ScreenTimeLargeRenderer.render(
+                            context,
+                            AppWidgetManager.getInstance(context),
+                            intArrayOf(id),
+                        )
+                    }
                 }
             }
 
@@ -69,11 +68,7 @@ class ScreenTimeLargeWidgetReceiver : AppWidgetProvider() {
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray,
     ) {
-        try {
-            ScreenTimeLargeRenderer.render(context, appWidgetManager, appWidgetIds)
-        } catch (error: Exception) {
-            Log.e(TAG, "Screen Time Large update failed", error)
-        }
+        runWidgetWork(TAG) { ScreenTimeLargeRenderer.render(context, appWidgetManager, appWidgetIds) }
         scheduleRefresh(context)
     }
 
@@ -83,10 +78,8 @@ class ScreenTimeLargeWidgetReceiver : AppWidgetProvider() {
         appWidgetId: Int,
         newOptions: Bundle,
     ) {
-        try {
+        runWidgetWork(TAG) {
             ScreenTimeLargeRenderer.render(context, appWidgetManager, intArrayOf(appWidgetId))
-        } catch (error: Exception) {
-            Log.e(TAG, "Screen Time Large resize update failed", error)
         }
     }
 
@@ -100,8 +93,9 @@ class ScreenTimeLargeWidgetReceiver : AppWidgetProvider() {
 
     private fun scheduleRefresh(context: Context) {
         val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
+        // Non-wakeup: a widget can't be seen with the screen off, so never wake the phone for it.
         alarmManager.setAndAllowWhileIdle(
-            AlarmManager.RTC_WAKEUP,
+            AlarmManager.RTC,
             System.currentTimeMillis() + ScreenTimeLargeConfig.REFRESH_INTERVAL_MS,
             refreshPendingIntent(context),
         )

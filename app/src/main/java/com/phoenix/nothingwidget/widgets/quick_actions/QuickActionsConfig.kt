@@ -34,7 +34,5 @@ object QuickActionsConfig {
     /** Slots that ship enabled on first install. */
     const val REQUIRED_SLOT_COUNT = 3
 
-    const val SLOT_COUNT = 8
-
     const val INFO_NOTE_ID = "_resize_note"
 }

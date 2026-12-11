@@ -8,13 +8,26 @@ import android.content.Context
  */
 object WeatherCache {
 
+    private const val KEY_FETCHED_AT_MS = "weather_fetched_at_ms"
+
     fun save(context: Context, model: WeatherModel) {
         prefs(context).edit()
             .clear()
             .putString(WeatherConfig.KEY_TEMPERATURE_C, model.temperatureCelsius?.toString())
             .putString(WeatherConfig.KEY_CONDITION, model.condition)
             .putString(WeatherConfig.KEY_WEATHER_TYPE, model.weatherType.name)
+            .putLong(KEY_FETCHED_AT_MS, System.currentTimeMillis())
             .apply()
+    }
+
+    /**
+     * True when the cached weather was fetched within [maxAgeMs]. Used to skip redundant network
+     * and location work (each fetch costs a radio wake-up, and possibly a location fix).
+     */
+    fun isFresh(context: Context, maxAgeMs: Long): Boolean {
+        val fetchedAt = prefs(context).getLong(KEY_FETCHED_AT_MS, 0L)
+        val age = System.currentTimeMillis() - fetchedAt
+        return fetchedAt > 0L && age in 0 until maxAgeMs
     }
 
     fun load(context: Context): WeatherModel? {

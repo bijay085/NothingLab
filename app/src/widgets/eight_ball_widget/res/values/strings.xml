@@ -1,0 +1,4 @@
+<resources>
+    <string name="widget_eight_ball_name">Magic 8-Ball</string>
+    <string name="widget_eight_ball_description">Tap to ask a question and get an answer</string>
+</resources>

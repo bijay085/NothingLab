@@ -32,38 +32,48 @@ fun NothingWidgetTheme(
     val typography = remember(themeMode) { ThemeTypography.forMode(themeMode) }
     val dimensions = ThemeDimensions.Default
 
+    // Every Material role is mapped explicitly, including the surface containers used by dialogs,
+    // menus, text fields and switches, so no default purple-tinted Material color leaks through.
     val colorScheme = remember(colors) {
-        if (colors.isDark) {
-            darkColorScheme(
-                primary = colors.primary,
-                onPrimary = colors.onPrimary,
-                secondary = colors.secondary,
-                onSecondary = colors.onPrimary,
-                tertiary = colors.accent,
-                background = colors.background,
-                onBackground = colors.textPrimary,
-                surface = colors.surface,
-                onSurface = colors.textPrimary,
-                surfaceVariant = colors.surfaceVariant,
-                onSurfaceVariant = colors.textSecondary,
-                outline = colors.divider,
-            )
-        } else {
-            lightColorScheme(
-                primary = colors.primary,
-                onPrimary = colors.onPrimary,
-                secondary = colors.secondary,
-                onSecondary = colors.onPrimary,
-                tertiary = colors.accent,
-                background = colors.background,
-                onBackground = colors.textPrimary,
-                surface = colors.surface,
-                onSurface = colors.textPrimary,
-                surfaceVariant = colors.surfaceVariant,
-                onSurfaceVariant = colors.textSecondary,
-                outline = colors.divider,
-            )
-        }
+        val base = if (colors.isDark) darkColorScheme() else lightColorScheme()
+        base.copy(
+            primary = colors.primary,
+            onPrimary = colors.onPrimary,
+            primaryContainer = colors.surfaceVariant,
+            onPrimaryContainer = colors.textPrimary,
+            inversePrimary = colors.onPrimary,
+            secondary = colors.secondary,
+            onSecondary = colors.onPrimary,
+            secondaryContainer = colors.surfaceVariant,
+            onSecondaryContainer = colors.textPrimary,
+            tertiary = colors.accent,
+            onTertiary = colors.onPrimary,
+            tertiaryContainer = colors.surfaceVariant,
+            onTertiaryContainer = colors.textPrimary,
+            background = colors.background,
+            onBackground = colors.textPrimary,
+            surface = colors.surface,
+            onSurface = colors.textPrimary,
+            surfaceVariant = colors.surfaceVariant,
+            onSurfaceVariant = colors.textSecondary,
+            surfaceTint = colors.surface,
+            inverseSurface = colors.textPrimary,
+            inverseOnSurface = colors.background,
+            error = colors.alert,
+            onError = colors.onPrimary,
+            errorContainer = colors.surfaceVariant,
+            onErrorContainer = colors.alert,
+            outline = colors.divider,
+            outlineVariant = colors.cardBorder,
+            scrim = colors.shadow,
+            surfaceBright = colors.surfaceVariant,
+            surfaceDim = colors.background,
+            surfaceContainerLowest = colors.background,
+            surfaceContainerLow = colors.surface,
+            surfaceContainer = colors.card,
+            surfaceContainerHigh = colors.card,
+            surfaceContainerHighest = colors.surfaceVariant,
+        )
     }
 
     val view = LocalView.current

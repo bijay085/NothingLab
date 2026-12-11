@@ -1,0 +1,4 @@
+<resources>
+    <string name="widget_glyph_clock_name">Glyph Clock</string>
+    <string name="widget_glyph_clock_description">The time in dot-matrix digits</string>
+</resources>

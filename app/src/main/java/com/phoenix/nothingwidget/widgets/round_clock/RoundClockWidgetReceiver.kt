@@ -7,6 +7,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import com.phoenix.nothingwidget.core.widget_state.runWidgetWork
 
 /**
  * App widget provider for the Round Clock widget. Rendering lives in [RoundClockRenderer].
@@ -35,7 +36,7 @@ class RoundClockWidgetReceiver : AppWidgetProvider() {
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray,
     ) {
-        RoundClockRenderer.render(context, appWidgetManager, appWidgetIds)
+        runWidgetWork(TAG) { RoundClockRenderer.render(context, appWidgetManager, appWidgetIds) }
         scheduleRefresh(context)
     }
 
@@ -75,6 +76,7 @@ class RoundClockWidgetReceiver : AppWidgetProvider() {
     }
 
     companion object {
+        private const val TAG = "RoundClockWidget"
         private const val REFRESH_REQUEST_CODE = 4101
     }
 }

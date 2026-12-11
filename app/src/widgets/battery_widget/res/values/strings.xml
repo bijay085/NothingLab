@@ -1,0 +1,4 @@
+<resources>
+    <string name="widget_battery_name">Battery</string>
+    <string name="widget_battery_description">Battery level as a dot bar, with charging state</string>
+</resources>

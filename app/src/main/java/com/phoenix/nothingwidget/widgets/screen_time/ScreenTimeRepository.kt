@@ -9,7 +9,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Process
 import android.provider.Settings
-import android.util.Log
 import java.util.Calendar
 import java.util.Locale
 
@@ -24,7 +23,6 @@ import java.util.Locale
  */
 object ScreenTimeRepository {
 
-    private const val TAG = "ScreenTimeRepo"
 
     fun hasUsageAccess(context: Context): Boolean {
         val appOps = context.getSystemService(AppOpsManager::class.java) ?: return false
@@ -36,8 +34,12 @@ object ScreenTimeRepository {
         return mode == AppOpsManager.MODE_ALLOWED
     }
 
-    fun usageAccessSettingsIntent(): Intent =
-        Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    /** Opens straight to this app's Usage access toggle instead of the full app list. */
+    fun usageAccessSettingsIntent(context: Context): Intent =
+        Intent(
+            Settings.ACTION_USAGE_ACCESS_SETTINGS,
+            android.net.Uri.fromParts("package", context.packageName, null),
+        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     fun loadToday(context: Context): ScreenTimeModel {
         if (!hasUsageAccess(context)) {
@@ -56,15 +58,12 @@ object ScreenTimeRepository {
         val beginTime = calendar.timeInMillis
         val endTime = System.currentTimeMillis()
 
-        Log.d(TAG, "SCREEN_TIME_START: $beginTime")
-        Log.d(TAG, "SCREEN_TIME_END: $endTime")
 
         if (endTime <= beginTime) {
             return ScreenTimeModel.empty()
         }
 
         val totalMs = totalForegroundToday(usageStatsManager, beginTime, endTime)
-        Log.d(TAG, "TOTAL_MINUTES: ${totalMs / 60_000L}")
 
         val byPackage = dailyPackageForeground(usageStatsManager, beginTime, endTime)
         if (totalMs <= 0L && byPackage.isEmpty()) {
@@ -113,11 +112,6 @@ object ScreenTimeRepository {
                     packageName = pkg,
                 )
             }
-
-        Log.d(
-            TAG,
-            "TOP_APPS: ${topAppItems.joinToString { "${it.appName}=${it.usageTime / 60_000L}m" }}",
-        )
 
         return ScreenTimeModel(
             totalScreenTimeToday = totalMs,

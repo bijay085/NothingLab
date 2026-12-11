@@ -1,0 +1,4 @@
+<resources>
+    <string name="widget_storage_name">Storage &amp; RAM</string>
+    <string name="widget_storage_description">Storage and memory usage as dot bars</string>
+</resources>

@@ -1,6 +1,26 @@
 package dev.personal.glyphlab
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.Image
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.background
+import androidx.compose.ui.res.painterResource
+import com.phoenix.nothingwidget.R
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -10,12 +30,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -42,6 +64,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.phoenix.nothingwidget.ui.components.ThemeToggleIcon
 import com.phoenix.nothingwidget.ui.components.SecondaryActionButton
+import com.phoenix.nothingwidget.ui.components.softShadow
 import com.phoenix.nothingwidget.ui.theme.AppThemeMode
 import com.phoenix.nothingwidget.ui.theme.AppTheme
 
@@ -50,7 +73,6 @@ val MAIN_TAB_LABELS = listOf("Widgets", "Wallpaper", "Glyph")
 @Composable
 fun MainTabBar(
     selectedTab: Int,
-    onTabSelected: (index: Int) -> Unit,
     themeMode: AppThemeMode,
     onThemeModeChange: (AppThemeMode) -> Unit,
     query: String,
@@ -71,10 +93,13 @@ fun MainTabBar(
     onOpenGlyphSettings: () -> Unit,
     onOpenToySettings: () -> Unit,
     onOpenNotificationSettings: () -> Unit,
-    onRotatePattern: () -> Unit,
+    onImportClick: (() -> Unit)? = null,
+    onFilterClick: (() -> Unit)? = null,
+    filterActive: Boolean = false,
+    onInfoClick: (() -> Unit)? = null,
 ) {
     val colors = AppTheme.colors
-    val outerShape = RoundedCornerShape(18.dp)
+    val dimensions = AppTheme.dimensions
     var showSettings by remember { mutableStateOf(false) }
 
     Box(
@@ -82,11 +107,31 @@ fun MainTabBar(
             .fillMaxWidth()
             .background(colors.background)
             .statusBarsPadding()
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 14.dp, vertical = 8.dp),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Text("Nothing Lab", style = AppTheme.typography.cardTitle, color = colors.textPrimary, modifier = Modifier.weight(1f))
+                // App logo + wordmark.
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 4.dp),
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.ic_nothing_widget_icon),
+                        contentDescription = null,
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(RoundedCornerShape(12.dp)),
+                    )
+                    Text(
+                        "Nothing Lab",
+                        style = AppTheme.typography.title,
+                        color = colors.textPrimary,
+                        modifier = Modifier.padding(start = 10.dp),
+                    )
+                }
                 IconButton(onClick = { showSettings = true }) {
                     Icon(Icons.Default.Settings, "Settings", tint = colors.textPrimary)
                 }
@@ -94,31 +139,28 @@ fun MainTabBar(
                     onThemeModeChange(if (themeMode == AppThemeMode.NOTHING_PREMIUM) AppThemeMode.STUDIO_CLEAN else AppThemeMode.NOTHING_PREMIUM)
                 })
             }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(44.dp)
-                    .clip(outerShape)
-                    .background(colors.surfaceVariant)
-                    .border(1.dp, colors.divider, outerShape)
-                    .padding(4.dp),
-        ) {
-            MAIN_TAB_LABELS.forEachIndexed { index, label ->
-                MainTab(
-                    label = label,
-                    selected = selectedTab == index,
-                    modifier = Modifier.weight(1f),
-                    onClick = { onTabSelected(index) },
-                )
-            }
-        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(
             value = query,
             onValueChange = onQueryChange,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.weight(1f).height(48.dp),
             singleLine = true,
-            placeholder = { Text("Search ${MAIN_TAB_LABELS[selectedTab].lowercase()}") },
-            leadingIcon = { Text("⌕", style = AppTheme.typography.cardTitle, color = colors.textSecondary) },
+            textStyle = AppTheme.typography.subtitle.copy(color = colors.textPrimary),
+            placeholder = {
+                Text(
+                    "Search ${MAIN_TAB_LABELS[selectedTab].lowercase()}",
+                    style = AppTheme.typography.subtitle,
+                    color = colors.textMuted,
+                )
+            },
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Default.Search,
+                    contentDescription = null,
+                    tint = colors.textMuted,
+                    modifier = Modifier.size(18.dp),
+                )
+            },
             trailingIcon = {
                 if (query.isNotEmpty()) {
                     IconButton(onClick = { onQueryChange("") }) {
@@ -130,14 +172,87 @@ fun MainTabBar(
                     }
                 }
             },
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(dimensions.controlRadius + 2.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = colors.primary,
-                unfocusedBorderColor = colors.divider,
+                focusedBorderColor = colors.primary.copy(alpha = 0.5f),
+                unfocusedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
                 focusedContainerColor = colors.surfaceVariant,
                 unfocusedContainerColor = colors.surfaceVariant,
+                cursorColor = colors.textPrimary,
             ),
         )
+        if (onFilterClick != null) {
+            val filterShape = RoundedCornerShape(dimensions.controlRadius + 2.dp)
+            val ink = if (filterActive) colors.onPrimary else colors.textPrimary
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(48.dp)
+                    .softShadow(filterShape)
+                    .clip(filterShape)
+                    .background(if (filterActive) colors.primary else colors.card)
+                    .border(1.dp, colors.cardBorder, filterShape)
+                    .clickable(onClick = onFilterClick),
+            ) {
+                androidx.compose.foundation.Canvas(Modifier.size(20.dp)) {
+                    val stroke = 1.8.dp.toPx()
+                    val w = size.width
+                    for ((row, knob) in listOf(0.3f, 0.7f).withIndex()) {
+                        val y = w * (0.28f + 0.44f * row)
+                        drawLine(ink, androidx.compose.ui.geometry.Offset(0f, y), androidx.compose.ui.geometry.Offset(w, y), stroke)
+                        drawCircle(if (filterActive) colors.primary else colors.card, w * 0.15f, androidx.compose.ui.geometry.Offset(w * knob, y))
+                        drawCircle(ink, w * 0.15f, androidx.compose.ui.geometry.Offset(w * knob, y), style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
+                    }
+                }
+            }
+        }
+        if (onInfoClick != null) {
+            val infoShape = RoundedCornerShape(dimensions.controlRadius + 2.dp)
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(48.dp)
+                    .softShadow(infoShape)
+                    .clip(infoShape)
+                    .background(colors.card)
+                    .border(1.dp, colors.cardBorder, infoShape)
+                    .clickable(onClick = onInfoClick),
+            ) {
+                val ink = colors.textPrimary
+                androidx.compose.foundation.Canvas(Modifier.size(20.dp)) {
+                    val w = size.width
+                    val stroke = 1.8.dp.toPx()
+                    drawCircle(ink, w / 2 - stroke / 2, androidx.compose.ui.geometry.Offset(w / 2, w / 2), style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
+                    drawCircle(ink, 1.3.dp.toPx(), androidx.compose.ui.geometry.Offset(w / 2, w * 0.3f))
+                    drawLine(ink, androidx.compose.ui.geometry.Offset(w / 2, w * 0.45f), androidx.compose.ui.geometry.Offset(w / 2, w * 0.74f), stroke, androidx.compose.ui.graphics.StrokeCap.Round)
+                }
+            }
+        }
+        if (onImportClick != null) {            val importShape = RoundedCornerShape(dimensions.controlRadius + 2.dp)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .height(48.dp)
+                    .softShadow(importShape)
+                    .clip(importShape)
+                    .background(colors.card)
+                    .border(1.dp, colors.cardBorder, importShape)
+                    .clickable(onClick = onImportClick)
+                    .padding(horizontal = 12.dp),
+            ) {
+                val ink = colors.textPrimary
+                androidx.compose.foundation.Canvas(Modifier.size(18.dp)) {
+                    val w = size.width
+                    val stroke = 1.8.dp.toPx()
+                    drawLine(ink, androidx.compose.ui.geometry.Offset(w / 2, 1f), androidx.compose.ui.geometry.Offset(w / 2, w * 0.68f), stroke)
+                    drawLine(ink, androidx.compose.ui.geometry.Offset(w * 0.28f, w * 0.46f), androidx.compose.ui.geometry.Offset(w / 2, w * 0.68f), stroke)
+                    drawLine(ink, androidx.compose.ui.geometry.Offset(w * 0.72f, w * 0.46f), androidx.compose.ui.geometry.Offset(w / 2, w * 0.68f), stroke)
+                    drawLine(ink, androidx.compose.ui.geometry.Offset(1f, w - 1f), androidx.compose.ui.geometry.Offset(w - 1f, w - 1f), stroke)
+                }
+                Text("Import", style = AppTheme.typography.button, color = ink, modifier = Modifier.padding(start = 6.dp))
+            }
+        }
+        }
         }
     }
     if (showSettings) {
@@ -159,7 +274,6 @@ fun MainTabBar(
             onOpenGlyphSettings = onOpenGlyphSettings,
             onOpenToySettings = onOpenToySettings,
             onOpenNotificationSettings = onOpenNotificationSettings,
-            onRotatePattern = onRotatePattern,
         )
     }
 }
@@ -183,11 +297,11 @@ private fun GlobalSettingsDialog(
     onOpenGlyphSettings: () -> Unit,
     onOpenToySettings: () -> Unit,
     onOpenNotificationSettings: () -> Unit,
-    onRotatePattern: () -> Unit,
 ) {
     val context = LocalContext.current
     val colors = AppTheme.colors
-    var selectedSection by rememberSaveable { mutableStateOf("About us") }
+    val glyphStore = remember { PatternStore(context) }
+    var matrixModel by remember { mutableStateOf(glyphStore.glyphMatrixModel) }
     val version = remember {
         context.packageManager.getPackageInfo(
             context.packageName,
@@ -196,249 +310,331 @@ private fun GlobalSettingsDialog(
     }
     LaunchedEffect(Unit) { onCheckForUpdates() }
 
+    fun status(enabled: Boolean?) = when (enabled) {
+        true -> "Enabled"
+        false -> "Not enabled"
+        null -> "Checking…"
+    }
+
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
             modifier = Modifier
-                .padding(20.dp)
+                .padding(16.dp)
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(22.dp))
-                .background(colors.card)
-                .border(1.dp, colors.cardBorder, RoundedCornerShape(22.dp))
-                .padding(20.dp)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+                .heightIn(max = 680.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(colors.background)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("Settings", style = AppTheme.typography.section, color = colors.textPrimary)
-            Row(
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Settings",
+                    style = AppTheme.typography.section,
+                    color = colors.textPrimary,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = onDismiss) { Text("Done", color = colors.textPrimary) }
+            }
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(colors.surfaceVariant)
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
-                listOf("About us", "Permissions", "Glyph", "Wallpaper").forEach { section ->
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (selectedSection == section) colors.primary else androidx.compose.ui.graphics.Color.Transparent)
-                            .clickable { selectedSection = section }
-                            .padding(vertical = 10.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            section,
-                            style = AppTheme.typography.chip,
-                            color = if (selectedSection == section) colors.onPrimary else colors.textSecondary,
+                SettingsGroup("About") {
+                    SettingsRow(
+                        title = "Version",
+                        subtitle = when {
+                            isCheckingForUpdate -> "Checking for updates…"
+                            availableUpdateVersion != null -> "Version $availableUpdateVersion is available"
+                            else -> "You’re up to date"
+                        },
+                        trailing = { SettingsValue("v$version") },
+                    )
+                    if (availableUpdateVersion != null) {
+                        SettingsRow(title = "Update to $availableUpdateVersion", onClick = onInstallUpdate)
+                    } else if (!isCheckingForUpdate) {
+                        SettingsRow(title = "Check for updates", onClick = onCheckForUpdates)
+                    }
+                }
+                SettingsGroup("Permissions") {
+                    SettingsRow(
+                        title = "Glyph interface",
+                        subtitle = status(glyphEnabled),
+                        onClick = onOpenGlyphSettings,
+                        trailing = { SettingsValue("Open") },
+                    )
+                    SettingsRow(
+                        title = "Always-on Glyph Toy",
+                        subtitle = status(alwaysOnActive),
+                        onClick = onOpenToySettings,
+                        trailing = { SettingsValue("Open") },
+                    )
+                    SettingsRow(
+                        title = "Notification access",
+                        subtitle = status(notificationAccessEnabled),
+                        onClick = onOpenNotificationSettings,
+                        trailing = { SettingsValue("Open") },
+                    )
+                }
+                SettingsGroup("Glyph") {
+                    SettingsRow(
+                        title = "Glyph settings",
+                        subtitle = "Brightness is managed by Nothing OS",
+                        onClick = onOpenGlyphSettings,
+                        trailing = { SettingsValue("Open") },
+                    )
+                    listOf(
+                        PatternStore.MODEL_AUTO to "Auto (detected: ${GlyphDevice.detectedLabel})",
+                        PatternStore.MODEL_PHONE3 to "Phone (3)",
+                        PatternStore.MODEL_4A_PRO to "Phone (4a) Pro",
+                    ).forEach { (value, label) ->
+                        SettingsRow(
+                            title = label,
+                            subtitle = if (value == PatternStore.MODEL_AUTO) "Glyph Matrix, applied the next time Glyph starts" else null,
+                            onClick = {
+                                glyphStore.glyphMatrixModel = value
+                                matrixModel = value
+                            },
+                            trailing = { SettingsRadio(matrixModel == value) },
                         )
                     }
+                }
+                SettingsGroup("Wallpaper") {
+                    SettingsRow(
+                        title = "Keep running while locked",
+                        trailing = { SettingsSwitch(wallpaperKeepRunningWhenLocked, onWallpaperKeepRunningChanged) },
+                    )
+                    SettingsRow(
+                        title = "Wallpaper sound",
+                        trailing = { SettingsSwitch(wallpaperSoundEnabled, onWallpaperSoundChanged) },
+                    )
+                    SettingsRow(
+                        title = "Sound while locked",
+                        subtitle = "Only applies when wallpaper sound is on",
+                        trailing = { SettingsSwitch(wallpaperSoundWhileLocked, onWallpaperSoundWhileLockedChanged) },
+                    )
                 }
             }
-            if (selectedSection == "About us") {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        "What’s updated",
-                        style = AppTheme.typography.cardTitle,
-                        color = colors.textPrimary,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        "v$version",
-                        style = AppTheme.typography.subtitle,
-                        color = colors.textSecondary,
-                    )
-                }
-                Text(
-                    "New Glyph animations and triggers\nNotification controls\nWallpaper and playback fixes",
-                    style = AppTheme.typography.subtitle,
-                    color = colors.textSecondary,
-                )
-                when {
-                    isCheckingForUpdate -> {
-                        Text("Checking for updates…", style = AppTheme.typography.subtitle, color = colors.textSecondary)
-                    }
-                    availableUpdateVersion != null -> {
-                        Text(
-                            "Version $availableUpdateVersion is available.",
-                            style = AppTheme.typography.subtitle,
-                            color = colors.primary,
-                        )
-                        SecondaryActionButton(
-                            text = "Update to $availableUpdateVersion",
-                            onClick = onInstallUpdate,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                    else -> {
-                        Text("You’re up to date.", style = AppTheme.typography.subtitle, color = colors.textSecondary)
-                        SecondaryActionButton(
-                            text = "Check for updates",
-                            onClick = onCheckForUpdates,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                }
-            } else if (selectedSection == "Permissions") {
-                Text("Permissions", style = AppTheme.typography.cardTitle, color = colors.textPrimary)
-                Text("Manage access required by Nothing Lab. Android controls these permissions in system settings.", style = AppTheme.typography.subtitle, color = colors.textSecondary)
-                PermissionSettingRow("Glyph interface", glyphEnabled, onOpenGlyphSettings)
-                PermissionSettingRow("Always-on Glyph Toy", alwaysOnActive, onOpenToySettings)
-                PermissionSettingRow("Notification access", notificationAccessEnabled, onOpenNotificationSettings)
-            } else if (selectedSection == "Glyph") {
-                Text("Glyph settings", style = AppTheme.typography.cardTitle, color = colors.textPrimary)
-                Text(
-                    "These controls apply to the active Glyph pattern.",
-                    style = AppTheme.typography.subtitle,
-                    color = colors.textSecondary,
-                )
-                Text(
-                    "Brightness is managed by Nothing OS Glyph settings.",
-                    style = AppTheme.typography.subtitle,
-                    color = colors.textSecondary,
-                )
-                SecondaryActionButton(
-                    text = "Open Glyph settings",
-                    onClick = onOpenGlyphSettings,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                SecondaryActionButton(
-                    text = "Rotate pattern",
-                    onClick = onRotatePattern,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Text(
-                    when (alwaysOnActive) {
-                        true -> "Always-on Glyph Toy is active in Nothing OS."
-                        false -> "Always-on Glyph Toy is not active."
-                        null -> "Always-on Glyph Toy status is unavailable."
-                    },
-                    style = AppTheme.typography.subtitle,
-                    color = colors.textSecondary,
-                )
-                SecondaryActionButton(
-                    text = if (alwaysOnActive == true) "Manage Always-on Glyph Toy" else "Open Always-on Glyph Toy",
-                    onClick = onOpenToySettings,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            } else {
-                Text("Wallpaper settings", style = AppTheme.typography.cardTitle, color = colors.textPrimary)
-                Text(
-                    "Control playback and audio for your live wallpaper.",
-                    style = AppTheme.typography.subtitle,
-                    color = colors.textSecondary,
-                )
-                WallpaperSettingRow(
-                    title = "Keep running while locked",
-                    enabled = wallpaperKeepRunningWhenLocked,
-                    onChanged = onWallpaperKeepRunningChanged,
-                )
-                WallpaperSettingRow(
-                    title = "Wallpaper sound",
-                    enabled = wallpaperSoundEnabled,
-                    onChanged = onWallpaperSoundChanged,
-                )
-                WallpaperSettingRow(
-                    title = "Sound while locked",
-                    enabled = wallpaperSoundWhileLocked,
-                    onChanged = onWallpaperSoundWhileLockedChanged,
-                )
-                Text(
-                    "Sound while locked only has an effect when Wallpaper sound is enabled.",
-                    style = AppTheme.typography.subtitle,
-                    color = colors.textSecondary,
-                )
-            }
-            TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) { Text("Done", color = colors.primary) }
         }
     }
 }
 
+/** A titled group: rows share one rounded surface, separated by hairlines. */
 @Composable
-private fun WallpaperSettingRow(
+private fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
+    val colors = AppTheme.colors
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            title,
+            style = AppTheme.typography.category,
+            color = colors.textSecondary,
+            modifier = Modifier.padding(start = 4.dp),
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(colors.divider),
+            verticalArrangement = Arrangement.spacedBy(1.dp),
+            content = content,
+        )
+    }
+}
+
+@Composable
+private fun SettingsRow(
     title: String,
-    enabled: Boolean,
-    onChanged: (Boolean) -> Unit,
+    subtitle: String? = null,
+    onClick: (() -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = AppTheme.colors
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(colors.surfaceVariant)
-            .border(1.dp, colors.cardBorder, RoundedCornerShape(14.dp))
-            .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(title, style = AppTheme.typography.subtitle, color = colors.textPrimary, modifier = Modifier.weight(1f))
-        SecondaryActionButton(
-            text = if (enabled) "Enabled" else "Disabled",
-            onClick = { onChanged(!enabled) },
-            accent = enabled,
-        )
-    }
-}
-
-@Composable
-private fun PermissionSettingRow(
-    title: String,
-    enabled: Boolean?,
-    onAction: () -> Unit,
-) {
-    val colors = AppTheme.colors
-    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(colors.surfaceVariant)
-            .border(1.dp, colors.cardBorder, RoundedCornerShape(14.dp))
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+            .background(colors.card)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(title, style = AppTheme.typography.cardTitle, color = colors.textPrimary)
-                Text(
-                    when (enabled) {
-                        true -> "Enabled"
-                        false -> "Not enabled"
-                        null -> "Checking…"
-                    },
-                    style = AppTheme.typography.subtitle,
-                    color = if (enabled == true) colors.primary else colors.textSecondary,
-                )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = AppTheme.typography.subtitle, color = colors.textPrimary)
+            if (subtitle != null) {
+                Text(subtitle, style = AppTheme.typography.category, color = colors.textSecondary)
             }
-            SecondaryActionButton("Open settings", onAction)
+        }
+        if (trailing != null) {
+            Spacer(Modifier.width(12.dp))
+            trailing()
         }
     }
 }
 
 @Composable
-private fun MainTab(
-    label: String,
-    selected: Boolean,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    val colors = AppTheme.colors
-    val shape = RoundedCornerShape(14.dp)
+private fun SettingsValue(text: String) {
+    Text(text, style = AppTheme.typography.category, color = AppTheme.colors.textSecondary)
+}
 
+@Composable
+private fun SettingsSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
+    val colors = AppTheme.colors
+    Switch(
+        checked = checked,
+        onCheckedChange = onChange,
+        colors = SwitchDefaults.colors(
+            checkedThumbColor = colors.onPrimary,
+            checkedTrackColor = colors.primary,
+            uncheckedThumbColor = colors.textSecondary,
+            uncheckedTrackColor = colors.surfaceVariant,
+            uncheckedBorderColor = colors.divider,
+        ),
+    )
+}
+
+@Composable
+private fun SettingsRadio(selected: Boolean) {
+    val colors = AppTheme.colors
     Box(
         contentAlignment = Alignment.Center,
-        modifier = modifier
-            .height(36.dp)
-            .clip(shape)
-            .background(if (selected) colors.primary else androidx.compose.ui.graphics.Color.Transparent)
-            .semantics { this.selected = selected }
-            .clickable(role = Role.Tab, onClick = onClick),
+        modifier = Modifier
+            .size(20.dp)
+            .border(2.dp, if (selected) colors.primary else colors.textMuted, androidx.compose.foundation.shape.CircleShape),
     ) {
-        Text(
-            text = label,
-            style = AppTheme.typography.chip,
-            color = if (selected) colors.onPrimary else colors.chipUnselectedText,
-        )
+        if (selected) {
+            Box(
+                Modifier
+                    .size(10.dp)
+                    .clip(androidx.compose.foundation.shape.CircleShape)
+                    .background(colors.primary),
+            )
+        }
+    }
+}
+/** Floating bottom navigation: a rounded bar above the content; the selected tab is an outlined pill with icon + label. */
+@Composable
+fun MainBottomBar(selectedTab: Int, onTabSelected: (Int) -> Unit, modifier: Modifier = Modifier) {
+    val colors = AppTheme.colors
+    val barShape = RoundedCornerShape(32.dp)
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 10.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(64.dp)
+                .barShadow(barShape)
+                .clip(barShape)
+                .background(colors.card)
+                .border(1.dp, colors.divider, barShape)
+                .padding(horizontal = 8.dp),
+        ) {
+            MAIN_TAB_LABELS.forEachIndexed { index, label ->
+                val selected = selectedTab == index
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(barShape)
+                        .semantics { this.selected = selected }
+                        .clickable(role = Role.Tab) { onTabSelected(index) },
+                ) {
+                    if (selected) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .height(44.dp)
+                                .clip(RoundedCornerShape(22.dp))
+                                .background(colors.primary.copy(alpha = 0.10f))
+                                .border(1.5.dp, colors.primary, RoundedCornerShape(22.dp))
+                                .padding(horizontal = 14.dp),
+                        ) {
+                            NavIcon(index = index, tint = colors.textPrimary)
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = label,
+                                style = AppTheme.typography.category,
+                                color = colors.textPrimary,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                            )
+                        }
+                    } else {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            NavIcon(index = index, tint = colors.textSecondary)
+                            Text(
+                                text = label,
+                                style = AppTheme.typography.category,
+                                color = colors.textSecondary,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Modifier.barShadow(shape: androidx.compose.ui.graphics.Shape): Modifier =
+    this.shadow(
+        elevation = 12.dp,
+        shape = shape,
+        clip = false,
+        ambientColor = AppTheme.colors.shadow.copy(alpha = 0.10f),
+        spotColor = AppTheme.colors.shadow.copy(alpha = 0.22f),
+    )
+/** Drawn by hand: only the core icon set is a dependency. 0 = widgets grid, 1 = image, 2 = dashed ring. */
+@Composable
+private fun NavIcon(index: Int, tint: androidx.compose.ui.graphics.Color) {
+    Canvas(modifier = Modifier.size(22.dp)) {
+        val u = size.width / 24f
+        val stroke = Stroke(width = 2f * u, cap = StrokeCap.Round)
+        when (index) {
+            0 -> listOf(3f to 3f, 13f to 3f, 3f to 13f, 13f to 13f).forEach { (x, y) ->
+                drawRoundRect(
+                    color = tint,
+                    topLeft = Offset(x * u, y * u),
+                    size = Size(8f * u, 8f * u),
+                    cornerRadius = CornerRadius(2f * u),
+                )
+            }
+            1 -> {
+                drawRoundRect(
+                    color = tint,
+                    topLeft = Offset(3f * u, 3f * u),
+                    size = Size(18f * u, 18f * u),
+                    cornerRadius = CornerRadius(3f * u),
+                    style = stroke,
+                )
+                val hills = Path().apply {
+                    moveTo(5f * u, 17f * u)
+                    lineTo(10f * u, 12f * u)
+                    lineTo(14f * u, 16f * u)
+                    lineTo(16f * u, 14f * u)
+                    lineTo(19f * u, 17f * u)
+                }
+                drawPath(hills, color = tint, style = stroke)
+            }
+            else -> repeat(4) { i ->
+                drawArc(
+                    color = tint,
+                    startAngle = i * 90f + 12f,
+                    sweepAngle = 56f,
+                    useCenter = false,
+                    topLeft = Offset(3f * u, 3f * u),
+                    size = Size(18f * u, 18f * u),
+                    style = Stroke(width = 2.4f * u, cap = StrokeCap.Round),
+                )
+            }
+        }
     }
 }

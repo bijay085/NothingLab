@@ -1,0 +1,4 @@
+<resources>
+    <string name="widget_stopwatch_name">Stopwatch</string>
+    <string name="widget_stopwatch_description">Start, pause and reset right from the home screen</string>
+</resources>

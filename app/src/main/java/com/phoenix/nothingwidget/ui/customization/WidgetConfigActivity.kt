@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import com.phoenix.nothingwidget.core.widget_config.WidgetCustomization
+import com.phoenix.nothingwidget.core.widget_state.launchWidgetWork
 import com.phoenix.nothingwidget.ui.components.BackgroundPattern
 import com.phoenix.nothingwidget.ui.data.ThemePreferences
 import com.phoenix.nothingwidget.ui.theme.AppTheme
@@ -95,7 +96,8 @@ abstract class WidgetConfigActivity : ComponentActivity() {
 
     private fun finishWithOk() {
         // Ensure the (possibly just-added) widget renders with the saved style.
-        customization.refresh(applicationContext)
+        val app = applicationContext
+        launchWidgetWork("WidgetConfig") { customization.refresh(app) }
         setResult(RESULT_OK, resultIntent())
         finish()
     }

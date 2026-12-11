@@ -1,7 +1,9 @@
 package com.phoenix.nothingwidget.ui
 
+import com.phoenix.nothingwidget.ui.theme.FloatingBarInset
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,19 +17,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.foundation.border
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -39,23 +33,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.phoenix.nothingwidget.R
-import com.phoenix.nothingwidget.ui.components.BackgroundPattern
 import com.phoenix.nothingwidget.ui.components.CategoryFilter
 import com.phoenix.nothingwidget.ui.components.SectionEntry
 import com.phoenix.nothingwidget.ui.components.SectionGroupCard
 import com.phoenix.nothingwidget.ui.components.ThemeToggleIcon
-import com.phoenix.nothingwidget.ui.components.WidgetList
+import com.phoenix.nothingwidget.ui.components.screenArc
+import com.phoenix.nothingwidget.ui.components.widgetListItems
 import com.phoenix.nothingwidget.ui.model.LibraryFilter
 import com.phoenix.nothingwidget.ui.model.WidgetItem
 import com.phoenix.nothingwidget.ui.theme.AppTheme
 import com.phoenix.nothingwidget.ui.theme.AppThemeMode
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun WidgetLibraryScreen(
     themeMode: AppThemeMode,
@@ -76,11 +69,15 @@ fun WidgetLibraryScreen(
     onOpenFavorites: () -> Unit,
     onOpenSettings: () -> Unit,
     searchQuery: String = "",
+    filterLabel: String = "All",
+    showFilterSheet: Boolean = false,
+    onFilterSheetChange: (Boolean) -> Unit = {},
+    onFilterSelected: (String) -> Unit = {},
 ) {
     val colors = AppTheme.colors
     val dimensions = AppTheme.dimensions
     val filters = remember(catalog) { LibraryFilter.tabsFor(catalog) }
-    var selectedFilter by remember { mutableStateOf<LibraryFilter>(LibraryFilter.All) }
+    val selectedFilter: LibraryFilter = filters.firstOrNull { it.label == filterLabel } ?: LibraryFilter.All
     val query = searchQuery
     val searching = query.isNotBlank()
 
@@ -100,7 +97,40 @@ fun WidgetLibraryScreen(
                     widget.metadata.tags.any { it.contains(q, ignoreCase = true) }
             }
         }
-        filtered.sortedBy { it.name.lowercase() }
+        // Glyph Carousel is pinned to the top of the list, right after the My Widgets card.
+        filtered.sortedWith(compareBy({ it.id != "glyph_list_widget" }, { it.name.lowercase() }))
+    }
+
+    if (showFilterSheet) {
+        androidx.compose.material3.ModalBottomSheet(
+            onDismissRequest = { onFilterSheetChange(false) },
+            containerColor = colors.surface,
+        ) {
+            Column(modifier = Modifier.padding(horizontal = dimensions.large).padding(bottom = dimensions.large)) {
+                filters.forEach { filter ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                onFilterSelected(filter.label)
+                                onFilterSheetChange(false)
+                            }
+                            .padding(vertical = 14.dp),
+                    ) {
+                        Text(
+                            if (filter == LibraryFilter.All && selectedFilter != LibraryFilter.All) "Clear filter" else filter.label,
+                            style = AppTheme.typography.cardTitle,
+                            color = colors.textPrimary,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (filter == selectedFilter) {
+                            Icon(Icons.Filled.Check, contentDescription = "Selected", tint = colors.textPrimary)
+                        }
+                    }
+                }
+            }
+        }
     }
 
     Box(
@@ -110,7 +140,8 @@ fun WidgetLibraryScreen(
                 brush = Brush.verticalGradient(
                     colors = listOf(colors.background, colors.backgroundMuted),
                 ),
-            ),
+            )
+            .screenArc(),
     ) {
         Column(
             modifier = Modifier
@@ -122,31 +153,26 @@ fun WidgetLibraryScreen(
                     themeMode = themeMode,
                     onThemeModeChange = onThemeModeChange,
                     onOpenSettings = onOpenSettings,
-                    compact = false,
                 )
                 Spacer(modifier = Modifier.height(dimensions.headerToTabs))
             }
 
             Spacer(modifier = Modifier.height(dimensions.small + 4.dp))
 
-            CategoryFilter(
-                filters = filters,
-                selected = selectedFilter,
-                onSelected = { selectedFilter = it },
-            )
 
             Spacer(modifier = Modifier.height(dimensions.tabsToContent))
 
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = dimensions.large)
-                    .padding(bottom = dimensions.large + dimensions.medium),
-                verticalArrangement = Arrangement.spacedBy(dimensions.itemSpacing),
+            androidx.compose.foundation.lazy.LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                    start = dimensions.large,
+                    end = dimensions.large,
+                    bottom = dimensions.large + dimensions.medium + FloatingBarInset.value,
+                ),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (searching) {
-                    WidgetList(
+                    widgetListItems(
                         title = "Results",
                         widgets = categoryWidgets,
                         favoriteIds = favoriteIds,
@@ -160,7 +186,7 @@ fun WidgetLibraryScreen(
                     )
                 } else when (val filter = selectedFilter) {
                     LibraryFilter.All -> {
-                        if (!isLoading) {
+                        if (!isLoading) item(key = "my-widgets", contentType = "group") {
                             SectionGroupCard(
                                 title = "My Widgets",
                                 summary = "$installedTypeCount installed · $recentCount new · $favoriteCount favorites",
@@ -187,8 +213,8 @@ fun WidgetLibraryScreen(
                             )
                         }
 
-                        WidgetList(
-                            title = "All Widgets",
+                        widgetListItems(
+                            title = null,
                             widgets = categoryWidgets,
                             favoriteIds = favoriteIds,
                             emptyTitle = "No widgets",
@@ -202,7 +228,7 @@ fun WidgetLibraryScreen(
                     }
 
                     is LibraryFilter.Category -> {
-                        WidgetList(
+                        widgetListItems(
                             title = filter.label,
                             widgets = categoryWidgets,
                             favoriteIds = favoriteIds,
@@ -215,101 +241,6 @@ fun WidgetLibraryScreen(
                             skeletonCount = 3,
                         )
                     }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun CompactLibraryToolbar(
-    query: String,
-    onQueryChange: (String) -> Unit,
-) {
-    SearchField(
-        query = query,
-        onQueryChange = onQueryChange,
-        modifier = Modifier.padding(horizontal = AppTheme.dimensions.large, vertical = 8.dp),
-    )
-}
-
-@Composable
-private fun SearchField(
-    query: String,
-    onQueryChange: (String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = AppTheme.colors
-    val typography = AppTheme.typography
-    val shape = RoundedCornerShape(999.dp)
-    var focused by remember { mutableStateOf(false) }
-    val active = focused || query.isNotEmpty()
-    val borderColor = if (active) colors.primary else colors.cardBorder
-    val glowAlpha = if (colors.isDark) 0.55f else 0.35f
-
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier
-            .fillMaxWidth()
-            .height(42.dp)
-            .then(
-                if (active) {
-                    Modifier.shadow(
-                        elevation = 14.dp,
-                        shape = shape,
-                        ambientColor = colors.primary.copy(alpha = glowAlpha),
-                        spotColor = colors.primary.copy(alpha = glowAlpha),
-                    )
-                } else {
-                    Modifier
-                },
-            )
-            .clip(shape)
-            .background(colors.card)
-            .border(width = if (active) 1.5.dp else 1.dp, color = borderColor, shape = shape)
-            .padding(start = 14.dp, end = 6.dp),
-    ) {
-        Icon(
-            imageVector = Icons.Default.Search,
-            contentDescription = null,
-            tint = if (active) colors.primary else colors.textMuted,
-            modifier = Modifier.size(20.dp),
-        )
-        Spacer(modifier = Modifier.width(10.dp))
-        Box(modifier = Modifier.weight(1f)) {
-            if (query.isEmpty()) {
-                Text(text = "Search widgets", style = typography.subtitle, color = colors.textMuted)
-            }
-            BasicTextField(
-                value = query,
-                onValueChange = onQueryChange,
-                singleLine = true,
-                textStyle = typography.subtitle.copy(color = colors.textPrimary),
-                cursorBrush = SolidColor(colors.primary),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .onFocusChanged { focused = it.isFocused },
-            )
-        }
-        if (query.isNotEmpty()) {
-            IconButton(
-                onClick = { onQueryChange("") },
-                modifier = Modifier.size(36.dp),
-            ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(26.dp)
-                        .clip(CircleShape)
-                        .background(colors.surfaceVariant),
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = "Clear search",
-                        tint = colors.textPrimary,
-                        modifier = Modifier.size(16.dp),
-                    )
                 }
             }
         }
@@ -332,7 +263,6 @@ private fun LibraryHeader(
     themeMode: AppThemeMode,
     onThemeModeChange: (AppThemeMode) -> Unit,
     onOpenSettings: () -> Unit,
-    compact: Boolean,
 ) {
     val colors = AppTheme.colors
     val typography = AppTheme.typography
@@ -343,28 +273,23 @@ private fun LibraryHeader(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = dimensions.large)
-            .padding(
-                top = if (compact) dimensions.small else dimensions.large,
-                bottom = dimensions.small,
-            ),
+            .padding(top = dimensions.large, bottom = dimensions.small),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            if (!compact) {
-                Image(
-                    painter = painterResource(id = R.drawable.ic_nothing_widget_icon),
-                    contentDescription = null,
-                    modifier = Modifier
-                        .size(iconSize)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(colors.surface),
-                )
-                Spacer(modifier = Modifier.width(14.dp))
-            }
+            Image(
+                painter = painterResource(id = R.drawable.ic_nothing_widget_icon),
+                contentDescription = null,
+                modifier = Modifier
+                    .size(iconSize)
+                    .clip(RoundedCornerShape(dimensions.controlRadius))
+                    .background(colors.surface),
+            )
+            Spacer(modifier = Modifier.width(14.dp))
             Text(
-                text = if (compact) "Widgets" else "Nothing Widget",
+                text = "Nothing Widget",
                 style = typography.title,
                 color = colors.textPrimary,
                 modifier = Modifier.weight(1f),
@@ -392,13 +317,13 @@ private fun LibraryHeader(
             )
         }
 
-        Spacer(modifier = Modifier.height(if (compact) 4.dp else dimensions.small))
+        Spacer(modifier = Modifier.height(dimensions.small))
 
         Text(
             text = "Browse, favorite, and add widgets",
             style = typography.subtitle,
             color = colors.textSecondary,
-            modifier = Modifier.padding(start = if (compact) 0.dp else iconSize + 14.dp),
+            modifier = Modifier.padding(start = iconSize + 14.dp),
         )
     }
 }

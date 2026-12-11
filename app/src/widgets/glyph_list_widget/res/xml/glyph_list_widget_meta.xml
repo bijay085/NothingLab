@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<widget description="Step through your Glyphs with the arrows; the one in the middle is active">
+    <tag label="4&#215;2" />
+    <tag label="Resizable" />
+    <tag label="Glyph" />
+</widget>

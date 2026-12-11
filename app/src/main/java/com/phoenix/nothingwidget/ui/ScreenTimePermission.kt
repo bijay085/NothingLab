@@ -1,7 +1,6 @@
 package com.phoenix.nothingwidget.ui
 
 import android.content.Context
-import android.content.Intent
 import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -13,10 +12,10 @@ import com.phoenix.nothingwidget.widgets.screen_time_large.ScreenTimeLargeWidget
 /** Opens the system Usage Access screen (PACKAGE_USAGE_STATS is not a runtime dialog). */
 fun requestScreenTimeUsageAccess(context: Context) {
     try {
-        context.startActivity(ScreenTimeRepository.usageAccessSettingsIntent())
+        context.startActivity(ScreenTimeRepository.usageAccessSettingsIntent(context))
         Toast.makeText(
             context,
-            "Turn on usage access for Nothing Widget to show screen time.",
+            "Turn on usage access for Nothing Lab to show screen time.",
             Toast.LENGTH_LONG,
         ).show()
     } catch (_: Exception) {

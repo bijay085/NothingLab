@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<widget description="The time in dot-matrix digits">
+    <tag label="4&#215;2" />
+    <tag label="Glyph" />
+</widget>

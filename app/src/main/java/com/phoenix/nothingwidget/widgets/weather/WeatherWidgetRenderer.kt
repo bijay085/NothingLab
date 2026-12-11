@@ -3,10 +3,8 @@ package com.phoenix.nothingwidget.widgets.weather
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
-import android.util.Log
 import android.util.TypedValue
 import android.widget.RemoteViews
-import androidx.annotation.ColorInt
 import com.phoenix.nothingwidget.R
 import com.phoenix.nothingwidget.core.widget_config.ElementStyleConfig
 import com.phoenix.nothingwidget.core.widget_config.StylePresets
@@ -23,7 +21,6 @@ import com.phoenix.nothingwidget.core.widget_config.tintImage
  */
 object WeatherWidgetRenderer {
 
-    private const val TAG = "WEATHER_RENDER"
     private const val EMPTY_CONDITION = "-"
     private const val NO_TINT = 0x00000000
 
@@ -118,7 +115,6 @@ object WeatherWidgetRenderer {
     ): RemoteViews {
         val parts = WeatherTemperature.formatParts(context, weather.temperatureCelsius)
         val condition = weather.condition.trim().ifBlank { EMPTY_CONDITION }
-        Log.d(TAG, "location=${weather.location} temp=${parts.value}${parts.unit} condition=$condition")
 
         val temperature = config.element(WeatherCustomization.ELEMENT_TEMPERATURE)
         val unit = config.element(WeatherCustomization.ELEMENT_UNIT)

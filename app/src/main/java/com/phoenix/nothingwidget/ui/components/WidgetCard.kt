@@ -16,6 +16,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -47,18 +51,25 @@ fun WidgetCard(
     val typography = AppTheme.typography
     val dimensions = AppTheme.dimensions
     val cardShape = RoundedCornerShape(dimensions.cornerRadius)
-    val elevation = if (colors.isDark) 5.dp else 8.dp
     var showPreviewDialog by remember { mutableStateOf(false) }
+
+    // Dark: flat card on true black (a shadow would be invisible yet still cost a render pass).
+    // Light: a very soft lift so white cards separate from the paper background.
+    val lift = if (colors.isDark) {
+        Modifier
+    } else {
+        Modifier.shadow(
+            elevation = 6.dp,
+            shape = cardShape,
+            ambientColor = colors.shadow.copy(alpha = 0.05f),
+            spotColor = colors.shadow.copy(alpha = 0.12f),
+        )
+    }
 
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .shadow(
-                elevation = elevation,
-                shape = cardShape,
-                ambientColor = colors.shadow.copy(alpha = if (colors.isDark) 0.20f else 0.10f),
-                spotColor = colors.shadow.copy(alpha = if (colors.isDark) 0.26f else 0.12f),
-            )
+            .then(lift)
             .clip(cardShape)
             .background(colors.card)
             .cardDecoration()
@@ -93,10 +104,11 @@ fun WidgetCard(
                             .clip(CircleShape)
                             .clickable(onClick = onFavoriteClick),
                     ) {
-                        Text(
-                            text = if (isFavorite) "♥" else "♡",
-                            style = typography.cardTitle,
-                            color = if (isFavorite) colors.primary else colors.textMuted,
+                        Icon(
+                            imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                            contentDescription = if (isFavorite) "Remove from favorites" else "Add to favorites",
+                            tint = if (isFavorite) colors.accent else colors.textMuted,
+                            modifier = Modifier.size(18.dp),
                         )
                     }
                 }
@@ -111,13 +123,13 @@ fun WidgetCard(
                     overflow = TextOverflow.Ellipsis,
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 WidgetTagRow(tags = tags)
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
         if (onCustomizeClick != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -134,7 +146,7 @@ fun WidgetCard(
             }
         } else {
             PrimaryActionButton(
-                text = "Add to Home Screen",
+                text = "Add to Home",
                 onClick = onAddToHomeClick,
                 modifier = Modifier.fillMaxWidth(),
             )

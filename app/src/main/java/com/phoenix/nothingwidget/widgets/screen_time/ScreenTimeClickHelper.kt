@@ -52,7 +52,7 @@ object ScreenTimeClickHelper {
 
     private fun resolve(context: Context): Intent {
         if (!ScreenTimeRepository.hasUsageAccess(context)) {
-            return ScreenTimeRepository.usageAccessSettingsIntent()
+            return ScreenTimeRepository.usageAccessSettingsIntent(context)
         }
 
         val pm = context.packageManager

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_countdown_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="center_vertical"
+    android:orientation="vertical"
+    android:padding="16dp"
+    android:background="@drawable/utility_widget_background">
+        <TextView android:id="@+id/cd_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="serif" android:includeFontPadding="false" android:text="COUNTDOWN" android:textColor="#A5A5A5" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" />
+        <TextView android:id="@+id/cd_days" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="serif" android:includeFontPadding="false" android:text="23" android:textColor="#FFFFFF" android:textSize="44sp" android:textStyle="bold" android:layout_marginTop="2dp" />
+        <TextView android:id="@+id/cd_caption" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="serif" android:includeFontPadding="false" android:text="DAYS LEFT" android:textColor="#A5A5A5" android:textSize="12sp" android:layout_marginTop="4dp" />
+</LinearLayout>

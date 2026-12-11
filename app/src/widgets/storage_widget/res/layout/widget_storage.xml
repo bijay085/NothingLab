@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_storage_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="center_vertical"
+    android:orientation="vertical"
+    android:padding="16dp"
+    android:background="@drawable/utility_widget_background">
+        <TextView android:id="@+id/st_storage_title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="serif" android:includeFontPadding="false" android:text="STORAGE  64.0 / 128.0 GB" android:textColor="#A5A5A5" android:textSize="12sp"  />
+        <TextView android:id="@+id/st_storage_bar" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="serif" android:includeFontPadding="false" android:text="&#9679;" android:textColor="#333333" android:textSize="13sp" android:layout_marginTop="4dp" />
+        <TextView android:id="@+id/st_ram_title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="serif" android:includeFontPadding="false" android:text="RAM  5.1 / 8.0 GB" android:textColor="#A5A5A5" android:textSize="12sp" android:layout_marginTop="14dp" />
+        <TextView android:id="@+id/st_ram_bar" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="serif" android:includeFontPadding="false" android:text="&#9679;" android:textColor="#333333" android:textSize="13sp" android:layout_marginTop="4dp" />
+</LinearLayout>

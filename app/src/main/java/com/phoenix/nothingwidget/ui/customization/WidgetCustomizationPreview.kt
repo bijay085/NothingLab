@@ -44,7 +44,7 @@ fun WidgetCustomizationPreview(
     config: WidgetCustomizationConfig,
 ) {
     val colors = AppTheme.colors
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(16.dp)
     val density = LocalDensity.current
     val hostPx = remember(density) { with(density) { PREVIEW_HOST_SIZE.roundToPx() } }
     var previewTick by remember(customization.widgetId) { mutableStateOf(0L) }

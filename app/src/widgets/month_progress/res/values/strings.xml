@@ -1,0 +1,4 @@
+<resources>
+    <string name="widget_month_progress_name">Month Progress</string>
+    <string name="widget_month_progress_description">This month as a dot calendar, with percent done and days left</string>
+</resources>

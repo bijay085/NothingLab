@@ -38,7 +38,7 @@ import com.phoenix.nothingwidget.ui.theme.AppTheme
 @Composable
 fun SkeletonBox(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(10.dp),
+    shape: Shape = RoundedCornerShape(12.dp),
 ) {
     val colors = AppTheme.colors
     val base = if (colors.isDark) {
@@ -83,7 +83,7 @@ fun WidgetPreviewSkeleton(
     circular: Boolean = false,
 ) {
     val displaySize = size + 16.dp
-    val shape: Shape = if (circular) CircleShape else RoundedCornerShape(20.dp)
+    val shape: Shape = if (circular) CircleShape else RoundedCornerShape(12.dp)
     SkeletonBox(
         modifier = modifier.size(displaySize),
         shape = shape,
@@ -166,18 +166,45 @@ fun WidgetCardSkeleton(
                 modifier = Modifier
                     .weight(1f)
                     .height(dimensions.buttonHeight),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
             )
             SkeletonBox(
                 modifier = Modifier
                     .weight(1f)
                     .height(dimensions.buttonHeight),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
             )
         }
     }
 }
 
+/** Row-card placeholder matching the widget list rows. */
+@Composable
+fun WidgetRowSkeleton(modifier: Modifier = Modifier) {
+    val colors = AppTheme.colors
+    val shape = RoundedCornerShape(16.dp)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(colors.card)
+            .border(1.dp, colors.cardBorder, shape)
+            .padding(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        WidgetPreviewSkeleton(size = 56.dp)
+        Spacer(Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            SkeletonBox(Modifier.fillMaxWidth(0.5f).height(16.dp), RoundedCornerShape(6.dp))
+            Spacer(Modifier.height(8.dp))
+            SkeletonBox(Modifier.fillMaxWidth(0.85f).height(11.dp), RoundedCornerShape(6.dp))
+            Spacer(Modifier.height(10.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SkeletonBox(Modifier.width(70.dp).height(11.dp), RoundedCornerShape(6.dp))
+            }
+        }
+    }
+}
 @Composable
 fun WidgetListSkeleton(
     title: String? = "Widgets",
@@ -190,7 +217,7 @@ fun WidgetListSkeleton(
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(dimensions.itemSpacing),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (title != null) {
             Text(
@@ -199,9 +226,7 @@ fun WidgetListSkeleton(
                 color = colors.textPrimary,
             )
         }
-        repeat(count) { index ->
-            WidgetCardSkeleton(circularPreview = index == 0)
-        }
+        repeat(count) { WidgetRowSkeleton() }
     }
 }
 
@@ -215,7 +240,7 @@ fun CustomizationScreenSkeleton(
     val colors = AppTheme.colors
     val typography = AppTheme.typography
     val dimensions = AppTheme.dimensions
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(12.dp)
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -244,9 +269,9 @@ fun CustomizationScreenSkeleton(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(12.dp))
                     .background(colors.card)
-                    .border(1.dp, colors.cardBorder, RoundedCornerShape(16.dp))
+                    .border(1.dp, colors.cardBorder, RoundedCornerShape(12.dp))
                     .padding(dimensions.cardPadding),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {

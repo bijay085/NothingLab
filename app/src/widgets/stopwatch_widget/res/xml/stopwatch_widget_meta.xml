@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<widget description="Start, pause and reset right from the home screen">
+    <tag label="2&#215;2" />
+    <tag label="Interactive" />
+</widget>

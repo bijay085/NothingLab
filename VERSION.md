@@ -58,6 +58,39 @@ Always use `X.Y.Z` as the placeholder version below, never a real version number
 
 ---
 
+## Unreleased
+
+### Newly Added
+- Widgets: Month Progress, showing the month as a dot calendar with percent done and days left.
+- Widgets: Battery, World Clock, Moon Phase, Sunrise & Sunset, Counter, Quick Note, Stopwatch, Dice & Coin, Glyph Preview, Next Event and Storage & RAM.
+- Glyph Matrix: scheduled triggers (Coffee, Work, Cigarette Puff, Weight Training, Night Night) can be limited to chosen days of the week.
+- Glyph Matrix: Anchor 4a, Signal, House, Mercedes, Home, Threads, Batman 2, Deepseek Whale, Claude Code, Snail, Fox, Paw and Among Us designs.
+- Widgets: Glyph Clock, Glyph of the Day, Habit Streak, Water Tracker, Countdown, Daily Thought, Magic 8-Ball and Day Progress.
+- Refreshed design: true-black dark theme and paper-white light theme, sharper corners, crisp monochrome buttons and tabs, cleaner labels, and Glyph previews that show the real 137-LED circular matrix with lit LEDs glowing like the phone.
+
+### Fixes
+- Always-on Glyph uses less battery while animations, rotation, notifications or the charging animation are showing.
+- Glyph library scrolls more smoothly, and thumbnails you have already seen appear instantly.
+- Selecting, previewing and switching Glyph designs, and moving the brightness slider, respond faster.
+- Widgets no longer briefly freeze the home screen when they load after a restart or after the app has been idle.
+- Widget taps (Focus Session, page switching, flashlight, Bottle Flip, Fidget Spinner) respond faster, and Bottle Flip / Fidget Spinner can no longer get stuck and ignore taps.
+- Photo wallpapers use much less memory, so other apps are less likely to be closed in the background.
+- Smaller app download and slightly faster startup.
+- Screen Time, Screen Time Large and Device Health widgets no longer wake the phone every minute while the screen is off; they refresh as soon as you turn the screen on.
+- Weather widget no longer re-downloads weather every time the app is opened or the home screen reloads, waits for an internet connection instead of retrying offline, and never uses GPS for background refreshes.
+- Notification Glyphs now show while the Charging Glyph is active; before, they were hidden for as long as the phone was charging.
+- Always-on Glyph checks scheduled triggers once every few seconds instead of on every animation frame.
+- Always-on Glyph wakes only when the image actually changes, instead of checking every second or every 40 ms. Static (single-frame) designs now sleep until the next minute instead of waking about 25 times a second.
+- Video and GIF wallpapers pause behind open apps and when the screen is off (video sound keeps playing if "sound while locked" is on).
+- Downloaded update files are deleted automatically instead of piling up in storage.
+- Choosing a new wallpaper removes the old wallpaper video left over from earlier versions, and a failed copy can no longer break the current wallpaper.
+- Imported custom animations no longer slow down every settings change and notification, and re-importing one while it's selected now updates the Always-on Glyph immediately.
+- Each new message triggers the notification Glyph once instead of twice, and background notifications such as "Checking for new messages" no longer trigger it.
+- App icon uses much less memory.
+- Correction to the 0.4.0 notes: the Nothing, Bulb and Glyph Beat animations listed there were never available in the app. Their files were made for Phone (3) and don't work on Phone (4a) Pro, so they have been removed along with an unused Minecraft TNT file, making the app smaller.
+
+---
+
 ## [0.5.0] - 2026-12-08
 
 ### Newly Added

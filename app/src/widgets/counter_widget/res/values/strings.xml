@@ -1,0 +1,4 @@
+<resources>
+    <string name="widget_counter_name">Counter</string>
+    <string name="widget_counter_description">Tap to count up; minus and reset buttons included</string>
+</resources>

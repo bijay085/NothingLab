@@ -36,9 +36,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import dev.personal.glyphlab.GlyphDevice
+import dev.personal.glyphlab.PatternStore
 import com.phoenix.nothingwidget.core.settings.SettingsRepository
 import com.phoenix.nothingwidget.core.settings.TemperatureUnit
-import com.phoenix.nothingwidget.core.settings.TimeFormat
 import com.phoenix.nothingwidget.ui.components.BackButton
 import com.phoenix.nothingwidget.ui.components.cardDecoration
 import com.phoenix.nothingwidget.ui.theme.AppTheme
@@ -57,8 +58,8 @@ fun SettingsScreen(
     val typography = AppTheme.typography
     val dimensions = AppTheme.dimensions
 
-    val timeFormat by SettingsRepository.timeFormatFlow(context)
-        .collectAsState(initial = TimeFormat.HOUR_12)
+    val glyphStore = remember { PatternStore(context) }
+    var matrixModel by remember { mutableStateOf(glyphStore.glyphMatrixModel) }
     val temperatureUnit by SettingsRepository.temperatureUnitFlow(context)
         .collectAsState(initial = TemperatureUnit.CELSIUS)
     var locationGranted by remember {
@@ -96,41 +97,6 @@ fun SettingsScreen(
 
         SettingsCard {
             Text(
-                text = "Time Format",
-                style = typography.cardTitle,
-                color = colors.textPrimary,
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "Choose clock display format",
-                style = typography.subtitle,
-                color = colors.textSecondary,
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-
-            SettingsRadioOption(
-                label = TimeFormat.HOUR_12.label,
-                selected = timeFormat == TimeFormat.HOUR_12,
-                onClick = {
-                    scope.launch {
-                        SettingsRepository.setTimeFormat(context, TimeFormat.HOUR_12)
-                    }
-                },
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            SettingsRadioOption(
-                label = TimeFormat.HOUR_24.label,
-                selected = timeFormat == TimeFormat.HOUR_24,
-                onClick = {
-                    scope.launch {
-                        SettingsRepository.setTimeFormat(context, TimeFormat.HOUR_24)
-                    }
-                },
-            )
-        }
-
-        SettingsCard {
-            Text(
                 text = "Temperature Unit",
                 style = typography.cardTitle,
                 color = colors.textPrimary,
@@ -164,6 +130,39 @@ fun SettingsScreen(
                     }
                 },
             )
+        }
+
+        SettingsCard {
+            Text(
+                text = "Glyph Matrix",
+                style = typography.cardTitle,
+                color = colors.textPrimary,
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "Which rear Glyph Matrix the app drives. Auto is right for almost everyone. " +
+                    "Only Phone (3) and Phone (4a) Pro have a matrix; a wrong choice makes the phone " +
+                    "reject the Glyph. The Glyph picks it up the next time it starts.",
+                style = typography.subtitle,
+                color = colors.textSecondary,
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+
+            listOf(
+                PatternStore.MODEL_AUTO to "Auto (detected: ${GlyphDevice.detectedLabel})",
+                PatternStore.MODEL_PHONE3 to "Phone (3)",
+                PatternStore.MODEL_4A_PRO to "Phone (4a) Pro",
+            ).forEachIndexed { index, (value, label) ->
+                if (index > 0) Spacer(modifier = Modifier.height(8.dp))
+                SettingsRadioOption(
+                    label = label,
+                    selected = matrixModel == value,
+                    onClick = {
+                        glyphStore.glyphMatrixModel = value
+                        matrixModel = value
+                    },
+                )
+            }
         }
 
         SettingsCard {
@@ -224,7 +223,7 @@ private enum class LocationPermissionUiState(val label: String) {
 @Composable
 private fun SettingsCard(content: @Composable () -> Unit) {
     val colors = AppTheme.colors
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(12.dp)
     val elevation = if (colors.isDark) 4.dp else 6.dp
 
     Column(
@@ -259,7 +258,7 @@ private fun SettingsRadioOption(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
             .padding(vertical = 10.dp, horizontal = 4.dp),
     ) {

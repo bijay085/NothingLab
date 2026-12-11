@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<widget description="Sunrise, sunset and day length for your saved weather location">
+    <tag label="4&#215;2" />
+    <tag label="Uses weather location" />
+</widget>

@@ -4,6 +4,16 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
+/**
+ * Soft charcoal / warm paper neutrals with a single violet accent.
+ *
+ * - [primary] is the *inverse* of the background (white on black, near-black on paper), so
+ *   selected tabs/chips and primary buttons read as crisp high-contrast fills, and Glyph
+ *   previews light up white like the real LEDs.
+ * - [alert] (Nothing red) is reserved for warnings, destructive actions and the small brand dot.
+ *   Never use it for large fills.
+ * - Surfaces step up in small increments with hairline borders instead of heavy shadows.
+ */
 @Immutable
 data class ThemeColors(
     val background: Color,
@@ -15,6 +25,7 @@ data class ThemeColors(
     val primaryEnd: Color,
     val secondary: Color,
     val accent: Color,
+    val alert: Color,
     val textPrimary: Color,
     val textSecondary: Color,
     val textMuted: Color,
@@ -31,58 +42,60 @@ data class ThemeColors(
     val isDark: Boolean,
 ) {
     companion object {
+            /** Soft charcoal with a single violet accent (never pure black). */
         val NothingPremium = ThemeColors(
-            background = Color(0xFF171A23),
-            backgroundMuted = Color(0xFF1D202A),
-            surface = Color(0xFF20242F),
-            card = Color(0xFF252A36),
-            surfaceVariant = Color(0xFF2D3341),
-            primary = Color(0xFF7C6CFF),
-            primaryEnd = Color(0xFF7C6CFF),
-            secondary = Color(0xFF9B8CFF),
+            background = Color(0xFF14121F),
+            backgroundMuted = Color(0xFF1A1729),
+            surface = Color(0xFF1E1B2E),
+            card = Color(0xFF221F34),
+            surfaceVariant = Color(0xFF2B2842),
+            primary = Color(0xFF8478FF),
+            primaryEnd = Color(0xFF8478FF),
+            secondary = Color(0xFFA196FF),
             accent = Color(0xFF5B8CFF),
-            textPrimary = Color(0xFFF7F3EA),
-            textSecondary = Color(0xFFD0CCBF),
-            textMuted = Color(0xFF9D9A91),
-            divider = Color(0xFF3A404D),
-            onPrimary = Color(0xFFFFFDF8),
-            chipUnselected = Color(0xFF2D3341),
-            chipUnselectedText = Color(0xFFD0CCBF),
-            previewSurface = Color(0xFF20242F),
-            cardBorder = Color(0xFF3A404D),
-            previewBorder = Color(0xFF414856),
+            alert = Color(0xFFD71920),
+            textPrimary = Color(0xFFF1EEFB),
+            textSecondary = Color(0xFFC4BFDA),
+            textMuted = Color(0xFF8F8AA8),
+            divider = Color(0xFF2E2B45),
+            onPrimary = Color(0xFFFFFFFF),
+            chipUnselected = Color(0xFF2B2842),
+            chipUnselectedText = Color(0xFFC4BFDA),
+            previewSurface = Color(0xFF1A1729),
+            cardBorder = Color(0xFF332F4D),
+            previewBorder = Color(0xFF3B3757),
             shadow = Color(0xFF000000),
-            patternPrimary = Color(0xFF7C6CFF),
+            patternPrimary = Color(0xFF8478FF),
             patternSecondary = Color(0xFF5B8CFF),
             isDark = true,
         )
-
+        /** Warm paper with the same violet accent (never pure white). */
         val StudioClean = ThemeColors(
-            background = Color(0xFFFAF9F4),
-            backgroundMuted = Color(0xFFF3F1EA),
-            surface = Color(0xFFFFFDF8),
-            card = Color(0xFFFFFDF8),
-            surfaceVariant = Color(0xFFF1EFE8),
+            background = Color(0xFFF8F4F8),
+            backgroundMuted = Color(0xFFECE6F8),
+            surface = Color(0xFFFBF9FE),
+            card = Color(0xFFFBF9FE),
+            surfaceVariant = Color(0xFFE9E3F4),
             primary = Color(0xFF6E63FF),
             primaryEnd = Color(0xFF6E63FF),
             secondary = Color(0xFF8B7DFF),
             accent = Color(0xFF5B8CFF),
-            textPrimary = Color(0xFF25252A),
-            textSecondary = Color(0xFF6F6C65),
-            textMuted = Color(0xFF99958C),
-            divider = Color(0xFFE2DED4),
-            onPrimary = Color(0xFFFFFDF8),
-            chipUnselected = Color(0xFFF1EFE8),
-            chipUnselectedText = Color(0xFF6F6C65),
-            previewSurface = Color(0xFFF5F2EB),
-            cardBorder = Color(0xFFE4E0D6),
-            previewBorder = Color(0xFFE0DCD2),
-            shadow = Color(0xFF94A3B8),
+            alert = Color(0xFFD71920),
+            textPrimary = Color(0xFF1C1A2B),
+            textSecondary = Color(0xFF615C74),
+            textMuted = Color(0xFF8C87A1),
+            divider = Color(0xFFE5DFF0),
+            onPrimary = Color(0xFFFFFFFF),
+            chipUnselected = Color(0xFFEAE4F5),
+            chipUnselectedText = Color(0xFF615C74),
+            previewSurface = Color(0xFFF1ECF8),
+            cardBorder = Color(0xFFFFFFFF),
+            previewBorder = Color(0xFFE3DCF1),
+            shadow = Color(0xFF7466C8),
             patternPrimary = Color(0xFF6E63FF),
             patternSecondary = Color(0xFF94A3B8),
             isDark = false,
         )
-
         fun forMode(mode: AppThemeMode): ThemeColors = when (mode) {
             AppThemeMode.NOTHING_PREMIUM -> NothingPremium
             AppThemeMode.STUDIO_CLEAN -> StudioClean

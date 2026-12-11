@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.phoenix.nothingwidget.ui.theme.AppTheme
 
@@ -25,28 +26,22 @@ fun WidgetTag(
 ) {
     val colors = AppTheme.colors
     val typography = AppTheme.typography
-    val shape = RoundedCornerShape(999.dp)
+    val dimensions = AppTheme.dimensions
+    val shape = RoundedCornerShape(dimensions.tagRadius)
 
-    val background = if (accent) {
-        colors.primary.copy(alpha = if (colors.isDark) 0.20f else 0.12f)
-    } else {
-        colors.surfaceVariant
-    }
-    val borderColor = if (accent) {
-        colors.primary.copy(alpha = 0.45f)
-    } else {
-        colors.divider.copy(alpha = if (colors.isDark) 0.9f else 0.7f)
-    }
-    val content = if (accent) colors.primary else colors.textSecondary
+    // Highlighted tags get a soft inverse tint; the rest are just a hairline outline.
+    val background = if (accent) colors.primary.copy(alpha = if (colors.isDark) 0.12f else 0.08f) else Color.Transparent
+    val borderColor = if (accent) colors.primary.copy(alpha = if (colors.isDark) 0.35f else 0.30f) else colors.divider
+    val content = if (accent) colors.textPrimary else colors.textSecondary
 
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .clip(shape)
             .background(background)
-            .border(1.dp, borderColor, shape)
-            .defaultMinSize(minHeight = 26.dp)
-            .padding(horizontal = 11.dp, vertical = 5.dp),
+            .border(dimensions.hairline, borderColor, shape)
+            .defaultMinSize(minHeight = 22.dp)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
     ) {
         Text(
             text = label,
@@ -64,8 +59,8 @@ fun WidgetTagRow(
 ) {
     FlowRow(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         tags.forEach { tag ->
             WidgetTag(

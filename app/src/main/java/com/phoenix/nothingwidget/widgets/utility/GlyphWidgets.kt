@@ -1,0 +1,201 @@
+package com.phoenix.nothingwidget.widgets.utility
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.text.format.DateFormat
+import android.widget.RemoteViews
+import androidx.core.content.edit
+import com.phoenix.nothingwidget.R
+import com.phoenix.nothingwidget.core.widget_state.runWidgetWork
+import dev.personal.glyphlab.GlyphAnimationCatalog
+import dev.personal.glyphlab.GlyphDevice
+import dev.personal.glyphlab.PatternStore
+import dev.personal.glyphlab.GlyphPatterns
+import java.util.Calendar
+
+// --------------------------------------------------------------- Glyph clock
+
+/** The time drawn as dot-matrix digits, in the same dotted style as the Glyph Matrix. */
+object GlyphClockWidget : SimpleWidget {
+    // 5x7 digit font, one string per row.
+    private val font = arrayOf(
+        arrayOf("01110", "10001", "10011", "10101", "11001", "10001", "01110"),
+        arrayOf("00100", "01100", "00100", "00100", "00100", "00100", "01110"),
+        arrayOf("01110", "10001", "00001", "00010", "00100", "01000", "11111"),
+        arrayOf("11110", "00001", "00001", "01110", "00001", "00001", "11110"),
+        arrayOf("00010", "00110", "01010", "10010", "11111", "00010", "00010"),
+        arrayOf("11111", "10000", "11110", "00001", "00001", "10001", "01110"),
+        arrayOf("00110", "01000", "10000", "11110", "10001", "10001", "01110"),
+        arrayOf("11111", "00001", "00010", "00100", "01000", "01000", "01000"),
+        arrayOf("01110", "10001", "10001", "01110", "10001", "10001", "01110"),
+        arrayOf("01110", "10001", "10001", "01111", "00001", "00010", "01100"),
+    )
+
+    // Grid: digit(5) gap digit(5) gap colon(1) gap digit(5) gap digit(5) = 25 columns x 7 rows.
+    private const val COLUMNS = 25
+    private const val ROWS = 7
+    private const val PITCH_PX = 14
+
+    override fun build(context: Context, appWidgetId: Int): RemoteViews {
+        val now = Calendar.getInstance()
+        val use24 = DateFormat.is24HourFormat(context)
+        val hour = if (use24) now.get(Calendar.HOUR_OF_DAY) else now.get(Calendar.HOUR).let { if (it == 0) 12 else it }
+        val minute = now.get(Calendar.MINUTE)
+        val bitmap = Bitmap.createBitmap(COLUMNS * PITCH_PX, ROWS * PITCH_PX, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val radius = PITCH_PX * 0.38f
+
+        fun dot(column: Int, row: Int, on: Boolean) {
+            paint.color = if (on) Color.WHITE else Color.argb(30, 255, 255, 255)
+            canvas.drawCircle((column + 0.5f) * PITCH_PX, (row + 0.5f) * PITCH_PX, radius, paint)
+        }
+
+        fun digit(value: Int?, startColumn: Int) {
+            for (row in 0 until ROWS) for (col in 0 until 5) {
+                dot(startColumn + col, row, value != null && font[value][row][col] == '1')
+            }
+        }
+
+        // 12-hour mode hides the leading zero of the hour (e.g. 9:05, not 09:05).
+        digit(if (!use24 && hour < 10) null else hour / 10, 0)
+        digit(hour % 10, 6)
+        for (row in 0 until ROWS) dot(12, row, row == 2 || row == 4)
+        digit(minute / 10, 14)
+        digit(minute % 10, 20)
+
+        return RemoteViews(context.packageName, R.layout.widget_glyph_clock).apply {
+            setImageViewBitmap(R.id.glyph_clock_image, bitmap)
+            SimpleWidgetReceiver.openAppIntent(context)?.let { setOnClickPendingIntent(R.id.widget_glyph_clock_root, it) }
+        }
+    }
+}
+
+class GlyphClockReceiver : SimpleWidgetReceiver() {
+    override val widget = GlyphClockWidget
+    override val refreshIntervalMs = 60_000L // non-wakeup: only ticks while the phone is awake
+}
+
+// ----------------------------------------------------------------- Glyph list
+
+/**
+ * A Glyph carousel for the home screen: the active Glyph in the middle with its neighbours on
+ * both sides. The arrows (or a side Glyph) step to the previous / next one and make it the
+ * selected Glyph right away, the same saved choice as Activate in the app.
+ */
+object GlyphListWidget : SimpleWidget {
+    const val ACTION_PREV = "com.phoenix.nothingwidget.widgets.utility.GLYPH_PREV"
+    const val ACTION_NEXT = "com.phoenix.nothingwidget.widgets.utility.GLYPH_NEXT"
+
+    /** Favorites first, then the rest of the animation library A-Z; only designs for this phone's matrix. */
+    fun allEntries(context: Context): List<GlyphPatterns.Entry> {
+        val store = PatternStore(context)
+        val favorites = store.favoriteGlyphIds()
+        return GlyphPatterns.selectableEntries(GlyphDevice.isPhone3(store))
+            .filter { it.category == "Animations" }
+            .sortedWith(compareBy({ it.id !in favorites }, { it.title.lowercase() }))
+    }
+
+    /** The Glyphs this widget was set to cycle through; null means all of them. */
+    fun chosen(context: Context, appWidgetId: Int): Set<String>? =
+        SimpleWidgetReceiver.state(context).getStringSet("gl_ids_$appWidgetId", null)
+
+    fun saveChosen(context: Context, appWidgetId: Int, ids: Set<String>?) {
+        SimpleWidgetReceiver.state(context).edit {
+            if (ids == null) remove("gl_ids_$appWidgetId") else putStringSet("gl_ids_$appWidgetId", ids)
+        }
+    }
+
+    /** What this widget cycles through: its chosen Glyphs, or all when nothing (valid) is chosen. */
+    fun entries(context: Context, appWidgetId: Int): List<GlyphPatterns.Entry> {
+        val all = allEntries(context)
+        val picked = chosen(context, appWidgetId) ?: return all
+        return all.filter { it.id in picked }.ifEmpty { all }
+    }
+
+    /** Re-render every Glyph carousel (call after the selected Glyph changes). */
+    fun refresh(context: Context) =
+        SimpleWidgetReceiver.renderAll(context, GlyphListReceiver::class.java, this)
+
+    /** Moves the selected Glyph [delta] steps through the list, wrapping around. */
+    fun step(context: Context, appWidgetId: Int, delta: Int) {
+        val list = entries(context, appWidgetId)
+        if (list.isEmpty()) return
+        val store = PatternStore(context)
+        val current = list.indexOfFirst { it.id == store.selectedId }
+        // Selected Glyph not in this list (e.g. a custom one): next goes to the first, previous to the last.
+        val target = if (current < 0) (if (delta > 0) 0 else list.size - 1) else (current + delta + list.size) % list.size
+        store.selectedId = list[target].id
+    }
+
+    override fun build(context: Context, appWidgetId: Int): RemoteViews {
+        val list = entries(context, appWidgetId)
+        val store = PatternStore(context)
+        var index = list.indexOfFirst { it.id == store.selectedId }
+        // What the widget shows is what is active: if the saved Glyph is not in the carousel, show the
+        // first one and make it the active Glyph.
+        if (index < 0 && list.isNotEmpty()) {
+            index = 0
+            store.selectedId = list[0].id
+        }
+        val receiver = GlyphListReceiver::class.java
+        val prev = SimpleWidgetReceiver.actionIntent(context, receiver, ACTION_PREV, appWidgetId)
+        val next = SimpleWidgetReceiver.actionIntent(context, receiver, ACTION_NEXT, appWidgetId)
+        return RemoteViews(context.packageName, R.layout.widget_glyph_list).apply {
+            if (list.isEmpty()) {
+                setTextViewText(R.id.glyph_title, "NO GLYPHS")
+                setTextViewText(R.id.glyph_state, "")
+                return@apply
+            }
+            val main = list[index]
+            val prevEntry = list[(index - 1 + list.size) % list.size]
+            val nextEntry = list[(index + 1) % list.size]
+            setImageViewBitmap(R.id.glyph_main_image, GlyphPreviewWidget.draw(GlyphPatterns.build(main.id, context), 240))
+            setImageViewBitmap(R.id.glyph_prev_image, GlyphPreviewWidget.draw(GlyphPatterns.build(prevEntry.id, context), 120))
+            setImageViewBitmap(R.id.glyph_next_image, GlyphPreviewWidget.draw(GlyphPatterns.build(nextEntry.id, context), 120))
+            setTextViewText(R.id.glyph_title, main.title.uppercase())
+            setTextViewText(R.id.glyph_state, "ACTIVE  ${index + 1}/${list.size}")
+            setTextColor(R.id.glyph_state, COLOR_ACCENT)
+            setOnClickPendingIntent(R.id.glyph_prev_btn, prev)
+            setOnClickPendingIntent(R.id.glyph_prev_image, prev)
+            setOnClickPendingIntent(R.id.glyph_next_btn, next)
+            setOnClickPendingIntent(R.id.glyph_next_image, next)
+            // EDIT (or tapping the big Glyph) opens this widget's screen for choosing its Glyphs.
+            val edit = PendingIntent.getActivity(
+                context,
+                appWidgetId,
+                Intent(context, GlyphListEditActivity::class.java)
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            setOnClickPendingIntent(R.id.glyph_main_image, edit)
+            setOnClickPendingIntent(R.id.glyph_edit, edit)
+        }
+    }
+}
+
+class GlyphListReceiver : SimpleWidgetReceiver() {
+    override val widget = GlyphListWidget
+
+    override fun onWidgetAction(context: Context, intent: Intent, appWidgetId: Int): Boolean {
+        val delta = when (intent.action) {
+            GlyphListWidget.ACTION_PREV -> -1
+            GlyphListWidget.ACTION_NEXT -> 1
+            else -> return false
+        }
+        val app = context.applicationContext
+        // Save and re-render in one block so they happen in order.
+        runWidgetWork("GlyphListReceiver") {
+            GlyphListWidget.step(app, appWidgetId, delta)
+            GlyphListWidget.refresh(app)
+        }
+        return true
+    }
+}

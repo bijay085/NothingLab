@@ -16,7 +16,9 @@ object WeatherRepository {
         }
 
         val saved = WeatherLocationStore.load(context)
-        val coordinates = WeatherLocationHelper.resolveCoordinates(context)
+        // Background refresh: never power up GPS. Weather only needs city-level accuracy, and the
+        // saved location is a fine fallback when no recent fix is available.
+        val coordinates = WeatherLocationHelper.resolveCoordinates(context, allowHighAccuracy = false)
             ?: saved?.let { WeatherCoordinates(it.latitude, it.longitude) }
             ?: return WeatherCache.load(context) ?: WeatherCache.unavailable()
 

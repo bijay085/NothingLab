@@ -8,7 +8,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
-import android.util.Log
+import com.phoenix.nothingwidget.core.widget_state.runWidgetWork
 
 class DeviceHealthWidgetReceiver : AppWidgetProvider() {
 
@@ -20,19 +20,18 @@ class DeviceHealthWidgetReceiver : AppWidgetProvider() {
                     AppWidgetManager.INVALID_APPWIDGET_ID,
                 )
                 if (id != AppWidgetManager.INVALID_APPWIDGET_ID) {
-                    DeviceHealthPageStore.setPage(
-                        context,
-                        id,
-                        intent.getIntExtra(
-                            DeviceHealthConfig.EXTRA_PAGE,
-                            DeviceHealthConfig.PAGE_BATTERY,
-                        ),
+                    val page = intent.getIntExtra(
+                        DeviceHealthConfig.EXTRA_PAGE,
+                        DeviceHealthConfig.PAGE_OVERVIEW,
                     )
-                    DeviceHealthRenderer.render(
-                        context,
-                        AppWidgetManager.getInstance(context),
-                        intArrayOf(id),
-                    )
+                    runWidgetWork(TAG) {
+                        DeviceHealthPageStore.setPage(context, id, page)
+                        DeviceHealthRenderer.render(
+                            context,
+                            AppWidgetManager.getInstance(context),
+                            intArrayOf(id),
+                        )
+                    }
                 }
             }
 
@@ -62,11 +61,7 @@ class DeviceHealthWidgetReceiver : AppWidgetProvider() {
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray,
     ) {
-        try {
-            DeviceHealthRenderer.render(context, appWidgetManager, appWidgetIds)
-        } catch (error: Exception) {
-            Log.e(TAG, "Device Health update failed", error)
-        }
+        runWidgetWork(TAG) { DeviceHealthRenderer.render(context, appWidgetManager, appWidgetIds) }
         scheduleRefresh(context)
     }
 
@@ -78,8 +73,9 @@ class DeviceHealthWidgetReceiver : AppWidgetProvider() {
         val am = context.getSystemService(AlarmManager::class.java) ?: return
         val pi = refreshPendingIntent(context)
         am.cancel(pi)
+        // Non-wakeup: a widget can't be seen with the screen off, so never wake the phone for it.
         am.setAndAllowWhileIdle(
-            AlarmManager.ELAPSED_REALTIME_WAKEUP,
+            AlarmManager.ELAPSED_REALTIME,
             SystemClock.elapsedRealtime() + DeviceHealthConfig.REFRESH_INTERVAL_MS,
             pi,
         )

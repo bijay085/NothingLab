@@ -84,8 +84,16 @@ object WeatherLocationHelper {
         return city
     }
 
+    /**
+     * @param allowHighAccuracy whether GPS may be used as a last resort. Pass false for
+     * background refreshes: GPS is the most power-hungry sensor and weather needs only
+     * city-level accuracy.
+     */
     @SuppressLint("MissingPermission")
-    suspend fun resolveCoordinates(context: Context): WeatherCoordinates? {
+    suspend fun resolveCoordinates(
+        context: Context,
+        allowHighAccuracy: Boolean = true,
+    ): WeatherCoordinates? {
         if (!hasLocationPermission(context)) return null
 
         val client = LocationServices.getFusedLocationProviderClient(context.applicationContext)
@@ -103,12 +111,14 @@ object WeatherLocationHelper {
             return WeatherCoordinates(balanced.latitude, balanced.longitude)
         }
 
-        val highAccuracy = requestCurrentLocationAwait(
-            context,
-            Priority.PRIORITY_HIGH_ACCURACY,
-        )
-        if (highAccuracy != null) {
-            return WeatherCoordinates(highAccuracy.latitude, highAccuracy.longitude)
+        if (allowHighAccuracy) {
+            val highAccuracy = requestCurrentLocationAwait(
+                context,
+                Priority.PRIORITY_HIGH_ACCURACY,
+            )
+            if (highAccuracy != null) {
+                return WeatherCoordinates(highAccuracy.latitude, highAccuracy.longitude)
+            }
         }
 
         return WeatherLocationStore.coordinates(context)

@@ -8,6 +8,56 @@
 - Release workflow: when the configured GitHub Actions release workflow is present, a push to `master` releases only when `app/build.gradle.kts` contains a version bump. It creates the matching tag, GitHub Release, and signed APK automatically.
 - For a release, update both `versionCode`/`versionName` and the matching `VERSION.md` entry before pushing. Code-only pushes without a version bump must not release.
 
+## Adding features: only real ones
+
+Do not add a setting or feature just to fill the screen. Every addition must do something the user will actually use and that actually works. Before adding one, check:
+
+- **Changing it must change something real.** A setting that only saves a value inside the app, while nothing the user can see, hear or feel actually changes, is fake. If the thing it claims to control lives in Android, Nothing OS or another app and our app can't change it (a system setting, notification sound, Do Not Disturb, another app's behaviour), do not add a control for it. A switch that flips and has no effect is worse than no switch.
+- **Never claim success the phone doesn't confirm.** Messages like "added", "applied", "enabled" or "active" must come from the real system state (for example the wallpaper that is really set, or Notification access that is really granted), not from the app having saved a value. If the real state isn't there yet, say what is still missing.
+- **It must really work.** Trace it end to end in the code, then confirm on the phone that using it changes the result. If the app can't control the thing (for example Android's own notification behaviour, sound, Do Not Disturb, or another app's settings), don't add a control that pretends to.
+- **It must matter to the user.** Would a normal user open this and change it? If it's a knob nobody will touch, a "nice to have", or a bluff that exists "for show", leave it out.
+- **It must not duplicate the system.** If Android or Nothing OS already provides it, don't rebuild a weaker copy.
+- **Smaller is better.** One clear setting that works beats several that don't. More UI means more to maintain, test and explain.
+- **When unsure, ask or skip.** Do not add it speculatively and hope it is useful. Alert length and quiet hours for notification Glyphs were added and then removed for exactly this reason.
+
+## Performance rules for widgets and Glyphs
+
+Before adding or changing a widget, Glyph animation, notification Glyph, or trigger, read `PERFORMANCE_GUIDE.md`. It lists the problems already fixed and how to avoid reintroducing them. The essentials:
+
+- Widget receivers must render through `runWidgetWork(TAG) { ... }` (or `launchWidgetWork` outside receivers). Never render, read DataStore, or call `runBlocking` on the main thread. No Toasts or main-looper Handlers inside renderers.
+- Never call `GlyphAnimationCatalog.load()` or `GlyphPatterns.build()` on the main thread for an uncached id; use the cached `preview()` / `cachedPreview()` for thumbnails.
+- Look ids up with `find(id)` / `GlyphPatterns.entry(id)`, never `entries.first { it.id == id }` in loops.
+- Keep `GlyphToyService`'s tick lean: resolve state once per tick, use the cached battery intent, no `registerReceiver(null, ...)` or repeated preference reads per frame.
+- Notification apps are table-driven (`WhatsAppNotificationService.TARGETS` + `PatternStore.NOTIFICATION_KEYS`); don't add per-app functions or properties.
+- Release builds use R8: add keep rules to `app/proguard-rules.pro` for any reflection on our own classes or `getIdentifier()`, and test the release APK.
+
+## Adding Glyph animations (two phones, never mixed)
+
+The app drives two different Glyph Matrix phones. Their files, parsers and lists are kept apart; one rule decides what each phone sees: `GlyphAnimationCatalog.isAvailable(id, phone3)`. A design is shown, selected, triggered or played on a phone only if it has a file made for that phone's matrix. Never bypass it, never show or scale one phone's animation on the other.
+
+| | Phone (4a) Pro | Phone (3) |
+|---|---|---|
+| JSON | Glyph Museum `"v": 4`, **137** values per frame | Glyph Museum `"v": 1`, **489** values per frame |
+| Folder | `assets/glyph/` | `assets/glyph_phone3/` |
+| Parser | `GlyphAnimationJson.parse` | `GlyphAnimationJson.parsePhone3` |
+| Grid | 13×13 | 25×25 |
+
+For every file the user gives:
+
+1. **Check it first** (version, LEDs per frame, pixel values 0..255, frame duration 16..10000 ms). Reject anything else and say which file and why. Then compare by **content, never by name**: build a signature from every frame's pixel values and duration (ignore `meta`, whitespace and file name) and compare it with every file already in that phone's folder. The same name can be a different animation, and a different name can be the same animation. Identical content is skipped and reported, never added twice, even under another name.
+2. **Copy it into the right folder** with a lowercase snake_case name. Never put a Phone (3) file in `assets/glyph/` or a 4a Pro file in `assets/glyph_phone3/`.
+3. **Pick its role.**
+   - A new design for one phone only: add `GlyphAnimationEntry(id, title, path, phone3Only = true)` to `GlyphAnimationCatalog.entries` (Phone (3) ids end in `_p3`) **and** `Entry(id, title, "Animations")` to `GlyphPatterns.entries`. A single-frame file also goes in `STATIC_GLYPH_IDS` in `GlyphLibraryScreen`.
+   - The Phone (3) version of something that already exists for the 4a Pro (a notification app or a trigger): keep the same id, add the id to `PHONE3_VARIANTS` in `GlyphAnimationCatalog`, and save the file as `glyph_phone3/<id>.json`. Do not add a second entry.
+   - Several files for one notification/trigger slot (e.g. a second WhatsApp or Charging design): do not add normal entries. Add the slot id to `PHONE3_VARIANT_SETS` in `GlyphAnimationCatalog` with one `GlyphVariant` per file (first = default). The Edit dialog then shows an "Animation" picker and exactly one variant is active (`PatternStore.variantKey`).
+   - A new notification app (Phone (3) only): entry with category `"Notifications"` and id `<app>_notification`, plus the id in `NOTIFICATION_GLYPH_IDS` (`GlyphLibraryScreen`), `NOTIFICATION_KEYS` (`PatternStore`) and its package(s) in `TARGETS` (`WhatsAppNotificationService`). Notification apps are table-driven; no per-app functions.
+4. **Same name, different content: keep both.** Only after step 1 proves the content differs. The first keeps the plain title, the next ones are titled `II`, `III`, `IV`, never `(2)` and never overwritten. Same name with identical content is one animation and is skipped. Titles are compared case-insensitively, so `steam` and `Steam` clash.
+5. **Credit the creator** in the README credits (the Phone (3) table for `glyph_phone3`), taken from the file's `meta`. Use "unknown" if there is no author.
+6. **Check the result**: titles in `GlyphAnimationCatalog` and `GlyphPatterns` match, ids are unique, no id was added to one list and forgotten in the other, the IDE shows no errors in the touched files. Do not build or run unless asked.
+7. **Report plainly**: how many files were added, which were skipped or rejected and why, which are notifications/triggers/normal. Say what was *not* tested (anything on a real Phone (3) is untested unless the user confirms it).
+
+If a file does not fit any role, or a trigger or notification has no matching file for a phone, do not invent one: it stays hidden on that phone.
+
 ## Releases and VERSION.md
 
 - Releasing is automatic: pushing a commit to `master` that changes `versionName` in `app/build.gradle.kts` makes `.github/workflows/auto-release.yml` create the matching tag and GitHub Release on its own, which then builds and attaches the signed APK. Do not manually create tags or GitHub Releases, and do not re-run the release workflow for a version that already has a tag.

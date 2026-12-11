@@ -6,7 +6,17 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -64,6 +74,14 @@ fun SectionGroupCard(
             )
             .clip(shape)
             .background(colors.card)
+            .drawBehind {
+                // Soft round accent bleeding in from the right edge.
+                drawCircle(
+                    color = colors.primary.copy(alpha = if (colors.isDark) 0.07f else 0.06f),
+                    radius = size.height * 1.15f,
+                    center = Offset(size.width * 0.97f, size.height * 1.2f),
+                )
+            }
             .cardDecoration()
             .border(1.dp, colors.cardBorder, shape),
     ) {
@@ -74,6 +92,23 @@ fun SectionGroupCard(
                 .clickable { expanded = !expanded }
                 .padding(dimensions.medium),
         ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(colors.primary.copy(alpha = 0.12f)),
+            ) {
+                val ink = colors.textPrimary
+                Canvas(Modifier.size(22.dp)) {
+                    val u = size.width / 24f
+                    val stroke = Stroke(width = 1.8f * u, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    drawPath(Path().apply { moveTo(12f * u, 3f * u); lineTo(21f * u, 8f * u); lineTo(12f * u, 13f * u); lineTo(3f * u, 8f * u); close() }, ink, style = stroke)
+                    drawPath(Path().apply { moveTo(3f * u, 12f * u); lineTo(12f * u, 17f * u); lineTo(21f * u, 12f * u) }, ink, style = stroke)
+                    drawPath(Path().apply { moveTo(3f * u, 16f * u); lineTo(12f * u, 21f * u); lineTo(21f * u, 16f * u) }, ink, style = stroke)
+                }
+            }
+            Spacer(modifier = Modifier.width(dimensions.medium))
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = title, style = typography.section, color = colors.textPrimary)
                 Spacer(modifier = Modifier.height(dimensions.small / 2))

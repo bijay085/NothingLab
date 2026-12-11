@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
 import com.phoenix.nothingwidget.core.widget_config.WidgetCustomizationRepository
+import com.phoenix.nothingwidget.core.widget_state.runWidgetWork
 import java.security.SecureRandom
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
@@ -26,7 +27,7 @@ class BottleFlipWidgetReceiver : AppWidgetProvider() {
     }
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        BottleFlipRenderer.render(context, manager, ids)
+        runWidgetWork(TAG) { BottleFlipRenderer.render(context, manager, ids) }
     }
 
     override fun onDeleted(context: Context, ids: IntArray) {
@@ -49,7 +50,6 @@ class BottleFlipWidgetReceiver : AppWidgetProvider() {
         val token = nextRunToken.incrementAndGet()
         var angle = BottleFlipStateStore.rotation(app, id)
         val startAngle = angle
-        val config = WidgetCustomizationRepository.config(app, BottleFlipCustomization)
         val duration = randomDuration(
             BottleFlipConfig.MIN_FLIP_DURATION_MS,
             BottleFlipConfig.MAX_FLIP_DURATION_MS,
@@ -60,12 +60,14 @@ class BottleFlipWidgetReceiver : AppWidgetProvider() {
         val totalRotation = turns * 360f + remainingTurn
         activeRuns[id] = token
         currentAngles[id] = angle
-        BottleFlipRenderer.renderOne(app, id, angle, config)
 
         val pendingResult = goAsync()
         Thread {
-            val startedAt = SystemClock.uptimeMillis()
             try {
+                // Settings read and first frame happen here, off the main thread.
+                val config = WidgetCustomizationRepository.config(app, BottleFlipCustomization)
+                BottleFlipRenderer.renderOne(app, id, angle, config)
+                val startedAt = SystemClock.uptimeMillis()
                 while (activeRuns[id] == token) {
                     SystemClock.sleep(BottleFlipConfig.FRAME_DELAY_MS)
                     if (activeRuns[id] != token) break
@@ -84,6 +86,8 @@ class BottleFlipWidgetReceiver : AppWidgetProvider() {
                     BottleFlipRenderer.renderOne(app, id, targetAngle, config)
                 }
             } finally {
+                // Never leave the widget stuck as "running" if anything above failed.
+                if (activeRuns.remove(id, token)) currentAngles.remove(id)
                 pendingResult.finish()
             }
         }.start()
@@ -103,6 +107,7 @@ class BottleFlipWidgetReceiver : AppWidgetProvider() {
     }
 
     companion object {
+        private const val TAG = "BottleFlipWidget"
         private val secureRandom = SecureRandom()
         private val nextRunToken = AtomicLong(0L)
         private val activeRuns = ConcurrentHashMap<Int, Long>()

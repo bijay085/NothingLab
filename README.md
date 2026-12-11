@@ -325,35 +325,41 @@ If Nothing Lab is useful to you, a star on this repository helps other Nothing P
 The built-in Glyph animations come from [Glyph Museum](https://app.glyphmuseum.com) and belong to their creators. If you made one of them and want it removed or your credit changed, email [bijaykoirala003@gmail.com](mailto:bijaykoirala003@gmail.com) and it will be taken out in the next release.
 
 <details>
-<summary>All 74 built-in animations and their creators</summary>
+<summary>All built-in animations and their creators</summary>
 
 | Animation | Creator | Glyph Museum post |
 |---|---|---|
 | Alien | @pauwma | [Post 7353](https://app.glyphmuseum.com/post/7353) |
 | Always Watching | @espii | [Post 8157](https://app.glyphmuseum.com/post/8157) |
+| Among Us | @emericdurieux42 | [Post 16060](https://app.glyphmuseum.com/post/16060) |
+| Anchor 4a | @coolafyk | [Post 31686](https://app.glyphmuseum.com/post/31686) |
+| Batman 2 | @dev4a | [Post 16796](https://app.glyphmuseum.com/post/16796) |
 | Blinking Deadpool (2 versions) | @athul | [Post 19381](https://app.glyphmuseum.com/post/19381) |
 | Bouncing DVD Logo | @megh | [Post 8302](https://app.glyphmuseum.com/post/8302) |
 | Breathing Glyph | @nobody | [Post 14244](https://app.glyphmuseum.com/post/14244) |
-| Bulb | @davidtherailfan | [Post 940](https://app.glyphmuseum.com/post/940) |
 | bunni | @wiktorjanik83 | [Post 11090](https://app.glyphmuseum.com/post/11090) |
 | Cat Remix (4a Pro) | @matjontan | [Post 17659](https://app.glyphmuseum.com/post/17659) |
 | Charging 4a Pro | @rybacki67 | [Post 31566](https://app.glyphmuseum.com/post/31566) |
 | Cigrette Puff | @mrkcsgo1 | [Post 22114](https://app.glyphmuseum.com/post/22114) |
+| Claude Code | @kai | [Post 8580](https://app.glyphmuseum.com/post/8580) |
 | Coffee | @josephvmosley | [Post 17942](https://app.glyphmuseum.com/post/17942) |
 | cute-term | @thepenwing | [Post 19354](https://app.glyphmuseum.com/post/19354) |
 | Dark Bat Signal | @djagy | [Post 32064](https://app.glyphmuseum.com/post/32064) |
+| Deepseek Whale | @bratbay | [Post 7577](https://app.glyphmuseum.com/post/7577) |
 | Discord | @gamingonthebike | [Post 16312](https://app.glyphmuseum.com/post/16312) |
 | Electrons | @heptiron | [Post 8239](https://app.glyphmuseum.com/post/8239) |
 | Facebook Glyph | @synthtios | [Post 19332](https://app.glyphmuseum.com/post/19332) |
 | Flashlight 4a | @djlowry2013 | [Post 16247](https://app.glyphmuseum.com/post/16247) |
+| Fox | @jangomango90 | [Post 12483](https://app.glyphmuseum.com/post/12483) |
 | Gameboy | @renesebecek | [Post 32040](https://app.glyphmuseum.com/post/32040) |
-| Glyph Beat | @pauwma | [Post 1565](https://app.glyphmuseum.com/post/1565) |
 | Gmail Animated | @vprochy69 | [Post 16717](https://app.glyphmuseum.com/post/16717) |
 | Google Notif | @harnor2013 | [Post 20011](https://app.glyphmuseum.com/post/20011) |
 | Hardware | @ooxinoo | [Post 8149](https://app.glyphmuseum.com/post/8149) |
 | Heart Beat | @carehex | [Post 16334](https://app.glyphmuseum.com/post/16334) |
 | Highway | @jango | [Post 16577](https://app.glyphmuseum.com/post/16577) |
 | Hmm I Tried | @pratyaksh1013 | [Post 8270](https://app.glyphmuseum.com/post/8270) |
+| Home | (author not listed) | [Post 10969](https://app.glyphmuseum.com/post/10969) |
+| House | @5colon | [Post 8261](https://app.glyphmuseum.com/post/8261) |
 | Instagram | @doktor | [Post 17625](https://app.glyphmuseum.com/post/17625) |
 | Is Typing | @pao | [Post 8381](https://app.glyphmuseum.com/post/8381) |
 | Kitten Anim | @wasif35676 | [Post 16620](https://app.glyphmuseum.com/post/16620) |
@@ -363,21 +369,23 @@ The built-in Glyph animations come from [Glyph Museum](https://app.glyphmuseum.c
 | Lucky Block | @megh | [Post 7635](https://app.glyphmuseum.com/post/7635) |
 | Mangekyou Itachi | @dvsvathsan | [Post 20335](https://app.glyphmuseum.com/post/20335) |
 | matrix | @sgabelli | [Post 18657](https://app.glyphmuseum.com/post/18657) |
+| Mercedes | (author not listed) | [Post 10452](https://app.glyphmuseum.com/post/10452) |
 | Messenger animated | @polo8989789 | [Post 15963](https://app.glyphmuseum.com/post/15963) |
 | Minecraft Heart | @yraveragefp67 | [Post 12420](https://app.glyphmuseum.com/post/12420) |
-| Minecraft TNT | @petro3141 | [Post 2058](https://app.glyphmuseum.com/post/2058) |
 | Mountainside | @5colon | [Post 10859](https://app.glyphmuseum.com/post/10859) |
 | Neko | @5colon | [Post 8276](https://app.glyphmuseum.com/post/8276) |
 | Night Night | @wwmn7701 | [Post 15190](https://app.glyphmuseum.com/post/15190) |
-| Nothing Animation | @petro3141 | [Post 1904](https://app.glyphmuseum.com/post/1904) |
 | Octopus | @nanomakeysim | [Post 10759](https://app.glyphmuseum.com/post/10759) |
 | Outlook | @josephvmosley | [Post 18569](https://app.glyphmuseum.com/post/18569) |
 | Pacman | @renjithrad25 | [Post 7827](https://app.glyphmuseum.com/post/7827) |
 | Partic Accelerator | @danykodkod | [Post 19404](https://app.glyphmuseum.com/post/19404) |
+| Paw | @shkafve | [Post 10387](https://app.glyphmuseum.com/post/10387) |
 | PCB Pulse | @ooxinoo | [Post 8113](https://app.glyphmuseum.com/post/8113) |
 | plasma | @sgabelli | [Post 18653](https://app.glyphmuseum.com/post/18653) |
 | Pokeball | @saitama7p | [Post 32391](https://app.glyphmuseum.com/post/32391) |
 | Pokéball | @pranshhalpati | [Post 19447](https://app.glyphmuseum.com/post/19447) |
+| Signal | @pao | [Post 8450](https://app.glyphmuseum.com/post/8450) |
+| Snail | @d1dragon | [Post 12000](https://app.glyphmuseum.com/post/12000) |
 | The Punisher Skull | @lixadores | [Post 20434](https://app.glyphmuseum.com/post/20434) |
 | Racing heart fix | @fiatnovum | [Post 15327](https://app.glyphmuseum.com/post/15327) |
 | Radiation Spin 4a | @bratbay | [Post 7576](https://app.glyphmuseum.com/post/7576) |
@@ -392,6 +400,7 @@ The built-in Glyph animations come from [Glyph Museum](https://app.glyphmuseum.c
 | Spider-man | @hans231 | [Post 18270](https://app.glyphmuseum.com/post/18270) |
 | Straw Hat | @ogsmokeem98 | [Post 20961](https://app.glyphmuseum.com/post/20961) |
 | The Maze | @peterkrisan | [Post 11706](https://app.glyphmuseum.com/post/11706) |
+| Threads | @stickyprp | [Post 7687](https://app.glyphmuseum.com/post/7687) |
 | Toad Mario Bros | — | [Post 16338](https://app.glyphmuseum.com/post/16338) |
 | Topside blackhole | @lukashrdlicka22 | [Post 14704](https://app.glyphmuseum.com/post/14704) |
 | Viber | Not listed | [Post 17297](https://app.glyphmuseum.com/post/17297) |
@@ -403,6 +412,158 @@ The built-in Glyph animations come from [Glyph Museum](https://app.glyphmuseum.c
 | X | Not listed | [Post 15224](https://app.glyphmuseum.com/post/15224) |
 | Xbox Notification | @harnor2013 | [Post 20014](https://app.glyphmuseum.com/post/20014) |
 | Youtube | @harnor2013 | [Post 20006](https://app.glyphmuseum.com/post/20006) |
+| Netflix | @gabindorey | [Post 20092](https://app.glyphmuseum.com/post/20092) |
+| Deadpool 4a | @gabindorey | [Post 20044](https://app.glyphmuseum.com/post/20044) |
+| The Batman | unknown | [Post 20386](https://app.glyphmuseum.com/post/20386) |
+
+### Phone (3) animations
+
+| Animation | Creator | Source |
+|---|---|---|
+| Akatsuki | @phantompouet | [Post 160](https://app.glyphmuseum.com/post/160) |
+| Aquarium | @seroflo85 | [Post 5268](https://app.glyphmuseum.com/post/5268) |
+| Bubbles | @sodasoba | [Post 1487](https://app.glyphmuseum.com/post/1487) |
+| Charging II | @sodasoba | [Post 2742](https://app.glyphmuseum.com/post/2742) |
+| Charmander | @sapphosfave | [Post 17731](https://app.glyphmuseum.com/post/17731) |
+| Chip | @samuelela2001 | [Post 12814](https://app.glyphmuseum.com/post/12814) |
+| Coffee | @nullify | [Post 3679](https://app.glyphmuseum.com/post/3679) |
+| Deadpool Logo | @aarushshrotriya | [Post 32377](https://app.glyphmuseum.com/post/32377) |
+| Discord Spinner | @2fd21c61 | [Post 10615](https://app.glyphmuseum.com/post/10615) |
+| Duck | @pauwma | [Post 557](https://app.glyphmuseum.com/post/557) |
+| Email | @sodasoba | [Post 18036](https://app.glyphmuseum.com/post/18036) |
+| Fire Indeed Hot | @sodasoba | [Post 18016](https://app.glyphmuseum.com/post/18016) |
+| Glyphy Mad | @pauwma | [Post 364](https://app.glyphmuseum.com/post/364) |
+| Happy Heart | @lyria | [Post 15235](https://app.glyphmuseum.com/post/15235) |
+| Heavy Rain | @chasnikilya | [Post 308](https://app.glyphmuseum.com/post/308) |
+| Instagram | @dragonios | [Post 20104](https://app.glyphmuseum.com/post/20104) |
+| Jelly Fish | @sodasoba | [Post 883](https://app.glyphmuseum.com/post/883) |
+| Kika | @sapphosfave | [Post 17181](https://app.glyphmuseum.com/post/17181) |
+| Lava Burnin | @burzto | [Post 5769](https://app.glyphmuseum.com/post/5769) |
+| LinkedIn | @dpraanav558 | [Post 15768](https://app.glyphmuseum.com/post/15768) |
+| Locomotive | @davidtherailfan | [Post 1432](https://app.glyphmuseum.com/post/1432) |
+| Mangekyo Swirl | @anasadia77 | [Post 6295](https://app.glyphmuseum.com/post/6295) |
+| Matrix | @sgabelli | [Post 18771](https://app.glyphmuseum.com/post/18771) |
+| Nano Cat | @pauwma | [Post 441](https://app.glyphmuseum.com/post/441) |
+| Naruto Sharingan | @vikmik | [Post 8230](https://app.glyphmuseum.com/post/8230) |
+| Octopus | @webzangler | [Post 17580](https://app.glyphmuseum.com/post/17580) |
+| Peaceful Atom | @wuefjwenwvjiods | [Post 2104](https://app.glyphmuseum.com/post/2104) |
+| PhonePe | @manix | [Post 16690](https://app.glyphmuseum.com/post/16690) |
+| Pokeball | @gambit1d | [Post 15212](https://app.glyphmuseum.com/post/15212) |
+| Pokebolita | @enerien | [Post 153](https://app.glyphmuseum.com/post/153) |
+| Ronaldo SIU | @aarushshrotriya | [Post 32357](https://app.glyphmuseum.com/post/32357) |
+| Space Invaders | @pauwma | [Post 99](https://app.glyphmuseum.com/post/99) |
+| Spidey | unknown | [Post 16215](https://app.glyphmuseum.com/post/16215) |
+| Spidey Sense | @opfiex | [Post 15370](https://app.glyphmuseum.com/post/15370) |
+| Spinning | @bnnaise | [Post 5539](https://app.glyphmuseum.com/post/5539) |
+| Spinning Fan | @sodasoba | [Post 2743](https://app.glyphmuseum.com/post/2743) |
+| Spotify | @thephone3aguy | [Post 16257](https://app.glyphmuseum.com/post/16257) |
+| Steam | @void | [Post 159](https://app.glyphmuseum.com/post/159) |
+| Strawhat Flag | @keenanmiller29 | [Post 5108](https://app.glyphmuseum.com/post/5108) |
+| Superman S | @aarushshrotriya | [Post 32380](https://app.glyphmuseum.com/post/32380) |
+| Teams | @adriangvazquez | [Post 16142](https://app.glyphmuseum.com/post/16142) |
+| Teams Animated | unknown | [Post 16689](https://app.glyphmuseum.com/post/16689) |
+| Telegram Message | @nonflame | [Post 19564](https://app.glyphmuseum.com/post/19564) |
+| The Heart | @sickchild72 | [Post 12699](https://app.glyphmuseum.com/post/12699) |
+| Thor Mjolnir | @aarushshrotriya | [Post 32379](https://app.glyphmuseum.com/post/32379) |
+| Threads | @coolf2zguy | [Post 31581](https://app.glyphmuseum.com/post/31581) |
+| TikTok | @borisik | [Post 21753](https://app.glyphmuseum.com/post/21753) |
+| Twitch II | @tech | [Post 15784](https://app.glyphmuseum.com/post/15784) |
+| Twitch | @melurovitamin | [Post 20677](https://app.glyphmuseum.com/post/20677) |
+| Water Bottle | @manix | [Post 16627](https://app.glyphmuseum.com/post/16627) |
+| Waves | @fun | [Post 17560](https://app.glyphmuseum.com/post/17560) |
+| WhatsApp animated | @rembo226 | [Post 18401](https://app.glyphmuseum.com/post/18401) |
+| WhatsApp static | @nice | [Post 6580](https://app.glyphmuseum.com/post/6580) |
+| Yin | @ayesaypar53 | [Post 10021](https://app.glyphmuseum.com/post/10021) |
+| Google Chrome II | @nice | [Post 6991](https://app.glyphmuseum.com/post/6991) |
+| Google Chrome | @nice | [Post 6989](https://app.glyphmuseum.com/post/6989) |
+| Google Maps | @nice | [Post 6944](https://app.glyphmuseum.com/post/6944) |
+| YouTube | @nice | [Post 6992](https://app.glyphmuseum.com/post/6992) |
+| Steam Flip | unknown | [Post 20142](https://app.glyphmuseum.com/post/20142) |
+| Messenger | @tshepmen | [Post 11075](https://app.glyphmuseum.com/post/11075) |
+| facebook | @santhoshs9080 | [Post 1411](https://app.glyphmuseum.com/post/1411) |
+| Red Hat Linux | @kuvikruvik | [Post 32248](https://app.glyphmuseum.com/post/32248) |
+| Arch Linux | @kuvikruvik | [Post 32244](https://app.glyphmuseum.com/post/32244) |
+| Debian Linux | @kuvikruvik | [Post 32245](https://app.glyphmuseum.com/post/32245) |
+| Fedora Linux | @kuvikruvik | [Post 32247](https://app.glyphmuseum.com/post/32247) |
+| Hydra Calling | @2fd21c61 | [Post 10689](https://app.glyphmuseum.com/post/10689) |
+| One Piece II | @123nls456 | [Post 21348](https://app.glyphmuseum.com/post/21348) |
+| One Piece | unknown | [Post 3119](https://app.glyphmuseum.com/post/3119) |
+| Snapchat | @nice | [Post 6629](https://app.glyphmuseum.com/post/6629) |
+| Messenger | @nice | [Post 8965](https://app.glyphmuseum.com/post/8965) |
+| Kung Fu Panda | unknown | [Post 1054](https://app.glyphmuseum.com/post/1054) |
+| HalfLife | @hugohades666hh | [Post 7379](https://app.glyphmuseum.com/post/7379) |
+| Circle Loop | @luukmulder15 | [Post 21848](https://app.glyphmuseum.com/post/21848) |
+| Vroum Salto | unknown | [Post 3056](https://app.glyphmuseum.com/post/3056) |
+| Radar Scanner | @fun | [Post 18802](https://app.glyphmuseum.com/post/18802) |
+| Matrix Left | @sgabelli | [Post 19461](https://app.glyphmuseum.com/post/19461) |
+| Fish | @sodasoba | [Post 1962](https://app.glyphmuseum.com/post/1962) |
+| PlayStation | @jackybbx | [Post 3450](https://app.glyphmuseum.com/post/3450) |
+| Jack Skellington | @dainbramage | [Post 17602](https://app.glyphmuseum.com/post/17602) |
+| Ball | @one | [Post 18278](https://app.glyphmuseum.com/post/18278) |
+| Fidget Toy | @sodasoba | [Post 841](https://app.glyphmuseum.com/post/841) |
+| Discord | @didimoy | [Post 15242](https://app.glyphmuseum.com/post/15242) |
+| Nano Cat Lil Meow | @xgunnar120x | [Post 14728](https://app.glyphmuseum.com/post/14728) |
+| Bouncy Ball | @fun | [Post 16228](https://app.glyphmuseum.com/post/16228) |
+| Charging Phone 3 | @stickyprp | [Post 1819](https://app.glyphmuseum.com/post/1819) |
+| Abstract | @focus925 | [Post 12974](https://app.glyphmuseum.com/post/12974) |
+| Monster Energy | @xmur | [Post 20321](https://app.glyphmuseum.com/post/20321) |
+| Cici | @enerien | [Post 154](https://app.glyphmuseum.com/post/154) |
+| Tamagotchi | @paonlive | [Post 192](https://app.glyphmuseum.com/post/192) |
+| The Atomic Level | @sodasoba | [Post 1770](https://app.glyphmuseum.com/post/1770) |
+| Bat | @ukogikan | [Post 6408](https://app.glyphmuseum.com/post/6408) |
+| Orca II | @julifischfreak | [Post 16748](https://app.glyphmuseum.com/post/16748) |
+| Snake simple | @lop3zpk | [Post 2164](https://app.glyphmuseum.com/post/2164) |
+| Steam II | @smerc633 | [Post 15344](https://app.glyphmuseum.com/post/15344) |
+| Glitchy Bolt | @tech | [Post 16326](https://app.glyphmuseum.com/post/16326) |
+| Punisher | @fun | [Post 18751](https://app.glyphmuseum.com/post/18751) |
+| Google logo | @santhoshs9080 | [Post 1556](https://app.glyphmuseum.com/post/1556) |
+| Mortal Kombat | @sodasoba | [Post 1855](https://app.glyphmuseum.com/post/1855) |
+| Owl | @showigore | [Post 7232](https://app.glyphmuseum.com/post/7232) |
+| PlayStation Frame | @ukogikan | [Post 6450](https://app.glyphmuseum.com/post/6450) |
+| Stirring Boba | @casey | [Post 375](https://app.glyphmuseum.com/post/375) |
+| Ben 10 Omnitrix | @vorobevkirill13 | [Post 17905](https://app.glyphmuseum.com/post/17905) |
+| Batman II | @octopush | [Post 11151](https://app.glyphmuseum.com/post/11151) |
+| Batman | @harinintyeight | [Post 2438](https://app.glyphmuseum.com/post/2438) |
+| Mr | @ravidce344 | [Post 15345](https://app.glyphmuseum.com/post/15345) |
+| Mercedes Logo | @imriros3105 | [Post 18694](https://app.glyphmuseum.com/post/18694) |
+| Plasma Ball | @sodasoba | [Post 1417](https://app.glyphmuseum.com/post/1417) |
+| Plasma Ring | @fun | [Post 32256](https://app.glyphmuseum.com/post/32256) |
+| Zigarette | @likefire | [Post 1936](https://app.glyphmuseum.com/post/1936) |
+| Gecko | @julifischfreak | [Post 17838](https://app.glyphmuseum.com/post/17838) |
+| Avengers | @julifischfreak | [Post 18736](https://app.glyphmuseum.com/post/18736) |
+| Captain America | @julifischfreak | [Post 18734](https://app.glyphmuseum.com/post/18734) |
+| Axolotl Sitting | @julifischfreak | [Post 5408](https://app.glyphmuseum.com/post/5408) |
+| Twitter X | @nice | [Post 6749](https://app.glyphmuseum.com/post/6749) |
+| Crab | @pauwma | [Post 110](https://app.glyphmuseum.com/post/110) |
+| ChatGPT | @timzee2001 | [Post 1509](https://app.glyphmuseum.com/post/1509) |
+| Metroid | @runastellaris | [Post 4758](https://app.glyphmuseum.com/post/4758) |
+| Omnitrix | @greg0r113 | [Post 5722](https://app.glyphmuseum.com/post/5722) |
+| Omnitrix II | @greg0r113 | [Post 5723](https://app.glyphmuseum.com/post/5723) |
+| Autobot | @2fd21c61 | [Post 10391](https://app.glyphmuseum.com/post/10391) |
+| Deadpool | @jayanthnord | [Post 15641](https://app.glyphmuseum.com/post/15641) |
+| Iron Man | @nishchal | [Post 17966](https://app.glyphmuseum.com/post/17966) |
+| Ringing Phone | @sodasoba | [Post 17983](https://app.glyphmuseum.com/post/17983) |
+| Venom | @fun | [Post 18741](https://app.glyphmuseum.com/post/18741) |
+| Monster Energy II | @xmur | [Post 20818](https://app.glyphmuseum.com/post/20818) |
+| Fast Charge | @sodasoba | [Post 17982](https://app.glyphmuseum.com/post/17982) |
+| Yin Yang Twins | @gawabanga | [Post 7965](https://app.glyphmuseum.com/post/7965) |
+| Grok xAI Pop-up | unknown | [Post 20461](https://app.glyphmuseum.com/post/20461) |
+| Halloween Bat 3 | @maartinini | [Post 22147](https://app.glyphmuseum.com/post/22147) |
+| Heartbeat V2 | @burzto | [Post 5782](https://app.glyphmuseum.com/post/5782) |
+| Outgoing Call | @nice | [Post 6553](https://app.glyphmuseum.com/post/6553) |
+| Outgoing Call II | @jmnewman08 | [Post 18685](https://app.glyphmuseum.com/post/18685) |
+| Edgerunners 2 Call | @3rdworlds | [Post 20340](https://app.glyphmuseum.com/post/20340) |
+| Incoming Call | @tensitiondnb | [Post 6533](https://app.glyphmuseum.com/post/6533) |
+| Missed Call | @pjnair | [Post 10829](https://app.glyphmuseum.com/post/10829) |
+| Battery Style 4V | @alvar | [Post 21485](https://app.glyphmuseum.com/post/21485) |
+| Arc Reactor | @b4a1ct6 | [Post 15346](https://app.glyphmuseum.com/post/15346) |
+| Arc Reactor On | @aarushshrotriya | [Post 32331](https://app.glyphmuseum.com/post/32331) |
+| IKEA Alien | @haml3t | [Post 17809](https://app.glyphmuseum.com/post/17809) |
+| Book | @haml3t | [Post 17880](https://app.glyphmuseum.com/post/17880) |
+| Take Your Pills | @matas2kardokas | [Post 11905](https://app.glyphmuseum.com/post/11905) |
+| Empty Bowl | @pauwma | [Post 21594](https://app.glyphmuseum.com/post/21594) |
+| Medic Emblem | @grapewgod | [Post 20074](https://app.glyphmuseum.com/post/20074) |
+| Duck II | @meri | [Post 10725](https://app.glyphmuseum.com/post/10725) |
 
 </details>
 

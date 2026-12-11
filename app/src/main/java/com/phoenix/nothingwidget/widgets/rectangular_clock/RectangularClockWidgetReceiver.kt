@@ -7,6 +7,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import com.phoenix.nothingwidget.core.widget_state.runWidgetWork
 
 class RectangularClockWidgetReceiver : AppWidgetProvider() {
 
@@ -35,7 +36,7 @@ class RectangularClockWidgetReceiver : AppWidgetProvider() {
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray,
     ) {
-        RectangularClockRenderer.render(context, appWidgetManager, appWidgetIds)
+        runWidgetWork(TAG) { RectangularClockRenderer.render(context, appWidgetManager, appWidgetIds) }
         scheduleRefresh(context)
     }
 
@@ -70,6 +71,7 @@ class RectangularClockWidgetReceiver : AppWidgetProvider() {
     }
 
     companion object {
+        private const val TAG = "RectangularClockWidget"
         private const val REFRESH_REQUEST_CODE = 6101
     }
 }

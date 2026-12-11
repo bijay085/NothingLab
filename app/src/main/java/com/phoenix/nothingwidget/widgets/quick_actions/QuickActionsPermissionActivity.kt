@@ -9,6 +9,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import com.phoenix.nothingwidget.core.widget_state.launchWidgetWork
 
 /**
  * One-shot trampoline: request CAMERA (for torch), toggle flashlight, finish.
@@ -19,8 +20,7 @@ class QuickActionsPermissionActivity : ComponentActivity() {
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
         if (granted) {
-            QuickActionsFlashlight.toggle(applicationContext)
-            QuickActionsRenderer.renderAll(applicationContext)
+            toggleAndRefresh()
         } else {
             Toast.makeText(
                 this,
@@ -36,15 +36,22 @@ class QuickActionsPermissionActivity : ComponentActivity() {
         when {
             ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) ==
                 PackageManager.PERMISSION_GRANTED -> {
-                QuickActionsFlashlight.toggle(applicationContext)
-                QuickActionsRenderer.renderAll(applicationContext)
+                toggleAndRefresh()
                 finish()
             }
             else -> requestCamera.launch(Manifest.permission.CAMERA)
         }
     }
 
+    private fun toggleAndRefresh() {
+        val app = applicationContext
+        QuickActionsFlashlight.toggle(app)
+        launchWidgetWork(TAG) { QuickActionsRenderer.renderAll(app) }
+    }
+
     companion object {
+        private const val TAG = "QuickActionsPermission"
+
         fun intent(context: Context): Intent =
             Intent(context, QuickActionsPermissionActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

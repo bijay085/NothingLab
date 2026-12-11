@@ -1,0 +1,4 @@
+<resources>
+    <string name="widget_day_progress_name">Day Progress</string>
+    <string name="widget_day_progress_description">Today as 24 hourly dots, with percent done and time left</string>
+</resources>

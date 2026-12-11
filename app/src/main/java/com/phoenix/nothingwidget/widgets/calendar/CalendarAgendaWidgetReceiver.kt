@@ -4,6 +4,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
+import com.phoenix.nothingwidget.core.widget_state.runWidgetWork
 
 class CalendarAgendaWidgetReceiver : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -14,11 +15,15 @@ class CalendarAgendaWidgetReceiver : AppWidgetProvider() {
             intent.action == Intent.ACTION_TIME_CHANGED ||
             intent.action == Intent.ACTION_TIMEZONE_CHANGED
         ) {
-            CalendarAgendaRenderer.renderAll(context)
+            runWidgetWork(TAG) { CalendarAgendaRenderer.renderAll(context) }
         }
     }
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        CalendarAgendaRenderer.render(context, manager, ids)
+        runWidgetWork(TAG) { CalendarAgendaRenderer.render(context, manager, ids) }
+    }
+
+    private companion object {
+        const val TAG = "CalendarAgendaWidget"
     }
 }

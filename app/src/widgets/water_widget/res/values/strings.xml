@@ -1,0 +1,4 @@
+<resources>
+    <string name="widget_water_name">Water Tracker</string>
+    <string name="widget_water_description">Tap to log a glass; resets every day</string>
+</resources>

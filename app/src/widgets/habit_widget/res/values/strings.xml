@@ -1,0 +1,4 @@
+<resources>
+    <string name="widget_habit_name">Habit Streak</string>
+    <string name="widget_habit_description">Tap to check in today and keep your streak going</string>
+</resources>

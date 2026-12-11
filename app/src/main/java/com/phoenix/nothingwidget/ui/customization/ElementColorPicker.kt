@@ -288,7 +288,7 @@ private fun ColorPresetChip(
 private fun HexField(value: String, onValueChange: (String) -> Unit) {
     val colors = AppTheme.colors
     val typography = AppTheme.typography
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(12.dp)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier

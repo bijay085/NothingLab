@@ -9,20 +9,21 @@ import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
 import com.phoenix.nothingwidget.core.widget_config.WidgetCustomizationRepository
+import com.phoenix.nothingwidget.core.widget_state.runWidgetWork
 
 class FocusSessionWidgetReceiver : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
-            FocusSessionConfig.ACTION_TOGGLE -> toggle(context)
-            FocusSessionConfig.ACTION_RESET -> reset(context)
+            FocusSessionConfig.ACTION_TOGGLE -> runWidgetWork(TAG) { toggle(context) }
+            FocusSessionConfig.ACTION_RESET -> runWidgetWork(TAG) { reset(context) }
             FocusSessionConfig.ACTION_OPEN -> openApp(context)
-            FocusSessionConfig.ACTION_COMPLETE -> complete(context)
+            FocusSessionConfig.ACTION_COMPLETE -> runWidgetWork(TAG) { complete(context) }
             else -> super.onReceive(context, intent)
         }
     }
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        FocusSessionRenderer.render(context, manager, ids)
+        runWidgetWork(TAG) { FocusSessionRenderer.render(context, manager, ids) }
     }
 
     override fun onDeleted(context: Context, ids: IntArray) {
@@ -121,5 +122,9 @@ class FocusSessionWidgetReceiver : AppWidgetProvider() {
             ?: return
         launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(launchIntent)
+    }
+
+    private companion object {
+        const val TAG = "FocusSessionWidget"
     }
 }

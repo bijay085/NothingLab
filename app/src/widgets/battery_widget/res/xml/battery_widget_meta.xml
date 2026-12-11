@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<widget description="Battery level as a dot bar, with charging state">
+    <tag label="2&#215;2" />
+    <tag label="Live" />
+</widget>

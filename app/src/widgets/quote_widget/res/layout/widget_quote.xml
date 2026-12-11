@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_quote_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="center_vertical"
+    android:orientation="vertical"
+    android:padding="16dp"
+    android:background="@drawable/utility_widget_background">
+        <TextView android:id="@+id/quote_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="serif" android:includeFontPadding="false" android:text="DAILY THOUGHT" android:textColor="#A5A5A5" android:textSize="12sp"  />
+        <TextView android:id="@+id/quote_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="serif" android:includeFontPadding="false" android:text="Start small. Start today." android:textColor="#FFFFFF" android:textSize="19sp" android:layout_marginTop="8dp" android:textStyle="italic" android:maxLines="4" android:ellipsize="end" />
+</LinearLayout>

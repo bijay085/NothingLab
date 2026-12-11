@@ -1,0 +1,4 @@
+<resources>
+    <string name="widget_sun_name">Sunrise &amp; Sunset</string>
+    <string name="widget_sun_description">Sunrise, sunset and day length for your saved weather location</string>
+</resources>

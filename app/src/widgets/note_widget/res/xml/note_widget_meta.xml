@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<widget description="A short note on your home screen, tap to edit">
+    <tag label="2&#215;2" />
+    <tag label="Resizable" />
+    <tag label="Interactive" />
+</widget>

@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -67,6 +68,8 @@ fun WidgetCustomizationScreen(
     customization: WidgetCustomization,
     onBack: () -> Unit,
     onApplied: (() -> Unit)? = null,
+    /** When set, shows "Add to home screen" (any unapplied changes are applied first). */
+    onAddToHome: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -146,31 +149,53 @@ fun WidgetCustomizationScreen(
                 )
             }
 
-            PrimaryActionButton(
-                text = "Apply",
-                modifier = Modifier.fillMaxWidth(),
-                enabled = config != saved,
-                onClick = {
-                    scope.launch {
-                        WidgetCustomizationRepository.apply(context, customization, config)
-                        Toast.makeText(context, "$widgetName updated", Toast.LENGTH_SHORT).show()
-                        onApplied?.invoke()
-                    }
-                },
-            )
+            val changed = config != saved
+            Row(horizontalArrangement = Arrangement.spacedBy(dimensions.small)) {
+                // Green only when there is something to apply; grey "No changes" otherwise.
+                ActionButton(
+                    text = if (changed) "Apply new" else "No changes",
+                    enabled = changed,
+                    container = if (changed) APPLY_GREEN else colors.surfaceVariant,
+                    content = if (changed) Color(0xFF0B3D26) else colors.textMuted,
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        scope.launch {
+                            WidgetCustomizationRepository.apply(context, customization, config)
+                            Toast.makeText(context, "$widgetName updated", Toast.LENGTH_SHORT).show()
+                            onApplied?.invoke()
+                        }
+                    },
+                )
+                ActionButton(
+                    text = "Reset to default",
+                    container = Color.Transparent,
+                    content = colors.alert,
+                    border = colors.alert,
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        draft = customization.defaults
+                        scope.launch {
+                            WidgetCustomizationRepository.reset(context, customization)
+                        }
+                    },
+                )
+            }
 
-            SecondaryActionButton(
-                text = "Reset to default",
-                modifier = Modifier.fillMaxWidth(),
-                accent = false,
-                onClick = {
-                    val defaults = customization.defaults
-                    draft = defaults
-                    scope.launch {
-                        WidgetCustomizationRepository.reset(context, customization)
-                    }
-                },
-            )
+            if (onAddToHome != null) {
+                ActionButton(
+                    text = "Add to home screen",
+                    container = colors.primary,
+                    content = colors.onPrimary,
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = {
+                        scope.launch {
+                            // The new widget uses the saved look, so save pending changes first.
+                            if (changed) WidgetCustomizationRepository.apply(context, customization, config)
+                            onAddToHome()
+                        }
+                    },
+                )
+            }
 
             Spacer(modifier = Modifier.height(dimensions.large))
         }
@@ -186,7 +211,7 @@ private fun ElementSectionCard(
 ) {
     val colors = AppTheme.colors
     val typography = AppTheme.typography
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(12.dp)
 
     Column(
         modifier = Modifier
@@ -342,7 +367,7 @@ private fun BackgroundSection(
 ) {
     val colors = AppTheme.colors
     val typography = AppTheme.typography
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(12.dp)
 
     Column(
         modifier = Modifier
@@ -422,6 +447,40 @@ private fun StyleChip(
             text = choice.label,
             style = typography.chip,
             color = if (selected) colors.primary else colors.chipUnselectedText,
+        )
+    }
+}
+
+private val APPLY_GREEN = Color(0xFF7ADBA8)
+
+/** Flat button with its own colors: filled, or outlined when [border] is set. */
+@Composable
+private fun ActionButton(
+    text: String,
+    onClick: () -> Unit,
+    container: Color,
+    content: Color,
+    modifier: Modifier = Modifier,
+    border: Color? = null,
+    enabled: Boolean = true,
+) {
+    val shape = RoundedCornerShape(AppTheme.dimensions.controlRadius)
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .height(AppTheme.dimensions.buttonHeight)
+            .clip(shape)
+            .background(container)
+            .then(if (border != null) Modifier.border(1.dp, border, shape) else Modifier)
+            .clickable(enabled = enabled, onClick = onClick),
+    ) {
+        Text(
+            text = text,
+            style = AppTheme.typography.button,
+            color = content,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 14.dp),
         )
     }
 }

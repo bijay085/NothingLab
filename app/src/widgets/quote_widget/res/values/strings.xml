@@ -1,0 +1,4 @@
+<resources>
+    <string name="widget_quote_name">Daily Thought</string>
+    <string name="widget_quote_description">A new short thought every day, no internet needed</string>
+</resources>

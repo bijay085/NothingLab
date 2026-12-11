@@ -17,11 +17,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.phoenix.nothingwidget.ui.theme.AppTheme
 
-private val ButtonShape = RoundedCornerShape(14.dp)
 
 @Composable
 private fun Modifier.pressScale(pressed: Boolean): Modifier {
@@ -53,17 +53,19 @@ fun PrimaryActionButton(
         modifier = modifier
             .height(dimensions.buttonHeight)
             .pressScale(pressed),
-        shape = ButtonShape,
-        contentPadding = PaddingValues(horizontal = 12.dp),
+        shape = RoundedCornerShape(dimensions.controlRadius),
+        contentPadding = PaddingValues(horizontal = 14.dp),
+        // Flat, high-contrast inverse fill (white on black / ink on paper): no elevation.
         colors = ButtonDefaults.buttonColors(
             containerColor = colors.primary,
             contentColor = colors.onPrimary,
-            disabledContainerColor = colors.primary.copy(alpha = 0.35f),
-            disabledContentColor = colors.onPrimary.copy(alpha = 0.6f),
+            disabledContainerColor = colors.surfaceVariant,
+            disabledContentColor = colors.textMuted,
         ),
         elevation = ButtonDefaults.buttonElevation(
-            defaultElevation = if (colors.isDark) 0.dp else 2.dp,
+            defaultElevation = 0.dp,
             pressedElevation = 0.dp,
+            disabledElevation = 0.dp,
         ),
     ) {
         Text(
@@ -87,8 +89,9 @@ fun SecondaryActionButton(
     val dimensions = AppTheme.dimensions
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    val contentColor = if (accent) colors.primary else colors.textSecondary
-    val borderColor = if (accent) colors.primary.copy(alpha = 0.45f) else colors.divider
+    // Quiet hairline outline; "accent" just raises the text/border contrast.
+    val contentColor = if (accent) colors.textPrimary else colors.textSecondary
+    val borderColor = if (accent) colors.primary.copy(alpha = if (colors.isDark) 0.28f else 0.22f) else colors.divider
 
     OutlinedButton(
         onClick = onClick,
@@ -96,11 +99,11 @@ fun SecondaryActionButton(
         modifier = modifier
             .height(dimensions.buttonHeight)
             .pressScale(pressed),
-        shape = ButtonShape,
-        border = BorderStroke(1.dp, borderColor),
-        contentPadding = PaddingValues(horizontal = 12.dp),
+        shape = RoundedCornerShape(dimensions.controlRadius),
+        border = BorderStroke(dimensions.hairline, borderColor),
+        contentPadding = PaddingValues(horizontal = 14.dp),
         colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = if (accent) colors.primary.copy(alpha = 0.08f) else colors.surfaceVariant,
+            containerColor = if (accent) colors.primary.copy(alpha = 0.04f) else Color.Transparent,
             contentColor = contentColor,
         ),
     ) {

@@ -13,8 +13,6 @@ import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import com.phoenix.nothingwidget.R
-import com.phoenix.nothingwidget.core.settings.SettingsRepository
-import com.phoenix.nothingwidget.core.settings.TimeFormat
 import com.phoenix.nothingwidget.core.widget_config.ElementStyleConfig
 import com.phoenix.nothingwidget.core.widget_config.StylePresets
 import com.phoenix.nothingwidget.core.widget_config.WidgetCustomizationConfig
@@ -25,8 +23,6 @@ import com.phoenix.nothingwidget.core.widget_config.setTextColors
 import com.phoenix.nothingwidget.core.widget_config.setTextSizePx
 import com.phoenix.nothingwidget.core.widget_config.showFontVariant
 import com.phoenix.nothingwidget.core.widget_config.tintImage
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -307,13 +303,7 @@ object RectangularClockRenderer {
         else -> 1.0f
     }
 
-    private fun is24Hour(context: Context): Boolean {
-        return try {
-            runBlocking { SettingsRepository.timeFormatFlow(context).first() } == TimeFormat.HOUR_24
-        } catch (_: Exception) {
-            DateFormat.is24HourFormat(context)
-        }
-    }
+    private fun is24Hour(context: Context): Boolean = DateFormat.is24HourFormat(context)
 
     /** Migrate older saved sizes to the current compact rectangular design. */
     private fun migrateTimeSize(sizeSp: Int): Int = when (sizeSp) {

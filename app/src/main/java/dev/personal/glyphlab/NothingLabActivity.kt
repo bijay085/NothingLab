@@ -4,10 +4,7 @@ import android.Manifest
 import android.app.NotificationManager
 import android.app.WallpaperManager
 import android.content.ComponentName
-import android.content.BroadcastReceiver
-import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
@@ -29,19 +26,40 @@ import androidx.core.net.toUri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.dp
+import com.phoenix.nothingwidget.ui.theme.FloatingBarInset
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.layout
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import com.nothing.ketchum.Glyph
 import com.nothing.ketchum.GlyphMatrixManager
+import com.phoenix.nothingwidget.core.widget_state.launchWidgetWork
 import com.phoenix.nothingwidget.ui.MainScreen
+import com.phoenix.nothingwidget.ui.components.screenArc
+import com.phoenix.nothingwidget.widgets.utility.GlyphListWidget
 import com.phoenix.nothingwidget.ui.data.ThemePreferences
 import com.phoenix.nothingwidget.ui.theme.AppThemeMode
 import com.phoenix.nothingwidget.ui.theme.NothingWidgetTheme
@@ -63,9 +81,6 @@ class NothingLabActivity : ComponentActivity() {
     private var notificationAccessEnabled by mutableStateOf(false)
     private var selectedId by mutableStateOf("custom")
     private var brightness by mutableIntStateOf(55)
-    private var chargingBlinkIntervalSec by mutableIntStateOf(60)
-    private var dynamicRevision by mutableIntStateOf(0)
-    private var batteryReceiverRegistered = false
     private var customPattern by mutableStateOf(PixelPattern.blank())
     private var continuousRotation by mutableStateOf(false)
     private var hasWallpaperVideo by mutableStateOf(false)
@@ -113,16 +128,6 @@ class NothingLabActivity : ComponentActivity() {
     // Null means "show whatever is actually selected"; set means "show this instead, for now".
     private var previewPatternId by mutableStateOf<String?>(null)
 
-    // Keeps the battery/clock faces live while previewing, instead of a frame frozen at select time.
-    private val dynamicRefreshHandler = Handler(Looper.getMainLooper())
-    private val dynamicRefreshTick = object : Runnable {
-        override fun run() {
-            if (!connected) return
-            if ((previewPatternId ?: selectedId) in DYNAMIC_PATTERN_IDS) displayOnPhone()
-            dynamicRefreshHandler.postDelayed(this, DYNAMIC_REFRESH_INTERVAL_MS)
-        }
-    }
-
     // A fresh preview auto-reverts after PREVIEW_DURATION_MS; one already running just keeps going.
     // Turning on continuous rotation is an explicit, persistent choice, so it skips the auto-stop.
     private val previewAutoStopHandler = Handler(Looper.getMainLooper())
@@ -142,7 +147,7 @@ class NothingLabActivity : ComponentActivity() {
     }
 
     private fun previewDesign(id: String, forceForeground: Boolean = false) {
-        val title = GlyphPatterns.entries.first { it.id == id }.title
+        val title = GlyphPatterns.entry(id).title
         val wasConnected = connected
         if (connected) stopLive(updateStatus = false)
         previewPatternId = id
@@ -188,12 +193,6 @@ class NothingLabActivity : ComponentActivity() {
         }
     }
 
-    private val batteryReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context?, intent: Intent?) {
-            dynamicRevision++
-            if ((previewPatternId ?: selectedId) == "battery" && connected) displayOnPhone()
-        }
-    }
     private var statusText by mutableStateOf("Choose a design, then preview it on the rear Glyph.")
     private var uiReady = false
 
@@ -278,13 +277,13 @@ class NothingLabActivity : ComponentActivity() {
         jsonPicker.launch(arrayOf("application/json", "text/plain"))
     }
 
-    /** Returns true only after the complete v4/137-LED file has parsed and was persisted. */
+    /** Returns true only after the complete file for this phone's matrix (v4/137 LEDs or v1/489) has parsed and was persisted. */
     private fun importCustomAnimationJson(json: String): Boolean {
         return try {
             val normalized = json.trim()
             require(normalized.isNotEmpty()) { "JSON is empty" }
             require(normalized.length <= MAX_CUSTOM_JSON_BYTES) { "The JSON file is too large" }
-            val animation = GlyphAnimationJson.parse(normalized)
+            val animation = GlyphAnimationJson.parseFor(normalized, GlyphDevice.isPhone3(store))
             store.saveCustomAnimation(normalized)
             selectedId = "custom_animation"
             customPattern = PixelPattern.blank()
@@ -401,10 +400,10 @@ class NothingLabActivity : ComponentActivity() {
             try {
                 val mimeType = contentResolver.getType(uri)
                     ?: throw IllegalStateException("Unknown wallpaper type")
-                val dest = WallpaperStore.assetFile(applicationContext)
-                contentResolver.openInputStream(uri)?.use { input ->
-                    dest.outputStream().use { output -> input.copyTo(output) }
-                } ?: throw IllegalStateException("No input stream for selected wallpaper")
+                val dest = WallpaperStore.replaceAsset(applicationContext) { output ->
+                    contentResolver.openInputStream(uri)?.use { input -> input.copyTo(output) }
+                        ?: throw IllegalStateException("No input stream for selected wallpaper")
+                }
                 WallpaperStore.setMimeType(applicationContext, mimeType)
                 WallpaperStore.setFitMode(
                     applicationContext,
@@ -560,7 +559,9 @@ class NothingLabActivity : ComponentActivity() {
                     throw IllegalStateException("APK download failed: ${connection.responseCode}")
                 }
                 val safeVersion = version.replace(Regex("[^A-Za-z0-9._-]"), "_")
-                val apkFile = File(cacheDir, "NothingLab-${safeVersion}.apk")
+                // Only ever keep the APK being installed now.
+                deleteDownloadedUpdates(cacheDir, olderThanMs = 0L)
+                val apkFile = File(cacheDir, "$UPDATE_APK_PREFIX${safeVersion}.apk")
                 connection.inputStream.use { input ->
                     apkFile.outputStream().use { output -> input.copyTo(output) }
                 }
@@ -572,6 +573,18 @@ class NothingLabActivity : ComponentActivity() {
                 connection?.disconnect()
             }
         }.start()
+    }
+
+    /**
+     * Deletes downloaded update APKs. [olderThanMs] keeps a just-downloaded APK the system
+     * installer may still be reading (it's 0 right before starting a fresh download).
+     */
+    private fun deleteDownloadedUpdates(dir: File, olderThanMs: Long) {
+        val cutoff = System.currentTimeMillis() - olderThanMs
+        dir.listFiles { file ->
+            file.isFile && file.name.startsWith(UPDATE_APK_PREFIX) && file.name.endsWith(".apk") &&
+                file.lastModified() <= cutoff
+        }?.forEach { it.delete() }
     }
 
     private fun launchApkInstaller(apkFile: File) {
@@ -664,7 +677,7 @@ class NothingLabActivity : ComponentActivity() {
         override fun onServiceConnected(name: ComponentName?) {
             val current = manager ?: return
             try {
-                if (!current.register(Glyph.DEVICE_25111p)) {
+                if (!current.register(GlyphDevice.registerId(store))) {
                     connected = false
                     updateStatus("Glyph Matrix access was rejected by the phone")
                     toast("Glyph Matrix access was rejected by the phone")
@@ -674,8 +687,6 @@ class NothingLabActivity : ComponentActivity() {
                 displayOnPhone()
                 if (nextConnectIsPreview) schedulePreviewAutoStop()
                 nextConnectIsPreview = true
-                dynamicRefreshHandler.removeCallbacks(dynamicRefreshTick)
-                dynamicRefreshHandler.postDelayed(dynamicRefreshTick, DYNAMIC_REFRESH_INTERVAL_MS)
                 if (continuousRotation) {
                     rotationHandler.removeCallbacks(rotationTick)
                     rotationHandler.postDelayed(rotationTick, ROTATION_INTERVAL_MS)
@@ -696,10 +707,14 @@ class NothingLabActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) {
+            // Storage: drop update APKs left over from earlier in-app updates (10-20 MB each).
+            val cache = cacheDir
+            Thread { deleteDownloadedUpdates(cache, olderThanMs = STALE_UPDATE_APK_MS) }.start()
+        }
         selectedId = store.selectedId
         brightness = store.brightness
-        chargingBlinkIntervalSec = store.chargingBlinkIntervalSec
-        continuousRotation = rotationAllowed(selectedId) && store.continuousRotation(selectedId)
+        continuousRotation = store.continuousRotation(selectedId)
         customPattern = store.custom()
         hasWallpaperVideo = WallpaperStore.currentFile(this) != null
         wallpaperAssetUri = WallpaperStore.currentFile(this)?.let { Uri.fromFile(it) }
@@ -743,17 +758,28 @@ class NothingLabActivity : ComponentActivity() {
             }
             var selectedTab by rememberSaveable { mutableIntStateOf(0) }
             var searchQuery by rememberSaveable { mutableStateOf("") }
+            var glyphImportSheet by rememberSaveable { mutableStateOf(false) }
+            var wallpaperInfoOpen by rememberSaveable { mutableStateOf(false) }
+            val visitedTabs = remember { mutableStateListOf<Int>() }
+            var widgetFilter by rememberSaveable { mutableStateOf("All") }
+            var widgetFilterSheet by rememberSaveable { mutableStateOf(false) }
+
+            // Scrolling a list closes the keyboard so the results aren't stuck behind it.
+            val focusManager = LocalFocusManager.current
+            val hideKeyboardOnScroll = remember(focusManager) {
+                object : NestedScrollConnection {
+                    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                        if (available.y != 0f) focusManager.clearFocus()
+                        return Offset.Zero
+                    }
+                }
+            }
 
             NothingWidgetTheme(themeMode = themeMode) {
-                Column(modifier = Modifier.fillMaxSize()) {
+                Column(modifier = Modifier.fillMaxSize().imePadding()) {
                     if (!wallpaperPreviewMode) {
                         MainTabBar(
                         selectedTab = selectedTab,
-                        onTabSelected = {
-                            wallpaperPreviewMode = false
-                            selectedTab = it
-                            searchQuery = ""
-                        },
                         themeMode = themeMode,
                         onThemeModeChange = onThemeModeChange,
                         query = searchQuery,
@@ -774,14 +800,24 @@ class NothingLabActivity : ComponentActivity() {
                         onOpenGlyphSettings = ::openGlyphSettings,
                         onOpenToySettings = ::openToySettings,
                         onOpenNotificationSettings = ::openNotificationSettings,
-                        onRotatePattern = ::rotatePattern,
+                        onImportClick = if (selectedTab == 2) ({ glyphImportSheet = true }) else null,
+                        onFilterClick = if (selectedTab == 0) ({ widgetFilterSheet = true }) else null,
+                        filterActive = widgetFilter != "All",
+                        onInfoClick = if (selectedTab == 1) ({ wallpaperInfoOpen = true }) else null,
                     )
                     }
-                    Box(modifier = Modifier.weight(1f)) {
-                        when (selectedTab) {
-                            2 -> {
+                    Box(modifier = Modifier.weight(1f).nestedScroll(hideKeyboardOnScroll)) {
+                        SideEffect { if (selectedTab !in visitedTabs) visitedTabs.add(selectedTab) }
+                        // Warm the other tabs shortly after launch so the first switch is already smooth.
+                        LaunchedEffect(Unit) {
+                            for (tab in listOf(2, 1, 0)) {
+                                kotlinx.coroutines.delay(400)
+                                if (tab !in visitedTabs) visitedTabs.add(tab)
+                            }
+                        }
+                        if (2 in visitedTabs || selectedTab == 2) TabHost(visible = selectedTab == 2, decoration = Modifier.screenArc(2)) {
                             GlyphLibraryScreen(
-                                dynamicRevision = dynamicRevision,
+                                notificationAccessEnabled = notificationAccessEnabled,
                                 selectedId = selectedId,
                                 pattern = currentPattern(),
                                 connected = connected,
@@ -789,25 +825,26 @@ class NothingLabActivity : ComponentActivity() {
                                 alwaysOnActive = alwaysOnActive,
                                 statusText = statusText,
                                 continuousRotation = continuousRotation,
-                                chargingBlinkIntervalSec = chargingBlinkIntervalSec,
                                 onPatternSelected = ::selectPattern,
                                 onPreviewDesign = ::previewDesign,
                                 onClearGlyph = ::clearGlyph,
-                                onChargingBlinkIntervalChanged = ::updateChargingBlinkInterval,
                                 onShowPattern = { previewDesign(selectedId) },
                                 onOpenGlyphSettings = ::openGlyphSettings,
                                 onStopPreview = { stopLive() },
                                 onImportJson = ::openGlyphJsonPicker,
+                                showImportSheet = glyphImportSheet,
+                                onImportSheetChange = { glyphImportSheet = it },
                                 onImportJsonText = ::importCustomAnimationJson,
                                 searchQuery = searchQuery,
                                 onSearchQueryChange = { searchQuery = it },
                                 notificationEnabled = ::notificationEnabled,
                                 onNotificationEnabledChanged = ::updateNotificationEnabled,
-                                onTestNotification = ::testNotification,
                             )
                         }
-                            1 -> {
+                        if (1 in visitedTabs || selectedTab == 1) TabHost(visible = selectedTab == 1, decoration = Modifier.screenArc(1)) {
                             VideoWallpaperScreen(
+                                showInfo = wallpaperInfoOpen,
+                                onInfoDismiss = { wallpaperInfoOpen = false },
                                 fitMode = wallpaperFitMode,
                                 onFitModeChange = ::updateWallpaperFitMode,
                                 hasVideo = hasWallpaperVideo,
@@ -840,14 +877,36 @@ class NothingLabActivity : ComponentActivity() {
                                 onSearchQueryChange = { searchQuery = it },
                             )
                         }
-                            0 -> {
+                        if (0 in visitedTabs || selectedTab == 0) TabHost(visible = selectedTab == 0) {
                             MainScreen(
                                 themeMode = themeMode,
                                 onThemeModeChange = onThemeModeChange,
                                 applyTopInset = false,
                                 searchQuery = searchQuery,
+                                filterLabel = widgetFilter,
+                                showFilterSheet = widgetFilterSheet,
+                                onFilterSheetChange = { widgetFilterSheet = it },
+                                onFilterSelected = { widgetFilter = it },
                             )
                         }
+                    // Hidden while the keyboard is open so it doesn't ride above it.
+                    val density = LocalDensity.current
+                    val barVisible = !wallpaperPreviewMode && WindowInsets.ime.getBottom(density) == 0
+                    val navInset = with(density) { WindowInsets.navigationBars.getBottom(this).toDp() }
+                    SideEffect {
+                        // Scrolling screens pad their bottom by this so nothing hides behind the floating bar.
+                        FloatingBarInset.value = if (barVisible) 80.dp + navInset else 0.dp
+                    }
+                    if (barVisible) {
+                        MainBottomBar(
+                            modifier = Modifier.align(Alignment.BottomCenter),
+                            selectedTab = selectedTab,
+                            onTabSelected = {
+                                wallpaperPreviewMode = false
+                                selectedTab = it
+                                searchQuery = ""
+                            },
+                        )
                     }
                         }
                 }
@@ -857,18 +916,17 @@ class NothingLabActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        CalendarRenderer.renderAll(this)
-        CalendarAgendaRenderer.renderAll(this)
-        if (!batteryReceiverRegistered) {
-            registerReceiver(
-                batteryReceiver,
-                IntentFilter(Intent.ACTION_BATTERY_CHANGED),
-                RECEIVER_NOT_EXPORTED,
-            )
-            batteryReceiverRegistered = true
+        val app = applicationContext
+        // Cached once; the Glyph tab then shows finished thumbnails instead of filling them in.
+        launchWidgetWork(TAG) { GlyphAnimationCatalog.warmPreviews(app) }
+        launchWidgetWork(TAG) {
+            CalendarRenderer.renderAll(app)
+            CalendarAgendaRenderer.renderAll(app)
+            GlyphListWidget.refresh(app)
         }
         if (WeatherLocationHelper.hasLocationPermission(this)) {
-            WeatherWidgetReceiver.captureLocationThenRefresh(this)
+            // Location fix + network fetch only when the cached weather is stale.
+            WeatherWidgetReceiver.refreshIfStale(this)
         }
         if (ScreenTimeRepository.hasUsageAccess(this)) {
             ScreenTimeWidgetReceiver.requestRefresh(this)
@@ -894,8 +952,7 @@ class NothingLabActivity : ComponentActivity() {
         if (uiReady) {
             selectedId = store.selectedId
             brightness = store.brightness
-            chargingBlinkIntervalSec = store.chargingBlinkIntervalSec
-            continuousRotation = rotationAllowed(selectedId) && store.continuousRotation(selectedId)
+            continuousRotation = store.continuousRotation(selectedId)
                 customPattern = store.custom()
         }
     }
@@ -908,19 +965,18 @@ class NothingLabActivity : ComponentActivity() {
             else -> GlyphPatterns.build(selectedId, this)
         }
 
-    // Battery/clock faces are orientation-sensitive (numerals, fill direction), so rotation is
-    // never offered or applied for them, even if a stale per-pattern preference says otherwise.
-    private fun rotationAllowed(id: String = selectedId): Boolean = id !in DYNAMIC_PATTERN_IDS
-
-    // Select persists the choice AND actually puts it on the physical Glyph Matrix right now,
-    // for good - unlike Preview, it never auto-reverts. Preview is the only thing that's
-    // temporary; Select is the real, permanent "this is on the back of my phone" action.
+    // Select saves the choice. It only shows on the back of the phone while the Always-on Glyph
+    // Toy is enabled in system settings, so the message must say which of the two is true.
     private fun selectPattern(id: String) {
-        val title = GlyphPatterns.entries.first { it.id == id }.title
-        toast("\"$title\" is now your active design")
+        val title = GlyphPatterns.entry(id).title
+        toast(
+            if (alwaysOnActive == true) "\"$title\" is now your Always-on design"
+            else "\"$title\" saved. Turn on the Always-on Glyph Toy to show it.",
+        )
         store.selectedId = id
         selectedId = id
-        continuousRotation = rotationAllowed(id) && store.continuousRotation(id)
+        refreshGlyphPreviewWidgets()
+        continuousRotation = store.continuousRotation(id)
         previewPatternId = null
         cancelPreviewAutoStop()
         rotationDegrees = 0
@@ -933,25 +989,11 @@ class NothingLabActivity : ComponentActivity() {
         }
     }
 
-    private fun updateChargingBlinkInterval(value: Int) {
-        chargingBlinkIntervalSec = value.coerceIn(15, 180)
-        store.chargingBlinkIntervalSec = chargingBlinkIntervalSec
-        if (connected) displayOnPhone()
-    }
-
-    private fun rotatePattern() {
-        val source = currentPattern()
-        val rotated = PixelPattern.fromPixels { x, y -> source[y, PixelPattern.SIDE - 1 - x] }
-        saveAsCustom(rotated)
-    }
-
-    private fun saveAsCustom(pattern: PixelPattern) {
-        store.saveCustom(pattern)
-        customPattern = pattern
-        selectedId = "custom"
-        continuousRotation = rotationAllowed("custom") && store.continuousRotation("custom")
-        updateStatus("Pattern updated.")
-        if (connected) displayOnPhone()
+    private fun refreshGlyphPreviewWidgets() {
+        val app = applicationContext
+        launchWidgetWork(TAG) {
+            GlyphListWidget.refresh(app)
+        }
     }
 
     private fun displayOnPhone() {
@@ -971,7 +1013,7 @@ class NothingLabActivity : ComponentActivity() {
         try {
             val activeId = previewPatternId ?: selectedId
             val animation = GlyphAnimationCatalog.find(activeId)
-            val title = GlyphPatterns.entries.first { it.id == activeId }.title
+            val title = GlyphPatterns.entry(activeId).title
             if (animation != null) {
                 if (activeAnimationId != activeId) {
                     activeAnimationId = activeId
@@ -1008,7 +1050,6 @@ class NothingLabActivity : ComponentActivity() {
         cancelPreviewAutoStop()
         store.foregroundPreviewActive = false
         previewPatternId = null
-        dynamicRefreshHandler.removeCallbacks(dynamicRefreshTick)
         animationHandler.removeCallbacks(animationTick)
         activeAnimationId = null
         animationPlayer = null
@@ -1092,49 +1133,18 @@ class NothingLabActivity : ComponentActivity() {
         null
     }
 
-    private fun notificationEnabled(id: String): Boolean = when (id) {
-        "whatsapp_notification" -> store.whatsappAlertsEnabled
-        "gmail_notification" -> store.gmailAlertsEnabled
-        "instagram_notification" -> store.instagramAlertsEnabled
-        "facebook_notification" -> store.facebookAlertsEnabled
-        "messenger_notification" -> store.messengerAlertsEnabled
-        "discord_notification" -> store.discordAlertsEnabled
-        "google_notification" -> store.googleAlertsEnabled
-        "xbox_notification" -> store.xboxAlertsEnabled
-        "youtube_notification" -> store.youtubeAlertsEnabled
-        "reddit_notification" -> store.redditAlertsEnabled
-        "viber_notification" -> store.viberAlertsEnabled
-        "outlook_notification" -> store.outlookAlertsEnabled
-        "x_notification" -> store.xAlertsEnabled
-        else -> false
-    }
+    private fun notificationEnabled(id: String): Boolean = store.notificationAlertsEnabled(id)
 
     private fun updateNotificationEnabled(id: String, enabled: Boolean) {
-        when (id) {
-            "whatsapp_notification" -> store.whatsappAlertsEnabled = enabled
-            "gmail_notification" -> store.gmailAlertsEnabled = enabled
-            "instagram_notification" -> store.instagramAlertsEnabled = enabled
-            "facebook_notification" -> store.facebookAlertsEnabled = enabled
-            "messenger_notification" -> store.messengerAlertsEnabled = enabled
-            "discord_notification" -> store.discordAlertsEnabled = enabled
-            "google_notification" -> store.googleAlertsEnabled = enabled
-            "xbox_notification" -> store.xboxAlertsEnabled = enabled
-            "youtube_notification" -> store.youtubeAlertsEnabled = enabled
-            "reddit_notification" -> store.redditAlertsEnabled = enabled
-            "viber_notification" -> store.viberAlertsEnabled = enabled
-            "outlook_notification" -> store.outlookAlertsEnabled = enabled
-            "x_notification" -> store.xAlertsEnabled = enabled
-        }
-        updateStatus("${GlyphPatterns.entries.firstOrNull { it.id == id }?.title ?: "Notification"} alerts ${if (enabled) "enabled" else "disabled"}.")
-    }
-
-    private fun testNotification(id: String) {
-        if (!notificationEnabled(id)) {
-            toast("Enable this notification Glyph first")
-            return
-        }
-        store.triggerNotification(id, PREVIEW_DURATION_MS)
-        previewDesign(id, forceForeground = true)
+        store.setNotificationAlertsEnabled(id, enabled)
+        val title = if (GlyphPatterns.isSelectable(id)) GlyphPatterns.entry(id).title else "Notification"
+        updateStatus(
+            when {
+                !enabled -> "$title alerts disabled."
+                notificationAccessEnabled -> "$title alerts enabled."
+                else -> "$title alerts saved, but they won't fire until Notification access is allowed."
+            },
+        )
     }
 
     private fun hasNotificationAccess(): Boolean = try {
@@ -1147,22 +1157,40 @@ class NothingLabActivity : ComponentActivity() {
         false
     }
 
+    /** Opens straight to this app's "Allow notification access" toggle; falls back to the list. */
     private fun openNotificationSettings() {
         try {
-            startActivity(Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"))
+            startActivity(
+                Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(
+                    Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
+                    ComponentName(this, WhatsAppNotificationService::class.java).flattenToString(),
+                ),
+            )
         } catch (e: Exception) {
-            Log.w(TAG, "Could not open notification access settings", e)
-            toast("Open Settings > Special app access > Notification access")
+            Log.w(TAG, "Could not open notification access details", e)
+            try {
+                startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+            } catch (e2: Exception) {
+                Log.w(TAG, "Could not open notification access settings", e2)
+                toast("Open Settings > Special app access > Notification access")
+            }
         }
     }
 
+    /** Opens Nothing's own Glyph page; falls back to the main Settings screen on other builds. */
     private fun openGlyphSettings() {
         try {
-            startActivity(Intent(Settings.ACTION_SETTINGS))
-            updateStatus("Open Glyph Interface in Settings and switch it on.")
+            startActivity(Intent().setComponent(ComponentName("com.nothing.glyph", "com.nothing.glyph.MainActivity")))
+            updateStatus("Tap the gear at the top right, switch Glyph Interface on, then come back.")
         } catch (e: Exception) {
-            Log.w(TAG, "Could not open system settings", e)
-            updateStatus("Enable Glyph Interface in the phone's system settings.")
+            Log.w(TAG, "Could not open the Glyph page, using system settings", e)
+            try {
+                startActivity(Intent(Settings.ACTION_SETTINGS))
+                updateStatus("Open Glyph Interface in Settings and switch it on.")
+            } catch (e2: Exception) {
+                Log.w(TAG, "Could not open system settings", e2)
+                updateStatus("Enable Glyph Interface in the phone's system settings.")
+            }
         }
     }
 
@@ -1181,22 +1209,32 @@ class NothingLabActivity : ComponentActivity() {
     }
 
     override fun onStop() {
-        if (batteryReceiverRegistered) {
-            unregisterReceiver(batteryReceiver)
-            batteryReceiverRegistered = false
-        }
         stopLive(updateStatus = false)
         super.onStop()
     }
 
     private companion object {
         const val TAG = "NothingLab"
+        const val UPDATE_APK_PREFIX = "NothingLab-"
+        const val STALE_UPDATE_APK_MS = 60L * 60L * 1000L
         const val ROTATION_INTERVAL_MS = 50L
         const val ROTATION_STEP_DEGREES = 4
-        const val DYNAMIC_REFRESH_INTERVAL_MS = 1000L
         const val PREVIEW_DURATION_MS = 10_000L
         const val GLYPH_ENABLED_SETTING = "led_effect_enable"
         const val MAX_CUSTOM_JSON_BYTES = 2 * 1024 * 1024
-        val DYNAMIC_PATTERN_IDS = setOf("battery", "volume", "day_progress")
     }
+}
+
+
+/** Keeps a tab composed (scroll and loaded state survive switching) but zero-sized, undrawn and untouchable. */
+private fun Modifier.hiddenWhen(hidden: Boolean): Modifier =
+    if (!hidden) this else this.clipToBounds().layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        layout(0, 0) { placeable.place(0, 0) }
+    }
+
+/** A kept-alive tab: switching is instant; a hidden tab keeps its state but takes no space and is not drawn. */
+@androidx.compose.runtime.Composable
+private fun TabHost(visible: Boolean, decoration: Modifier = Modifier, content: @androidx.compose.runtime.Composable () -> Unit) {
+    Box(Modifier.fillMaxSize().hiddenWhen(!visible).then(decoration)) { content() }
 }

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dark card with a lighter header band; the flat split sits just under the weekday line. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#151515" />
+            <corners android:radius="24dp" />
+        </shape>
+    </item>
+    <item android:height="76dp" android:gravity="top">
+        <shape android:shape="rectangle">
+            <solid android:color="#4A4843" />
+            <corners
+                android:topLeftRadius="24dp"
+                android:topRightRadius="24dp" />
+        </shape>
+    </item>
+</layer-list>

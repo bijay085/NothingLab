@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<widget description="Tap to count up; minus and reset buttons included">
+    <tag label="2&#215;2" />
+    <tag label="Interactive" />
+</widget>

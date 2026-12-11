@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<widget description="This month as a dot calendar, with percent done and days left">
+    <tag label="4×2" />
+    <tag label="Resizable" />
+    <tag label="Daily progress" />
+</widget>

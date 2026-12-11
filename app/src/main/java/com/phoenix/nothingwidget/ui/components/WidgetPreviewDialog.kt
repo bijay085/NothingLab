@@ -37,7 +37,7 @@ fun WidgetPreviewDialog(
     val colors = AppTheme.colors
     val typography = AppTheme.typography
     val dimensions = AppTheme.dimensions
-    val previewShape: Shape = if (circular) CircleShape else RoundedCornerShape(24.dp)
+    val previewShape: Shape = if (circular) CircleShape else RoundedCornerShape(16.dp)
 
     Dialog(
         onDismissRequest = onDismiss,

@@ -1,5 +1,10 @@
 package dev.personal.glyphlab
 
+import android.app.KeyguardManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -11,6 +16,7 @@ import android.graphics.RectF
 import android.media.MediaPlayer
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.service.wallpaper.WallpaperService
 import android.util.Log
 import android.view.SurfaceHolder
@@ -39,6 +45,34 @@ class VideoWallpaperService : WallpaperService() {
 
         private val handler = Handler(Looper.getMainLooper())
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+
+        /** Screen state, tracked from broadcasts so per-frame checks never need an IPC. */
+        private var screenOn = true
+        private var screenReceiverRegistered = false
+        private val screenReceiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                when (intent?.action) {
+                    Intent.ACTION_SCREEN_OFF -> screenOn = false
+                    Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT -> screenOn = true
+                }
+                refreshPlaybackState()
+            }
+        }
+
+        override fun onCreate(surfaceHolder: SurfaceHolder) {
+            super.onCreate(surfaceHolder)
+            screenOn = getSystemService(PowerManager::class.java)?.isInteractive ?: true
+            registerReceiver(
+                screenReceiver,
+                IntentFilter().apply {
+                    addAction(Intent.ACTION_SCREEN_ON)
+                    addAction(Intent.ACTION_SCREEN_OFF)
+                    addAction(Intent.ACTION_USER_PRESENT)
+                },
+                RECEIVER_NOT_EXPORTED,
+            )
+            screenReceiverRegistered = true
+        }
 
         private val frameRunnable = object : Runnable {
             override fun run() {
@@ -104,6 +138,10 @@ class VideoWallpaperService : WallpaperService() {
         }
 
         override fun onDestroy() {
+            if (screenReceiverRegistered) {
+                unregisterReceiver(screenReceiver)
+                screenReceiverRegistered = false
+            }
             releaseAsset()
             super.onDestroy()
         }
@@ -120,7 +158,7 @@ class VideoWallpaperService : WallpaperService() {
                 } else if (mimeType == "image/gif") {
                     startGif(file)
                 } else {
-                    bitmap = BitmapFactory.decodeFile(file.absolutePath)
+                    bitmap = decodeSampledBitmap(file)
                         ?: throw IllegalStateException("Could not decode image")
                     drawCurrentAsset()
                 }
@@ -128,6 +166,25 @@ class VideoWallpaperService : WallpaperService() {
                 Log.e(TAG, "Could not load wallpaper asset", e)
                 releaseAsset()
             }
+        }
+
+        /** Decodes at the smallest power-of-two size that still covers the screen. */
+        private fun decodeSampledBitmap(file: java.io.File): Bitmap? {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(file.absolutePath, bounds)
+            val metrics = resources.displayMetrics
+            // Either orientation may be shown, so cover the longer screen edge on both axes.
+            val target = max(metrics.widthPixels, metrics.heightPixels).coerceAtLeast(1)
+            var sampleSize = 1
+            if (bounds.outWidth > 0 && bounds.outHeight > 0) {
+                while (min(bounds.outWidth, bounds.outHeight) / (sampleSize * 2) >= target) {
+                    sampleSize *= 2
+                }
+            }
+            return BitmapFactory.decodeFile(
+                file.absolutePath,
+                BitmapFactory.Options().apply { inSampleSize = sampleSize },
+            )
         }
 
         private fun startVideo(file: java.io.File, holder: SurfaceHolder) {
@@ -242,8 +299,28 @@ class VideoWallpaperService : WallpaperService() {
             }
         }
 
-        private fun shouldPlay(): Boolean =
-            surfaceReady && (visible || WallpaperStore.keepRunningWhenLocked(this@VideoWallpaperService))
+        /**
+         * Battery: decode/draw only when someone can see (or hear) it.
+         * - Visible: always play.
+         * - "Keep running when locked": keep playing on the lock screen only, never behind apps
+         *   on an unlocked phone.
+         * - Screen off: nothing can be seen, so stop, unless a video's sound is meant to keep
+         *   playing while locked.
+         */
+        private fun shouldPlay(): Boolean {
+            if (!surfaceReady) return false
+            if (visible) return true
+            val context = this@VideoWallpaperService
+            if (!WallpaperStore.keepRunningWhenLocked(context)) return false
+            val locked = getSystemService(KeyguardManager::class.java)?.isKeyguardLocked ?: false
+            if (!locked) return false
+            if (!screenOn) {
+                return player != null &&
+                    WallpaperStore.soundEnabled(context) &&
+                    WallpaperStore.soundWhileLocked(context)
+            }
+            return true
+        }
 
         private fun videoVolume(): Float = if (
             WallpaperStore.soundEnabled(this@VideoWallpaperService) &&

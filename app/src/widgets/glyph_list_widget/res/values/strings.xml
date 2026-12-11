@@ -1,0 +1,4 @@
+<resources>
+    <string name="widget_glyph_list_name">Glyph Carousel</string>
+    <string name="widget_glyph_list_description">Step through your Glyphs with the arrows; the one in the middle is active</string>
+</resources>

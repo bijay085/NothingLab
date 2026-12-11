@@ -1,8 +1,6 @@
 package com.phoenix.nothingwidget.widgets.quick_actions
 
-import android.content.Context
 import com.phoenix.nothingwidget.core.widget_config.WidgetCustomizationConfig
-import com.phoenix.nothingwidget.core.widget_config.WidgetCustomizationRepository
 
 /**
  * Reads slot1-slot8 from the shared widget customization DataStore.
@@ -15,11 +13,6 @@ object QuickActionsSettings {
         val action: QuickActionType,
         val enabled: Boolean,
     )
-
-    fun load(context: Context): List<QuickActionType> {
-        val config = WidgetCustomizationRepository.config(context, QuickActionsCustomization)
-        return resolveVisible(config)
-    }
 
     fun resolveSlots(config: WidgetCustomizationConfig): List<Slot> =
         QuickActionsConfig.SLOT_ELEMENTS.mapIndexed { index, elementId ->

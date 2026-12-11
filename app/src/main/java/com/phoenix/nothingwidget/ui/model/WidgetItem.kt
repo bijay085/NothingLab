@@ -15,6 +15,8 @@ data class WidgetItem(
     @param:DrawableRes val previewResId: Int,
     val previewCircular: Boolean = false,
     val customization: WidgetCustomization? = null,
+    /** Home-screen edit screen of a placed widget (class name), shown as an Edit button in the list. */
+    val editActivityClassName: String? = null,
 ) {
     val description: String get() = metadata.description
 

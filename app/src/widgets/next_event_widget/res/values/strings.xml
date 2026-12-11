@@ -1,0 +1,4 @@
+<resources>
+    <string name="widget_next_event_name">Next Event</string>
+    <string name="widget_next_event_description">Your next calendar event with a countdown</string>
+</resources>

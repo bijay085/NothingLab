@@ -44,7 +44,7 @@ fun CategoryChipRow(
     ) {
         items(categories, key = { it }) { category ->
             val isSelected = category == selected
-            val shape = RoundedCornerShape(999.dp)
+            val shape = RoundedCornerShape(dimensions.chipRadius)
             val background by animateColorAsState(
                 targetValue = if (isSelected) colors.primary else colors.chipUnselected,
                 label = "categoryChipBackground",
@@ -60,9 +60,9 @@ fun CategoryChipRow(
                     .height(dimensions.filterChipHeight)
                     .clip(shape)
                     .background(background)
-                    .border(1.dp, if (isSelected) colors.primary else colors.divider, shape)
+                    .border(dimensions.hairline, if (isSelected) colors.primary else colors.divider, shape)
                     .clickable { onSelected(category) }
-                    .padding(horizontal = dimensions.medium),
+                    .padding(horizontal = 14.dp),
             ) {
                 Text(text = category, style = typography.chip, color = contentColor)
             }

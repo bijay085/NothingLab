@@ -7,14 +7,9 @@ object DeviceHealthConfig {
     const val ACTION_SET_PAGE = "com.phoenix.nothingwidget.widgets.device_health.ACTION_SET_PAGE"
     const val EXTRA_PAGE = "device_health_page"
 
+    /** Pages, in flipper order: 0 overview, 1 charging, 2 details, 3 performance. */
     const val PAGE_OVERVIEW = 0
-    const val PAGE_CHARGING = 1
-    const val PAGE_DETAILS = 2
-    const val PAGE_PERFORMANCE = 3
     const val PAGE_COUNT = 4
-
-    /** @deprecated Use PAGE_OVERVIEW */
-    const val PAGE_BATTERY = PAGE_OVERVIEW
 
     const val REFRESH_INTERVAL_MS = 60_000L
 

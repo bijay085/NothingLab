@@ -55,14 +55,11 @@ object CalendarAgendaRenderer {
             Calendar.LONG,
             Locale.getDefault(),
         )?.uppercase(Locale.getDefault()).orEmpty()
-        val daysLeft = now.getActualMaximum(Calendar.DAY_OF_MONTH) - today
         return RemoteViews(context.packageName, R.layout.widget_calendar_agenda).apply {
             setTextViewText(R.id.agenda_day_big, today.toString().padStart(2, '0'))
             setTextViewText(R.id.agenda_month, monthTitle)
-            setTextViewText(R.id.agenda_year, now.get(Calendar.YEAR).toString())
+            setTextViewText(R.id.agenda_year, "${now.get(Calendar.YEAR)} · WK ${now.get(Calendar.WEEK_OF_YEAR)}")
             setTextViewText(R.id.agenda_weekday, weekdayTitle)
-            setTextViewText(R.id.agenda_week, "WEEK ${now.get(Calendar.WEEK_OF_YEAR)}")
-            setTextViewText(R.id.agenda_days_left, "${daysLeft} DAYS LEFT")
             dayViewIds.forEachIndexed { index, viewId ->
                 setTextViewText(viewId, weekDays[index].get(Calendar.DAY_OF_MONTH).toString())
                 setTextColor(viewId, 0xFFFFFFFF.toInt())

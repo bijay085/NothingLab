@@ -12,8 +12,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -24,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.dp
+import com.phoenix.nothingwidget.ui.theme.AppTheme
 
 /**
  * Single-layer widget preview.
@@ -44,7 +43,7 @@ fun WidgetPreviewThumbnail(
     val shape: Shape = if (circular) {
         CircleShape
     } else {
-        RoundedCornerShape(20.dp)
+        RoundedCornerShape(AppTheme.dimensions.cornerRadius)
     }
 
     val context = LocalContext.current
@@ -59,13 +58,6 @@ fun WidgetPreviewThumbnail(
         contentScale = ContentScale.Fit,
         modifier = modifier
             .size(displaySize)
-            .shadow(
-                elevation = 4.dp,
-                shape = shape,
-                clip = false,
-                ambientColor = Color.Black.copy(alpha = 0.18f),
-                spotColor = Color.Black.copy(alpha = 0.22f),
-            )
             .clip(shape)
             .clickable(onClick = onClick),
     )

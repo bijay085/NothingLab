@@ -1,5 +1,6 @@
 package com.phoenix.nothingwidget.ui
 
+import com.phoenix.nothingwidget.ui.theme.FloatingBarInset
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -21,7 +22,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
-import com.phoenix.nothingwidget.ui.components.BackgroundPattern
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.phoenix.nothingwidget.ui.components.FavoritesScreen
 import com.phoenix.nothingwidget.ui.components.InstalledWidgetsScreen
@@ -44,6 +44,10 @@ fun MainScreen(
     onThemeModeChange: (AppThemeMode) -> Unit,
     applyTopInset: Boolean = true,
     searchQuery: String = "",
+    filterLabel: String = "All",
+    showFilterSheet: Boolean = false,
+    onFilterSheetChange: (Boolean) -> Unit = {},
+    onFilterSelected: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -120,6 +124,10 @@ fun MainScreen(
                 onOpenFavorites = { destination = AppDestination.Favorites },
                 onOpenSettings = { destination = AppDestination.Settings },
                 searchQuery = searchQuery,
+                filterLabel = filterLabel,
+                showFilterSheet = showFilterSheet,
+                onFilterSheetChange = onFilterSheetChange,
+                onFilterSelected = onFilterSelected,
             )
         }
 
@@ -183,13 +191,14 @@ fun MainScreen(
                 BackHandler(onBack = close)
                 SpecialDestinationHost(scrollable = false, applyTopInset = applyTopInset) {
                     if (current.widgetId == WidgetCatalog.ID_RECTANGULAR_CLOCK) {
-                        CustomizeRectangularClockScreen(onBack = close)
+                        CustomizeRectangularClockScreen(onBack = close, onAddToHome = { onAddToHomeClick(widget) })
                     } else {
                         WidgetCustomizationScreen(
                             widgetName = widget.name,
                             previewCircular = widget.previewCircular,
                             customization = customization,
                             onBack = close,
+                            onAddToHome = { onAddToHomeClick(widget) },
                         )
                     }
                 }
@@ -224,7 +233,7 @@ private fun SpecialDestinationHost(
                 .padding(horizontal = dimensions.large)
                 .padding(
                     top = dimensions.large,
-                    bottom = if (scrollable) dimensions.large + dimensions.medium else 0.dp,
+                    bottom = (if (scrollable) dimensions.large + dimensions.medium else 0.dp) + FloatingBarInset.value,
                 ),
         ) {
             content()

@@ -3,6 +3,7 @@ package dev.personal.glyphlab
 import android.content.Context
 import androidx.core.content.edit
 import java.io.File
+import java.io.OutputStream
 
 enum class WallpaperFitMode(val label: String) {
     FIT("Fit"),
@@ -27,6 +28,28 @@ object WallpaperStore {
 
     /** Legacy video location kept so existing video wallpapers continue to work. */
     fun videoFile(context: Context): File = File(context.filesDir, "wallpaper_video.mp4")
+
+    /**
+     * Replaces the stored wallpaper safely and returns the new file.
+     * - Writes to a temp file first and renames it into place, so the running wallpaper never
+     *   reads a half-copied file and a failed copy can't corrupt the current wallpaper.
+     * - Deletes the legacy `wallpaper_video.mp4`, which was otherwise kept forever after a newer
+     *   wallpaper was chosen (often hundreds of MB).
+     */
+    fun replaceAsset(context: Context, write: (OutputStream) -> Unit): File {
+        val target = assetFile(context)
+        val temp = File(context.filesDir, "$ASSET_NAME.tmp")
+        try {
+            temp.outputStream().buffered().use(write)
+            if (!temp.renameTo(target)) {
+                temp.copyTo(target, overwrite = true)
+            }
+        } finally {
+            temp.delete()
+        }
+        videoFile(context).delete()
+        return target
+    }
 
     fun currentFile(context: Context): File? = when {
         assetFile(context).exists() -> assetFile(context)

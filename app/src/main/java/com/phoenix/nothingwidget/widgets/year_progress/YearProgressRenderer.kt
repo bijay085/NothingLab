@@ -405,7 +405,7 @@ object YearProgressRenderer {
         return RemoteViews(context.packageName, R.layout.widget_year_progress).apply {
             setTextViewText(R.id.year_progress_label, "${now.get(Calendar.YEAR)} PROGRESS")
             setTextViewText(R.id.year_progress_percent, "${percent}%")
-            setTextViewText(R.id.year_progress_remaining, "${remaining} DAYS REMAINING")
+            setTextViewText(R.id.year_progress_remaining, "$remaining DAYS LEFT")
             dotIds.forEachIndexed { index, id ->
                 val color = when {
                     index < dayOfYear - 1 -> 0xFFD7D7D7.toInt()
