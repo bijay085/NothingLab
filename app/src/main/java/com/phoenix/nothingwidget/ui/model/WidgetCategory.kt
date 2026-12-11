@@ -21,6 +21,11 @@ sealed class LibraryFilter {
         override val label: String = "All"
     }
 
+    /** Every widget tagged Game, whatever its category. */
+    data object Games : LibraryFilter() {
+        override val label: String = "Games"
+    }
+
     data class Category(val category: WidgetCategory) : LibraryFilter() {
         override val label: String get() = category.label
     }
@@ -30,6 +35,7 @@ sealed class LibraryFilter {
             val present = catalog.map { it.category }.toSet()
             return buildList {
                 add(All)
+                if (catalog.any { it.isGame }) add(Games)
                 WidgetCategory.entries.forEach { category ->
                     if (category in present) add(Category(category))
                 }

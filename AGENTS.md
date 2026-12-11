@@ -2,7 +2,7 @@
 
 - Do not automatically build, compile, run, lint, or test after changes. Only do so when explicitly requested.
 - Do not push, commit, or otherwise publish to GitHub unless explicitly requested.
-- Do not bump versionCode or versionName unless explicitly requested, except for a push that builds a new APK: that push always bumps the version (patch for fixes only, minor for anything new, per `VERSION.md`) and writes the matching `VERSION.md` entry directly under the new version heading in the same commit. Never use an `Unreleased` heading. Only list changes a user would notice.
+- Do not bump versionCode or versionName unless explicitly requested, except for a push that builds a new APK: that push always bumps the version (versions are `MAJOR.MINOR` only, for example 0.6 to 0.7, never a third number; every release raises MINOR, per `VERSION.md`) and writes the matching `VERSION.md` entry directly under the new version heading in the same commit. Never use an `Unreleased` heading. Only list changes a user would notice.
 - Keep changes scoped to the user's request and do not repeat actions the user has declined.
 - Fast update mode: for ordinary update requests, inspect only the affected files, batch the required edits in one pass, avoid repeated full-project scans, and do not add progress narration or run verification unless it is necessary or explicitly requested.
 - Release workflow: when the configured GitHub Actions release workflow is present, a push to `master` releases only when `app/build.gradle.kts` contains a version bump. It creates the matching tag, GitHub Release, and signed APK automatically.
@@ -62,7 +62,7 @@ If a file does not fit any role, or a trigger or notification has no matching fi
 
 - Releasing is automatic: pushing a commit to `master` that changes `versionName` in `app/build.gradle.kts` makes `.github/workflows/auto-release.yml` create the matching tag and GitHub Release on its own, which then builds and attaches the signed APK. Do not manually create tags or GitHub Releases, and do not re-run the release workflow for a version that already has a tag.
 - A release is final: once a version is tagged and released, never edit its entry in VERSION.md, never reuse its version number, and never replace its APK. New work always goes into the next version.
-- In `VERSION.md`'s `### Template for a new version` section, the example must always use `X.Y.Z` as the placeholder version, never a real version number. Automation extracts release notes by matching a `## [version] - date` heading; a real version number anywhere in that example, even inside a code block, gets mistaken for a real entry and breaks the release notes. This has already caused a bug once â do not reintroduce it.
+- In `VERSION.md`'s `### Template for a new version` section, the example must always use `X.Y` as the placeholder version, never a real version number. Automation extracts release notes by matching a `## [version] - date` heading; a real version number anywhere in that example, even inside a code block, gets mistaken for a real entry and breaks the release notes. This has already caused a bug once â do not reintroduce it.
 
 ## Secrets and the signing keystore
 

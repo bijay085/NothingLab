@@ -1,0 +1,4 @@
+<resources>
+    <string name="widget_rps_name">Rock Paper Scissors</string>
+    <string name="widget_rps_description">Beat the phone, keep your win streak</string>
+</resources>

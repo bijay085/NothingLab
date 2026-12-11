@@ -74,16 +74,39 @@ class VideoWallpaperService : WallpaperService() {
             screenReceiverRegistered = true
         }
 
-        private val frameRunnable = object : Runnable {
-            override fun run() {
-                val currentMovie = movie ?: return
-                if (!shouldPlay()) {
-                    animationScheduled = false
-                    drawMovieFrame(currentMovie)
-                    return
+        /** Where Smart crop keeps the picture (0..1 of its width/height); centre for everything else. */
+        private var focusX = 0.5f
+        private var focusY = 0.5f
+        private var drawingFrame = false
+
+        private fun updateFocus(source: Bitmap?) {
+            if (source != null && WallpaperStore.fitMode(this@VideoWallpaperService) == WallpaperFitMode.SMART_CROP) {
+                WallpaperFocus.find(source).let { focusX = it.first; focusY = it.second }
+            } else {
+                focusX = 0.5f
+                focusY = 0.5f
+            }
+        }
+
+        /** GIF frames are drawn when the decoder says a new frame is ready, not on a fixed 33 ms timer. */
+        private val gifCallback = object : android.graphics.drawable.Drawable.Callback {
+            override fun invalidateDrawable(who: android.graphics.drawable.Drawable) {
+                val current = movie ?: return
+                if (drawingFrame || !animationScheduled || !shouldPlay()) return
+                drawingFrame = true
+                try {
+                    drawMovieFrame(current)
+                } finally {
+                    drawingFrame = false
                 }
-                drawMovieFrame(currentMovie)
-                handler.postDelayed(this, GIF_FRAME_INTERVAL_MS)
+            }
+
+            override fun scheduleDrawable(who: android.graphics.drawable.Drawable, what: Runnable, whenMs: Long) {
+                handler.postAtTime(what, who, whenMs)
+            }
+
+            override fun unscheduleDrawable(who: android.graphics.drawable.Drawable, what: Runnable) {
+                handler.removeCallbacks(what, who)
             }
         }
 
@@ -160,6 +183,7 @@ class VideoWallpaperService : WallpaperService() {
                 } else {
                     bitmap = decodeSampledBitmap(file)
                         ?: throw IllegalStateException("Could not decode image")
+                    updateFocus(bitmap)
                     drawCurrentAsset()
                 }
             } catch (e: Exception) {
@@ -243,12 +267,17 @@ class VideoWallpaperService : WallpaperService() {
                     Log.e(TAG, "Could not decode GIF", e)
                     null
                 }
+                // Focus comes from the first frame, drawn small; worked out here, off the main thread.
+                val gifFocus = decoded?.let { firstFrameFocus(it) }
                 handler.post {
                     if (generation != assetGeneration || !surfaceReady) {
                         decoded?.stop()
                         return@post
                     }
                     gifLoading = false
+                    focusX = gifFocus?.first ?: 0.5f
+                    focusY = gifFocus?.second ?: 0.5f
+                    decoded?.callback = gifCallback
                     movie = decoded
                     if (movie == null) {
                         Log.e(TAG, "Could not decode GIF")
@@ -288,7 +317,7 @@ class VideoWallpaperService : WallpaperService() {
                     if (!animationScheduled) {
                         movie?.start()
                         animationScheduled = true
-                        handler.post(frameRunnable)
+                        drawCurrentAsset()
                     }
                 } else {
                     stopAnimation()
@@ -329,7 +358,6 @@ class VideoWallpaperService : WallpaperService() {
 
         private fun stopAnimation() {
             if (animationScheduled) {
-                handler.removeCallbacks(frameRunnable)
                 animationScheduled = false
                 movie?.stop()
             }
@@ -350,13 +378,29 @@ class VideoWallpaperService : WallpaperService() {
                 )
                 val scale = drawWidth / currentMovie.intrinsicWidth.coerceAtLeast(1)
                 val drawHeight = currentMovie.intrinsicHeight * scale
-                currentMovie.setBounds(
-                    ((canvas.width - drawWidth) / 2f).toInt(),
-                    ((canvas.height - drawHeight) / 2f).toInt(),
-                    ((canvas.width + drawWidth) / 2f).toInt(),
-                    ((canvas.height + drawHeight) / 2f).toInt(),
-                )
+                val left = ((canvas.width - drawWidth) * offsetFraction(focusX)).toInt()
+                val top = ((canvas.height - drawHeight) * offsetFraction(focusY)).toInt()
+                currentMovie.setBounds(left, top, left + drawWidth.toInt(), top + drawHeight.toInt())
                 currentMovie.draw(canvas)
+            }
+        }
+
+        /** Fit stays centred; the crop modes slide the cut by the focus (same rule as the preview). */
+        private fun offsetFraction(focus: Float): Float =
+            if (WallpaperStore.fitMode(this@VideoWallpaperService) == WallpaperFitMode.FIT) 0.5f else focus
+
+        private fun firstFrameFocus(gif: AnimatedImageDrawable): Pair<Float, Float>? {
+            if (WallpaperStore.fitMode(this@VideoWallpaperService) != WallpaperFitMode.SMART_CROP) return null
+            val w = gif.intrinsicWidth.coerceAtLeast(1)
+            val h = gif.intrinsicHeight.coerceAtLeast(1)
+            val k = min(1f, 256f / max(w, h))
+            val frame = Bitmap.createBitmap((w * k).toInt().coerceAtLeast(2), (h * k).toInt().coerceAtLeast(2), Bitmap.Config.ARGB_8888)
+            return try {
+                gif.setBounds(0, 0, frame.width, frame.height)
+                gif.draw(Canvas(frame))
+                WallpaperFocus.find(frame)
+            } finally {
+                frame.recycle()
             }
         }
 
@@ -379,15 +423,12 @@ class VideoWallpaperService : WallpaperService() {
                 )
                 val drawWidth = currentBitmap.width * scale
                 val drawHeight = currentBitmap.height * scale
+                val left = (canvas.width - drawWidth) * offsetFraction(focusX)
+                val top = (canvas.height - drawHeight) * offsetFraction(focusY)
                 canvas.drawBitmap(
                     currentBitmap,
                     null,
-                    RectF(
-                        (canvas.width - drawWidth) / 2f,
-                        (canvas.height - drawHeight) / 2f,
-                        (canvas.width + drawWidth) / 2f,
-                        (canvas.height + drawHeight) / 2f,
-                    ),
+                    RectF(left, top, left + drawWidth, top + drawHeight),
                     paint,
                 )
             }
@@ -426,6 +467,7 @@ class VideoWallpaperService : WallpaperService() {
             player = null
             videoLoading = false
             videoPrepared = false
+            movie?.callback = null
             movie?.stop()
             movie = null
             bitmap?.let { if (!it.isRecycled) it.recycle() }
@@ -435,7 +477,6 @@ class VideoWallpaperService : WallpaperService() {
 
     private companion object {
         const val TAG = "VideoWallpaper"
-        const val GIF_FRAME_INTERVAL_MS = 33L
         const val SURFACE_RETRY_DELAY_MS = 100L
     }
 }

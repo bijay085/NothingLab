@@ -1,0 +1,4 @@
+<resources>
+    <string name="widget_g48_name">2048</string>
+    <string name="widget_g48_description">Slide and merge tiles to reach 2048</string>
+</resources>

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <widget description="Tap to roll a dice or flip a coin">
     <tag label="4&#215;2" />
+    <tag label="Game" />
     <tag label="Interactive" />
 </widget>

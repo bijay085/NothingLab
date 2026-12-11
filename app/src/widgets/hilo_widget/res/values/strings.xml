@@ -1,0 +1,4 @@
+<resources>
+    <string name="widget_hilo_name">Higher or Lower</string>
+    <string name="widget_hilo_description">Guess if the next card is higher or lower</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<widget description="Step the snake with the arrows, eat the red dots, don't hit a wall or yourself">
+    <tag label="4&#215;4" />
+    <tag label="Fixed" />
+    <tag label="Game" />
+    <tag label="Interactive" />
+</widget>

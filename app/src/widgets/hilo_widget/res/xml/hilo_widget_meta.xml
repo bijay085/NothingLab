@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<widget description="Guess if the next card is higher or lower">
+    <tag label="2&#215;2" />
+    <tag label="Fixed" />
+    <tag label="Game" />
+    <tag label="Interactive" />
+</widget>

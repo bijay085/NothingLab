@@ -10,4 +10,5 @@
     android:targetCellWidth="2"
     android:updatePeriodMillis="0"
     android:widgetCategory="home_screen"
+    android:configure="com.phoenix.nothingwidget.widgets.fidget_spinner.FidgetSpinnerConfigActivity"
     android:widgetFeatures="reconfigurable|configuration_optional" />

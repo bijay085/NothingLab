@@ -2,5 +2,6 @@
 <widget description="Interactive fidget spinner">
     <tag label="2×2" />
     <tag label="Fixed" />
+    <tag label="Game" />
     <tag label="Interactive" />
 </widget>

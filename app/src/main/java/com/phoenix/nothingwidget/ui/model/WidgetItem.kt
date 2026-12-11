@@ -20,6 +20,8 @@ data class WidgetItem(
 ) {
     val description: String get() = metadata.description
 
+    val isGame: Boolean get() = metadata.tags.any { it.equals("Game", ignoreCase = true) }
+
     fun isRecentlyAdded(nowMillis: Long = System.currentTimeMillis()): Boolean {
         return nowMillis - addedAtMillis <= RECENT_WINDOW_MS
     }
@@ -42,12 +44,15 @@ data class WidgetItem(
             }
         val features = raw.filter { tag ->
             !SIZE_TAG.matches(tag) &&
+                !tag.equals("Game", true) &&
                 !tag.equals("Fixed", true) &&
                 !tag.equals("Resizable", true)
         }
 
+        // Game sits right after the size so the 3-tag limit never cuts it.
         return buildList {
             addAll(size)
+            addAll(raw.filter { it.equals("Game", true) }.map { "Game" })
             addAll(resize)
             addAll(features)
             if (isRecentlyAdded(nowMillis)) add("New")

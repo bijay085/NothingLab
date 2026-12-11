@@ -1,0 +1,4 @@
+<resources>
+    <string name="widget_ttt_name">Tic-Tac-Toe</string>
+    <string name="widget_ttt_description">Play X against the phone, with a running score</string>
+</resources>

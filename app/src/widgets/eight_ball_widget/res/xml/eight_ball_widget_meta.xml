@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <widget description="Tap to ask a question and get an answer">
     <tag label="2&#215;2" />
+    <tag label="Game" />
     <tag label="Interactive" />
 </widget>

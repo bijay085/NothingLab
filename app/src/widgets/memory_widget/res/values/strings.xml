@@ -1,0 +1,4 @@
+<resources>
+    <string name="widget_mem_name">Memory Pairs</string>
+    <string name="widget_mem_description">Flip two cards at a time and find all six pairs</string>
+</resources>

@@ -33,6 +33,7 @@ object DayProgressWidget : SimpleWidget {
             setTextViewText(R.id.dp_percent, "${minutes * 100 / 1440}%")
             setTextViewText(R.id.dp_left, "${left / 60}H ${left % 60}M LEFT")
             setTextViewText(R.id.dp_dots, dotsColored(dots, perRow = 12))
+            TapApp.pendingIntent(context, appWidgetId)?.let { setOnClickPendingIntent(R.id.widget_day_progress_root, it) }
         }
     }
 }

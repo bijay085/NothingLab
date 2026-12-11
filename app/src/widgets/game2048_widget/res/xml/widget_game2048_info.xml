@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_g48_description"
+    android:initialLayout="@layout/widget_game2048"
+    android:minHeight="250dp"
+    android:minWidth="250dp"
+    android:previewImage="@drawable/game2048_widget_preview"
+    android:resizeMode="none"
+    android:targetCellHeight="4"
+    android:targetCellWidth="4"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

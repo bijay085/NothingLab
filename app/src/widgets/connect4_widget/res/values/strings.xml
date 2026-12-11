@@ -1,0 +1,4 @@
+<resources>
+    <string name="widget_c4_name">Connect 4</string>
+    <string name="widget_c4_description">Drop discs and get four in a row before the phone does</string>
+</resources>

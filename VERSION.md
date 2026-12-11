@@ -20,21 +20,20 @@ Each version has only two sections:
 
 ### When to change the version number
 
-Versions use the format `MAJOR.MINOR.PATCH`, for example `0.3.0`.
+Versions use the short format `MAJOR.MINOR`, for example `0.7`. There is no third number. Releases up to `0.6.0` used three numbers; from `0.7` on, only two.
 
 | Change in the release | Version change | Example |
 |---|---|---|
-| Only Fixes | Raise PATCH | `0.3.0` to `0.3.1` |
-| At least one Newly Added item (Fixes allowed too) | Raise MINOR, reset PATCH to 0 | `0.3.1` to `0.4.0` |
-| Something users had stops working the old way: a feature is removed, a supported phone or Android version is dropped, saved settings or custom Glyph JSON files no longer load | Raise MAJOR, reset MINOR and PATCH to 0 | `0.9.2` to `1.0.0` |
+| Any release: Newly Added, Fixes, or both | Raise MINOR by 1 | `0.7` to `0.8` |
+| Something users had stops working the old way: a feature is removed, a supported phone or Android version is dropped, saved settings or custom Glyph JSON files no longer load | Raise MAJOR, reset MINOR to 0 | `0.9` to `1.0` |
 
 Also:
 
-- Every push that builds a new APK is a release: bump the version in that same commit and write its entry under the new `## [X.Y.Z] - date` heading. There is no `Unreleased` section; the notes are written as if the release already happened, because it does once the push lands.
+- Every push that builds a new APK is a release: bump the version in that same commit and write its entry under the new `## [X.Y] - date` heading. There is no `Unreleased` section; the notes are written as if the release already happened, because it does once the push lands.
 - Only list what a user would notice. Not every code change belongs in this file.
 - Every release raises `versionCode` in `app/build.gradle.kts` by 1, and sets `versionName` to the new version. Android will not install an update with the same or a lower `versionCode`.
-- The GitHub release tag is the version with a `v` in front, for example `v0.4.0`, and its notes match this file.
-- `1.0.0` is reserved for the first release considered stable for everyday use.
+- The GitHub release tag is the version with a `v` in front, for example `v0.8`, and its notes match this file.
+- `1.0` is reserved for the first release considered stable for everyday use.
 
 ### Never override
 
@@ -45,10 +44,10 @@ Also:
 
 ### Template for a new version
 
-Always use `X.Y.Z` as the placeholder version below, never a real version number. Automation reads this file to generate release notes by matching a `## [version] - date` heading; a real version number here, even inside this example, can get mistaken for a real entry.
+Always use `X.Y` as the placeholder version below, never a real version number. Automation reads this file to generate release notes by matching a `## [version] - date` heading; a real version number here, even inside this example, can get mistaken for a real entry.
 
 ```markdown
-## [X.Y.Z] - YYYY-MM-DD
+## [X.Y] - YYYY-MM-DD
 
 ### Newly Added
 - ...
@@ -56,6 +55,29 @@ Always use `X.Y.Z` as the placeholder version below, never a real version number
 ### Fixes
 - ...
 ```
+
+---
+
+## [0.7] - 2026-12-11
+
+### Newly Added
+- Widgets: five new games, Tic-Tac-Toe (play X against the phone), Connect 4 (drop discs against the phone), Memory Pairs (find all six pairs), Rock Paper Scissors (keep a win streak) and Higher or Lower (guess the next card). *Not tested on a phone yet.*
+- Widgets: two more games, 2048 (slide and merge tiles with the arrows) and Snake (an arrow tap turns the snake and it keeps moving by itself for about 8 seconds; tap again to steer or continue). 2048 updates only the changed tiles, so moves feel smoother. *Not tested on a phone yet.*
+- Battery, Day Progress and Month Progress: long-press the widget and choose which app opens when you tap it. *Not tested on a phone yet.*
+- Settings: Backup saves your Glyph and wallpaper settings to a file and restores them from one. Widget settings and the wallpaper picture are not included. *Not tested on a phone yet.*
+- Glyph: 30 new animations made by Nothing Lab (Rain, Ripples, Spiral, Bouncing Ball, Radar, Heartbeat, Sea Waves, Twinkle, Snowfall, Breathing, Pulse Ring, Scanline, Equalizer, Plasma Flow, Fireworks, Orbit, Checkerboard, Digital Rain, Lightning, Dot Loader, Clock, Fire, Diagonal Wipe, Tunnel, Pinwheel, Eye, Diamonds, Comet, Spinner, Rising Bubbles), drawn separately for Phone (4a) Pro and Phone (3). *Not tested on a real Phone (3) yet.*
+- Widget list: a Games filter shows every game widget in one place.
+- Glyph Carousel: a Shuffle button jumps to a random Glyph from the ones you picked. In Edit you can hide the button or have it shuffle by itself every 5, 10, 15, 30 or 60 minutes.
+- Game widgets (Bottle Flip, Fidget Spinner, Dice & Coin, Magic 8-Ball) now carry an orange Game badge in the widget list.
+
+### Fixes
+- Calendar, Bottle Flip, Fidget Spinner and Focus Session can now be customized by long-pressing the widget on the home screen, like the other widgets.
+- Magic 8-Ball no longer looks like a pool ball: it now has a blue answer window and light text.
+- Glyph Carousel: removing the last Glyph Carousel widget now also takes its Glyph off the back of the phone (unless you picked a different Glyph yourself since).
+- Glyph Carousel: only one can be added, since it controls the single Glyph on the back; trying to add a second one is cancelled with a message.
+- Wallpaper: the Fill preview now matches the real wallpaper (it was stretched in the preview but cropped on the phone).
+- Wallpaper: Smart crop now really is smart for pictures and GIFs: it keeps faces (or the busiest part of the picture) in view instead of always cutting around the centre. Videos are still centred. *Not tested on a phone yet.*
+- Wallpaper: animated GIFs use less battery, because the screen is only redrawn when the GIF actually changes frame.
 
 ---
 

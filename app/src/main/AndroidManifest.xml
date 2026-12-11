@@ -514,6 +514,97 @@
         </receiver>
 
         <receiver
+            android:name="com.phoenix.nothingwidget.widgets.utility.TicTacToeReceiver"
+            android:exported="true"
+            android:label="@string/widget_ttt_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_tictactoe_info" />
+        </receiver>
+
+        <receiver
+            android:name="com.phoenix.nothingwidget.widgets.utility.RpsReceiver"
+            android:exported="true"
+            android:label="@string/widget_rps_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_rps_info" />
+        </receiver>
+
+        <receiver
+            android:name="com.phoenix.nothingwidget.widgets.utility.HiLoReceiver"
+            android:exported="true"
+            android:label="@string/widget_hilo_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_hilo_info" />
+        </receiver>
+
+        <receiver
+            android:name="com.phoenix.nothingwidget.widgets.utility.Connect4Receiver"
+            android:exported="true"
+            android:label="@string/widget_c4_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_connect4_info" />
+        </receiver>
+
+        <receiver
+            android:name="com.phoenix.nothingwidget.widgets.utility.MemoryReceiver"
+            android:exported="true"
+            android:label="@string/widget_mem_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_memory_info" />
+        </receiver>
+
+        <receiver
+            android:name="com.phoenix.nothingwidget.widgets.utility.Game2048Receiver"
+            android:exported="true"
+            android:label="@string/widget_g48_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_game2048_info" />
+        </receiver>
+
+        <receiver
+            android:name="com.phoenix.nothingwidget.widgets.utility.SnakeReceiver"
+            android:exported="true"
+            android:label="@string/widget_snake_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_snake_info" />
+        </receiver>
+
+        <receiver
             android:name="com.phoenix.nothingwidget.widgets.utility.GlyphListReceiver"
             android:exported="true"
             android:label="@string/widget_glyph_list_name">
@@ -674,6 +765,15 @@
         </activity>
 
         <activity
+            android:name="com.phoenix.nothingwidget.widgets.utility.TapAppActivity"
+            android:exported="true"
+            android:theme="@style/Theme.NothingWidget">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <activity
             android:name="com.phoenix.nothingwidget.widgets.utility.CountdownEditActivity"
             android:exported="true"
             android:theme="@style/Theme.NothingWidget">
@@ -737,6 +837,39 @@
 
         <activity
             android:name="com.phoenix.nothingwidget.widgets.calendar.CalendarConfigActivity"
+            android:exported="true"
+            android:label="@string/widget_customization_label"
+            android:theme="@style/Theme.NothingWidget"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name="com.phoenix.nothingwidget.widgets.bottle_flip.BottleFlipConfigActivity"
+            android:exported="true"
+            android:label="@string/widget_customization_label"
+            android:theme="@style/Theme.NothingWidget"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name="com.phoenix.nothingwidget.widgets.fidget_spinner.FidgetSpinnerConfigActivity"
+            android:exported="true"
+            android:label="@string/widget_customization_label"
+            android:theme="@style/Theme.NothingWidget"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name="com.phoenix.nothingwidget.widgets.focus_session.FocusSessionConfigActivity"
             android:exported="true"
             android:label="@string/widget_customization_label"
             android:theme="@style/Theme.NothingWidget"

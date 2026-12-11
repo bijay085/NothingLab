@@ -1,21 +1,48 @@
 # Nothing Lab
 
-**Nothing-style widgets and live wallpapers for Nothing phones, plus Glyph Matrix animations for the Nothing Phone (4a) Pro.**
+**Make your Nothing phone feel like yours: 39 widgets, live wallpapers, and Glyph Matrix animations for the Nothing Phone (3) and Phone (4a) Pro.**
 
 [![Latest release](https://img.shields.io/github/v/release/bijay085/NothingLab)](https://github.com/bijay085/NothingLab/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 ![Android 14+](https://img.shields.io/badge/Android-14%2B-3DDC84)
 ![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF)
 
-Nothing Lab is a free, open-source Android app that brings three things together in one place:
+Nothing Lab is a free, open-source app that puts three things in one place. No account, no ads, no tracking.
 
-| Feature | Works on |
-|---|---|
-| **Home-screen widgets** in the Nothing style: clocks, calendar, weather, screen time and more | All Nothing phones |
-| **Wallpapers** from your own images, videos and GIFs | All Nothing phones |
-| **Glyph animations** on the rear Glyph Matrix, for notifications, schedules, charging or just for fun | Nothing Phone (4a) Pro only |
+| | What you get | Works on |
+|---|---|---|
+| 🧩 | **Widgets** in the Nothing dot style: clocks, calendar, weather, battery, trackers, even small games | All Nothing phones |
+| 🖼️ | **Wallpapers** from your own images, videos and GIFs | All Nothing phones |
+| 💡 | **Glyph animations** on the back of your phone for notifications, charging, schedules or just for fun | Nothing Phone (3) and Phone (4a) Pro |
 
-So far it has only been tested on the Nothing Phone (4a) Pro. If you try it on another Nothing phone, please [open an issue](https://github.com/bijay085/NothingLab/issues/new/choose) and say how it went.
+**Phones at a glance**
+
+| Phone | Glyph Matrix | Status |
+|---|---|---|
+| Nothing Phone (4a) Pro | 13×13 (137 LEDs) | Tested |
+| Nothing Phone (3) | 25×25 (489 LEDs) | Supported, **not tested on a real Phone (3) yet** |
+| Other Nothing phones | none | Widgets and wallpapers only |
+
+The app detects your phone by itself and only shows animations made for your phone's matrix. You can also pick the model by hand in **Settings**.
+
+If you try it on a Phone (3) or another Nothing phone, please [open an issue](https://github.com/bijay085/NothingLab/issues/new/choose) and tell us how it went.
+
+<p align="center">
+  <img src="docs/screenshots/widgets.png" alt="Widget library" width="250">
+  &nbsp;
+  <img src="docs/screenshots/glyph.png" alt="Glyph animation library" width="250">
+  &nbsp;
+  <img src="docs/screenshots/settings.png" alt="Settings" width="250">
+</p>
+<p align="center"><sub>Widget library · Glyph animations · Settings (screenshots from a Phone (4a) Pro)</sub></p>
+
+### No server, everything stays on your phone
+
+Nothing Lab has no server and no account. Your settings, Glyph choices and wallpapers are stored only on your phone, and nothing is uploaded. The only internet use is the optional weather widget and checking GitHub for a new version.
+
+### One person, so please be patient
+
+This project is built and maintained by one person in their spare time. Fixes, new phones and new features can be slow, and some things are only tested on the one phone the author owns. **You are very welcome to help:** test on your phone, report bugs, suggest or send widgets and Glyph animations, or open a pull request. See [Contributing and contact](#contributing-and-contact).
 
 > Nothing Lab is an independent project and is not affiliated with Nothing Technology Limited. “Nothing Phone” and “Nothing OS” are trademarks of their respective owner.
 
@@ -26,6 +53,7 @@ So far it has only been tested on the Nothing Phone (4a) Pro. If you try it on a
 - [Glyph animations](#glyph-animations)
 - [Widgets](#widgets)
 - [Wallpapers](#wallpapers)
+- [Settings, updates and backup](#settings-updates-and-backup)
 - [What's included and what you bring](#whats-included-and-what-you-bring)
 - [Make your own Glyph animation](#make-your-own-glyph-animation)
 - [Permissions](#permissions)
@@ -36,12 +64,13 @@ So far it has only been tested on the Nothing Phone (4a) Pro. If you try it on a
 
 ## Install
 
-You need a Nothing phone on Android 14 or newer. Glyph animations also need the Nothing Phone (4a) Pro.
+You need a Nothing phone on Android 14 or newer. Glyph animations also need the Nothing Phone (3) or Phone (4a) Pro.
 
 1. On your phone, open the [latest release](https://github.com/bijay085/NothingLab/releases/latest).
 2. Under **Assets**, download the `.apk` file.
 3. Open the file. If Android asks, allow your browser or file manager to install apps.
 4. Open Nothing Lab. It only asks for a permission when you turn on a feature that needs it.
+5. To update later, open **Settings** in the app. It shows when a new version is out and what changed.
 
 Only download Nothing Lab from this repository's [Releases page](https://github.com/bijay085/NothingLab/releases). See [SECURITY.md](SECURITY.md) for how to check your download.
 
@@ -66,33 +95,49 @@ If the release you want has no APK yet, you can:
 
 ## Glyph animations
 
-- **Animation library:** built-in animations, filtered by All, Notification, Trigger, Animated and Static, with a preview of each.
-- **Controls:** brightness and rotation, plus Always-on Glyph Toy support where the phone allows it.
-- **Notification Glyphs:** a different animation for each app. Supported: WhatsApp, Gmail, Instagram, Facebook, Messenger, Discord, Google, Xbox, YouTube, Reddit, Viber, Outlook and X. Turn each one on or off and test it from its Edit button.
-- **Trigger Glyphs:** play an animation at set times or while charging. Triggers: Coffee/Tea time, Work notifications, Cigarette Puff, Weight Training and Charging. They are off until you turn them on. Each can have several time windows, and the Charging trigger stops at the battery level you choose.
-- **Override rules:** the newest enabled notification temporarily overrides the selected Glyph and any scheduled trigger. It lasts for the notification alert window; when it expires, the active trigger resumes, then the selected Glyph. Notification and trigger overrides never change the saved selected Glyph.
+The back of your phone becomes a tiny screen. Pick an animation and it plays on the Glyph Matrix, even when the phone is idle.
+
+- **A big library:** browse built-in animations with a live preview, and filter by All, Notification, Trigger, Animated and Static. Mark favourites to keep them on top. Phone (3) and Phone (4a) Pro each get their own animations made for their matrix, so nothing is stretched or squashed.
+- **Always on:** the Glyph keeps showing your chosen animation, with brightness and rotation controls (Always-on Glyph Toy where your phone allows it).
+- **Notification Glyphs:** give each app its own animation when a notification arrives. Turn each one on or off and test it from its Edit button.
+  - Phone (4a) Pro: WhatsApp, Gmail, Instagram, Facebook, Messenger, Discord, Google, Xbox, YouTube, Reddit, Viber, Outlook and X.
+  - Phone (3) adds PhonePe, Twitch, Threads, TikTok, LinkedIn, Telegram, Spotify, Teams and Snapchat.
+- **Trigger Glyphs:** play an animation at set times or while charging, for example Coffee/Tea time, Work notifications, Cigarette Puff, Weight Training and Charging. They are off until you turn them on. Each can have several time windows, and Charging stops at the battery level you choose.
+- **What wins when several are active:** a notification shows first, then a scheduled trigger, then charging, then your selected animation. When the notification or trigger ends, the next one in line comes back. Your saved choice is never changed by them.
 - **Your own animations:** import any compatible JSON file. See [Make your own Glyph animation](#make-your-own-glyph-animation).
 
 ## Widgets
 
-Nothing-style home-screen widgets, each with its own settings, styles and a preview. Many have a transparent or no-border version.
+39 home-screen widgets in the Nothing dot style. Each has a preview in the app, many can be styled, and long-pressing a widget on your home screen opens its settings.
 
-- Round and rectangular clocks
-- Calendar and calendar agenda
-- Weather
-- Screen Time
-- Device Health
-- Quick Actions
-- Year Progress
-- Focus Session
-- Fidget Spinner
-- Bottle Flip
+| Group | Widgets |
+|---|---|
+| **Time and calendar** | Round Clock, Rectangular Clock, World Clock, Glyph Clock, Calendar, Agenda Calendar, Next Event, Countdown, Stopwatch |
+| **Progress** | Day Progress, Month Progress, Year Progress, Focus Session, Habit Streak, Water Tracker, Counter |
+| **Phone and weather** | Weather, Battery, Device Health, Screen Time, Screen Time Large, Storage & RAM, Quick Actions |
+| **Sky** | Moon Phase, Sunrise & Sunset |
+| **Notes and fun** | Quick Note, Daily Thought, Magic 8-Ball, Dice & Coin, Fidget Spinner, Bottle Flip |
+| **Games** | Tic-Tac-Toe, Connect 4, Memory Pairs, Rock Paper Scissors, Higher or Lower, 2048, Snake |
+| **Glyph** | Glyph Carousel: step or shuffle through your Glyph animations from the home screen, optionally on a timer |
+
+In the widget list, the **Games** filter shows every game in one place. Battery, Day Progress and Month Progress can open any app you choose when tapped.
 
 ## Wallpapers
 
-- Use an image, video or GIF from your phone as your wallpaper.
-- Videos and GIFs play as a live wallpaper.
-- Nothing Lab crops and resizes the file to fit your screen, and tells you when the shape doesn't match well.
+- Use an image, video or GIF from your phone as your wallpaper, on the home screen and lock screen.
+- Videos and GIFs play as a live wallpaper. Optional sound for videos, and you choose whether it keeps running while locked.
+- **Fit options:** *Fit* shows everything, *Fill* covers the screen, and *Smart crop* keeps faces (or the busiest part) in view when the picture has to be cropped. Videos are centred.
+- Nothing Lab tells you when a file's shape doesn't match your screen well, and the preview shows what you will get.
+- It saves battery by pausing when nobody can see the wallpaper.
+
+## Settings, updates and backup
+
+Open **Settings** (the gear in the app) to:
+
+- **Update:** see when a new version is available, read what's new, and install it.
+- **Check permissions:** see at a glance what is on and what is missing for Glyph, the Always-on Glyph Toy and notifications.
+- **Choose your phone model:** Auto, Phone (3) or Phone (4a) Pro.
+- **Back up your settings:** save your Glyph and wallpaper settings to a file and restore them later, for example on a new phone. Widget settings and the wallpaper picture itself are not included.
 
 ## What's included and what you bring
 
@@ -145,11 +190,18 @@ Make it any way you like. Nothing Lab only checks that the file follows the [fil
 <details>
 <summary>Show the file format: fields, LED layout, sample file and rejected files</summary>
 
-The file must be Glyph Museum **v4** for the Phone (4a) Pro, and no larger than **2 MB**.
+The file must match your phone, and be no larger than **2 MB**:
+
+| Your phone | Glyph Museum version | Values per frame (`p`) |
+|---|---|---|
+| Phone (4a) Pro | `"v": 4` | 137 |
+| Phone (3) | `"v": 1` | 489 (25×25 circular matrix) |
+
+The field table and the LED layout below describe the Phone (4a) Pro format. Phone (3) files use the same fields with 489 values in `p`.
 
 | Field | Required | Rule |
 |---|---|---|
-| `v` | Yes | Must be `4` |
+| `v` | Yes | `4` for Phone (4a) Pro (`1` for Phone (3)) |
 | `frames` | Yes | List of frames, at least one |
 | `frames[].p` | Yes | Exactly 137 numbers, one per LED, from `0` (off) to `255` (full brightness) |
 | `frames[].d` | No | How long the frame shows, in milliseconds, from `16` to `10000`. Default: 40 |
@@ -254,13 +306,13 @@ Each line inside `p` is one row of the matrix.
 
 </details>
 
-**Rejected files:** any `v` other than `4`, Phone (3) files with 489 pixels, color or RGB values, full square matrices (169 values), brightness outside 0 to 255 or not a whole number, and files over 2 MB.
+**Rejected files:** a version or value count that doesn't match your phone (for example a 489-value Phone (3) file while Phone (4a) Pro is selected), color or RGB values, full square matrices (169 values), brightness outside 0 to 255 or not a whole number, and files over 2 MB.
 
 </details>
 
 ### Step 3 (optional): Add it to the app for everyone
 
-Open a pull request that adds your JSON file to `app/src/main/assets/glyph/`. For the built-in library, `meta.title` and `meta.url` are required, and `meta.author` too if the post shows one. Only add animations you made or have the creator's permission to share. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Open a pull request that adds your JSON file to `app/src/main/assets/glyph/` (Phone (4a) Pro) or `app/src/main/assets/glyph_phone3/` (Phone (3)). Never put a file in the wrong folder. For the built-in library, `meta.title` and `meta.url` are required, and `meta.author` too if the post shows one. Only add animations you made or have the creator's permission to share. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Permissions
 
@@ -270,6 +322,7 @@ Nothing Lab asks for each permission only when you turn on the feature that need
 |---|---|
 | Notification Glyphs | Notification access |
 | Glyph animations | Glyph Matrix access |
+| Update alerts | Notifications |
 | Wallpapers and image picking | Media access |
 | Weather widget | Location |
 | Screen Time widget | Usage access |
@@ -299,7 +352,8 @@ Glyph lights, Glyph Toys, Always-on and wallpapers can only be tested on a real 
 ```text
 app/src/main/java/dev/personal/glyphlab/       Glyph library, parser, renderer, triggers, wallpaper
 app/src/main/java/com/phoenix/nothingwidget/   Widgets and their settings
-app/src/main/assets/glyph/                     Built-in Glyph animation JSON files
+app/src/main/assets/glyph/                     Built-in Glyph animations for Phone (4a) Pro
+app/src/main/assets/glyph_phone3/              Built-in Glyph animations for Phone (3)
 app/src/widgets/                               Widget resources and previews
 app/src/test/                                  Unit tests
 docs/PROJECT-REPORT.md                         Technical project report
@@ -323,6 +377,8 @@ If Nothing Lab is useful to you, a star on this repository helps other Nothing P
 ## Credits
 
 The built-in Glyph animations come from [Glyph Museum](https://app.glyphmuseum.com) and belong to their creators. If you made one of them and want it removed or your credit changed, email [bijaykoirala003@gmail.com](mailto:bijaykoirala003@gmail.com) and it will be taken out in the next release.
+
+30 animations were made by Nothing Lab itself: Rain, Ripples, Spiral, Bouncing Ball, Radar, Heartbeat, Sea Waves, Twinkle, Snowfall, Breathing, Pulse Ring, Scanline, Equalizer, Plasma Flow, Fireworks, Orbit, Checkerboard, Digital Rain, Lightning, Dot Loader, Clock, Fire, Diagonal Wipe, Tunnel, Pinwheel, Eye, Diamonds, Comet, Spinner and Rising Bubbles. They are drawn separately for each phone's matrix (13×13 and 25×25), so they look sharp on both.
 
 <details>
 <summary>All built-in animations and their creators</summary>

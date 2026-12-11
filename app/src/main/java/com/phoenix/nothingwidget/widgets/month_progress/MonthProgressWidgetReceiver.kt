@@ -23,6 +23,10 @@ class MonthProgressWidgetReceiver : AppWidgetProvider() {
         }
     }
 
+    override fun onDeleted(context: Context, ids: IntArray) {
+        ids.forEach { com.phoenix.nothingwidget.widgets.utility.TapApp.set(context, it, null) }
+    }
+
     private companion object {
         const val TAG = "MonthProgressWidget"
     }

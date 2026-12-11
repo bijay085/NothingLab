@@ -1,0 +1,4 @@
+<resources>
+    <string name="widget_snake_name">Snake</string>
+    <string name="widget_snake_description">Step the snake with the arrows, eat the red dots, don\'t hit a wall or yourself</string>
+</resources>

@@ -42,6 +42,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -851,15 +852,23 @@ private fun VideoThumbnail(
             .clip(RoundedCornerShape(8.dp))
             .background(colors.surfaceVariant),
     ) {
+        // Same focus rule as the real wallpaper, so the preview shows what will be kept.
+        val focus by produceState<Pair<Float, Float>?>(null, bitmap, fitMode, isVideo) {
+            val shown = bitmap
+            value = if (shown != null && !isVideo && fitMode == WallpaperFitMode.SMART_CROP) {
+                withContext(Dispatchers.Default) { WallpaperFocus.find(shown) }
+            } else null
+        }
         bitmap?.let {
             Image(
                 bitmap = it.asImageBitmap(),
                 contentDescription = null,
                 contentScale = when (fitMode) {
                     WallpaperFitMode.FIT -> ContentScale.Fit
-                    WallpaperFitMode.FILL -> ContentScale.FillBounds
-                    WallpaperFitMode.SMART_CROP -> ContentScale.Crop
+                    WallpaperFitMode.FILL, WallpaperFitMode.SMART_CROP -> ContentScale.Crop
                 },
+                alignment = focus?.let { (fx, fy) -> androidx.compose.ui.BiasAlignment(fx * 2 - 1, fy * 2 - 1) }
+                    ?: Alignment.Center,
                 modifier = Modifier.fillMaxSize(),
             )
         }

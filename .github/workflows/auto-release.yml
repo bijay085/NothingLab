@@ -29,9 +29,9 @@ jobs:
             exit 0
           fi
 
-          # VERSION.md's own Rules section uses a "## [X.Y.Z] - YYYY-MM-DD"
+          # VERSION.md's own Rules section uses a "## [X.Y] - YYYY-MM-DD"
           # format example that can accidentally contain the real version
-          # number as a worked example (e.g. "0.3.1 to 0.4.0"). Only match a
+          # number as a worked example (e.g. "0.7 to 0.8"). Only match a
           # heading followed by a real digit date, and take the LAST such
           # match, since real entries are added below the rules/template text.
           NOTES=$(python3 - "$VERSION_NAME" <<'PYEOF'

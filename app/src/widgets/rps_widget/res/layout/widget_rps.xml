@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_rps_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="12dp"
+    android:background="@drawable/utility_widget_background">
+    <TextView android:id="@+id/rps_result" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="serif" android:includeFontPadding="false" android:text="PICK ONE" android:textColor="#FFFFFF" android:textSize="18sp" android:textStyle="bold" />
+    <TextView android:id="@+id/rps_detail" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="serif" android:includeFontPadding="false" android:text="" android:textColor="#A5A5A5" android:textSize="11sp" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="4dp" android:layout_marginBottom="4dp" android:orientation="horizontal">
+        <TextView android:id="@+id/rps_rock" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="3dp" android:background="@drawable/game_button" android:fontFamily="serif" android:gravity="center" android:includeFontPadding="false" android:text="ROCK" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" />
+        <TextView android:id="@+id/rps_paper" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="3dp" android:background="@drawable/game_button" android:fontFamily="serif" android:gravity="center" android:includeFontPadding="false" android:text="PAPER" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" />
+        <TextView android:id="@+id/rps_scissors" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="3dp" android:background="@drawable/game_button" android:fontFamily="serif" android:gravity="center" android:includeFontPadding="false" android:text="SCISSORS" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" />
+    </LinearLayout>
+    <TextView android:id="@+id/rps_streak" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="serif" android:includeFontPadding="false" android:text="STREAK 0 · BEST 0" android:textColor="#6E6E6E" android:textSize="10sp" />
+</LinearLayout>

@@ -40,7 +40,14 @@ import com.phoenix.nothingwidget.widgets.utility.GlyphClockReceiver
 import com.phoenix.nothingwidget.widgets.utility.HabitReceiver
 import com.phoenix.nothingwidget.widgets.utility.QuoteReceiver
 import com.phoenix.nothingwidget.widgets.utility.WaterReceiver
+import com.phoenix.nothingwidget.widgets.utility.Connect4Receiver
 import com.phoenix.nothingwidget.widgets.utility.DiceReceiver
+import com.phoenix.nothingwidget.widgets.utility.MemoryReceiver
+import com.phoenix.nothingwidget.widgets.utility.Game2048Receiver
+import com.phoenix.nothingwidget.widgets.utility.SnakeReceiver
+import com.phoenix.nothingwidget.widgets.utility.HiLoReceiver
+import com.phoenix.nothingwidget.widgets.utility.RpsReceiver
+import com.phoenix.nothingwidget.widgets.utility.TicTacToeReceiver
 import com.phoenix.nothingwidget.widgets.utility.GlyphListReceiver
 import com.phoenix.nothingwidget.widgets.utility.MoonReceiver
 import com.phoenix.nothingwidget.widgets.utility.NextEventReceiver
@@ -307,6 +314,76 @@ object WidgetCatalog {
                 addedAtMillis = monthProgressAddedAtMillis,
                 providerClassName = DiceReceiver::class.java.name,
                 previewResId = R.drawable.dice_widget_preview,
+                previewCircular = false,
+            ),
+            WidgetItem(
+                id = "tictactoe_widget",
+                name = "Tic-Tac-Toe",
+                category = WidgetCategory.System,
+                metadata = WidgetMetadata.read(context, R.xml.tictactoe_widget_meta),
+                addedAtMillis = monthProgressAddedAtMillis,
+                providerClassName = TicTacToeReceiver::class.java.name,
+                previewResId = R.drawable.tictactoe_widget_preview,
+                previewCircular = false,
+            ),
+            WidgetItem(
+                id = "rps_widget",
+                name = "Rock Paper Scissors",
+                category = WidgetCategory.System,
+                metadata = WidgetMetadata.read(context, R.xml.rps_widget_meta),
+                addedAtMillis = monthProgressAddedAtMillis,
+                providerClassName = RpsReceiver::class.java.name,
+                previewResId = R.drawable.rps_widget_preview,
+                previewCircular = false,
+            ),
+            WidgetItem(
+                id = "hilo_widget",
+                name = "Higher or Lower",
+                category = WidgetCategory.System,
+                metadata = WidgetMetadata.read(context, R.xml.hilo_widget_meta),
+                addedAtMillis = monthProgressAddedAtMillis,
+                providerClassName = HiLoReceiver::class.java.name,
+                previewResId = R.drawable.hilo_widget_preview,
+                previewCircular = false,
+            ),
+            WidgetItem(
+                id = "connect4_widget",
+                name = "Connect 4",
+                category = WidgetCategory.System,
+                metadata = WidgetMetadata.read(context, R.xml.connect4_widget_meta),
+                addedAtMillis = monthProgressAddedAtMillis,
+                providerClassName = Connect4Receiver::class.java.name,
+                previewResId = R.drawable.connect4_widget_preview,
+                previewCircular = false,
+            ),
+            WidgetItem(
+                id = "memory_widget",
+                name = "Memory Pairs",
+                category = WidgetCategory.System,
+                metadata = WidgetMetadata.read(context, R.xml.memory_widget_meta),
+                addedAtMillis = monthProgressAddedAtMillis,
+                providerClassName = MemoryReceiver::class.java.name,
+                previewResId = R.drawable.memory_widget_preview,
+                previewCircular = false,
+            ),
+            WidgetItem(
+                id = "game2048_widget",
+                name = "2048",
+                category = WidgetCategory.System,
+                metadata = WidgetMetadata.read(context, R.xml.game2048_widget_meta),
+                addedAtMillis = monthProgressAddedAtMillis,
+                providerClassName = Game2048Receiver::class.java.name,
+                previewResId = R.drawable.game2048_widget_preview,
+                previewCircular = false,
+            ),
+            WidgetItem(
+                id = "snake_widget",
+                name = "Snake",
+                category = WidgetCategory.System,
+                metadata = WidgetMetadata.read(context, R.xml.snake_widget_meta),
+                addedAtMillis = monthProgressAddedAtMillis,
+                providerClassName = SnakeReceiver::class.java.name,
+                previewResId = R.drawable.snake_widget_preview,
                 previewCircular = false,
             ),
             WidgetItem(

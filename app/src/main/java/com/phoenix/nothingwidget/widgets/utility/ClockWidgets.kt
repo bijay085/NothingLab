@@ -38,7 +38,7 @@ object BatteryWidget : SimpleWidget {
                     else -> "ON BATTERY"
                 },
             )
-            SimpleWidgetReceiver.openAppIntent(context)?.let {
+            (TapApp.pendingIntent(context, appWidgetId) ?: SimpleWidgetReceiver.openAppIntent(context))?.let {
                 setOnClickPendingIntent(R.id.widget_battery_root, it)
             }
         }

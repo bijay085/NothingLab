@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.widget.RemoteViews
 import com.phoenix.nothingwidget.R
+import com.phoenix.nothingwidget.widgets.utility.TapApp
 import java.text.DateFormatSymbols
 import java.util.Calendar
 import java.util.Locale
@@ -56,8 +57,7 @@ object MonthProgressRenderer {
 
     fun render(context: Context, manager: AppWidgetManager, ids: IntArray) {
         if (ids.isEmpty()) return
-        val views = build(context)
-        ids.forEach { manager.updateAppWidget(it, views) }
+        ids.forEach { manager.updateAppWidget(it, build(context, it)) }
     }
 
     fun renderAll(context: Context) {
@@ -68,7 +68,7 @@ object MonthProgressRenderer {
         render(context, manager, ids)
     }
 
-    fun build(context: Context): RemoteViews {
+    fun build(context: Context, appWidgetId: Int): RemoteViews {
         val now = Calendar.getInstance()
         val today = now.get(Calendar.DAY_OF_MONTH)
         val days = now.getActualMaximum(Calendar.DAY_OF_MONTH)
@@ -79,6 +79,7 @@ object MonthProgressRenderer {
                 DateFormatSymbols().months[now.get(Calendar.MONTH)].uppercase(Locale.getDefault()),
             )
             setTextViewText(R.id.month_progress_percent, "$percent%")
+            TapApp.pendingIntent(context, appWidgetId)?.let { setOnClickPendingIntent(R.id.widget_month_progress_root, it) }
             setTextViewText(R.id.month_progress_remaining, "${days - today} DAYS LEFT")
             dotIds.forEachIndexed { index, id ->
                 val day = index + 1

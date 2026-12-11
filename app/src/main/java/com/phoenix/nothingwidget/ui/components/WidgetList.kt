@@ -198,6 +198,10 @@ private fun WidgetRow(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
+                    if (widget.resolvedTags().any { it.equals("Game", ignoreCase = true) }) {
+                        WidgetTag(label = "Game", tint = gameTagColor())
+                        Spacer(Modifier.width(4.dp))
+                    }
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier.size(32.dp).clip(CircleShape).clickable(onClick = onFavoriteClick),
@@ -220,7 +224,7 @@ private fun WidgetRow(
                 Spacer(Modifier.height(2.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = widget.resolvedTags().take(2).joinToString(" · "),
+                        text = widget.resolvedTags().filterNot { it.equals("Game", ignoreCase = true) }.take(2).joinToString(" · "),
                         style = AppTheme.typography.subtitle,
                         color = colors.textMuted,
                         maxLines = 1,

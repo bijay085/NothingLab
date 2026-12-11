@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<widget description="Flip two cards at a time and find all six pairs">
+    <tag label="4&#215;3" />
+    <tag label="Fixed" />
+    <tag label="Game" />
+    <tag label="Interactive" />
+</widget>

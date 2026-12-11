@@ -1,6 +1,14 @@
 package dev.personal.glyphlab
 
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import android.app.Activity
+import android.content.ContextWrapper
+import android.os.Handler
+import android.os.Looper
+import android.widget.Toast
+import kotlin.concurrent.thread
 import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.Image
 import androidx.compose.material3.SwitchDefaults
@@ -313,6 +321,39 @@ private fun GlobalSettingsDialog(
     }
     LaunchedEffect(Unit) { onCheckForUpdates() }
 
+    // Backup: both run off the main thread; the message is shown only after the file work really finished.
+    val mainHandler = remember { Handler(Looper.getMainLooper()) }
+    fun say(message: String, reload: Boolean = false) = mainHandler.post {
+        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+        if (reload) generateSequence(context) { (it as? ContextWrapper)?.baseContext }
+            .filterIsInstance<Activity>().firstOrNull()?.recreate()
+    }
+    val saveBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) thread {
+            say(
+                try {
+                    val count = context.contentResolver.openOutputStream(uri, "wt")?.use { SettingsBackup.write(context, it) }
+                        ?: throw java.io.IOException("Could not open the file")
+                    "Saved $count settings to the file."
+                } catch (e: Exception) {
+                    "Could not save the backup: ${e.message ?: e.javaClass.simpleName}"
+                },
+            )
+        }
+    }
+    val restoreBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) thread {
+            try {
+                val text = context.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
+                    ?: throw java.io.IOException("Could not open the file")
+                val count = SettingsBackup.restore(context, text)
+                say("Restored $count settings.", reload = true)
+            } catch (e: Exception) {
+                say("Could not restore: ${e.message ?: e.javaClass.simpleName}")
+            }
+        }
+    }
+
     fun status(enabled: Boolean?) = when (enabled) {
         true -> "Enabled"
         false -> "Not enabled"
@@ -441,6 +482,20 @@ private fun GlobalSettingsDialog(
                         title = "Sound while locked",
                         subtitle = "Only applies when wallpaper sound is on",
                         trailing = { SettingsSwitch(wallpaperSoundWhileLocked, onWallpaperSoundWhileLockedChanged) },
+                    )
+                }
+                SettingsGroup("Backup") {
+                    SettingsRow(
+                        title = "Save settings to a file",
+                        subtitle = "Glyph and wallpaper settings. Widgets and the wallpaper picture are not included.",
+                        onClick = { saveBackup.launch("nothing_lab_backup.json") },
+                        trailing = { SettingsAction("Save") },
+                    )
+                    SettingsRow(
+                        title = "Restore from a file",
+                        subtitle = "Replaces the current Glyph and wallpaper settings",
+                        onClick = { restoreBackup.launch(arrayOf("*/*")) },
+                        trailing = { SettingsAction("Restore") },
                     )
                 }
             }

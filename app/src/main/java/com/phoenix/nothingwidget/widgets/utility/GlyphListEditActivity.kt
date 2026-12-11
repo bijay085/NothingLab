@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -64,6 +65,18 @@ class GlyphListEditActivity : ComponentActivity() {
             return
         }
         setResult(RESULT_CANCELED, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
+        // One carousel only (it controls the one Glyph on the back). Cancelling the add-time configure
+        // screen makes Android drop the new widget.
+        if (intent.action == AppWidgetManager.ACTION_APPWIDGET_CONFIGURE) {
+            val others = AppWidgetManager.getInstance(this)
+                .getAppWidgetIds(android.content.ComponentName(this, GlyphListReceiver::class.java))
+                .count { it != id }
+            if (others > 0) {
+                android.widget.Toast.makeText(this, "You already have a Glyph Carousel. Only one can be added.", android.widget.Toast.LENGTH_LONG).show()
+                finish()
+                return
+            }
+        }
         val app = applicationContext
         val all = GlyphListWidget.allEntries(app)
         val allIds = all.map { it.id }.toSet()
@@ -73,6 +86,8 @@ class GlyphListEditActivity : ComponentActivity() {
                 val initial = GlyphListWidget.chosen(app, id)?.filter { it in allIds }?.toSet()
                 var selected by remember { mutableStateOf(initial ?: allIds) }
                 var query by remember { mutableStateOf("") }
+                var showShuffle by remember { mutableStateOf(GlyphListWidget.showShuffle(app, id)) }
+                var everyMin by remember { mutableStateOf(GlyphListWidget.shuffleEveryMin(app, id)) }
                 var previewing by remember { mutableStateOf<GlyphPatterns.Entry?>(null) }
                 val shown = remember(query) {
                     val q = query.trim()
@@ -148,10 +163,42 @@ class GlyphListEditActivity : ComponentActivity() {
                             )
                         }
                     }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "Show Shuffle button",
+                            style = AppTheme.typography.cardTitle,
+                            color = colors.textPrimary,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Switch(checked = showShuffle, onCheckedChange = { showShuffle = it })
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            "Auto-shuffle every",
+                            style = AppTheme.typography.subtitle,
+                            color = colors.textSecondary,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf(0, 5, 10, 15, 30, 60).forEach { m ->
+                                val on = everyMin == m
+                                val chip = RoundedCornerShape(10.dp)
+                                Text(
+                                    if (m == 0) "Off" else "$m min",
+                                    style = AppTheme.typography.subtitle,
+                                    color = if (on) colors.primary else colors.textSecondary,
+                                    modifier = Modifier
+                                        .clip(chip)
+                                        .border(1.dp, if (on) colors.primary else colors.cardBorder, chip)
+                                        .clickable { everyMin = m }
+                                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                                )
+                            }
+                        }
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         SecondaryActionButton(
                             text = "Default",
-                            onClick = { selected = allIds },
+                            onClick = { selected = allIds; showShuffle = true; everyMin = 0 },
                             modifier = Modifier.weight(1f),
                         )
                         PrimaryActionButton(
@@ -160,6 +207,7 @@ class GlyphListEditActivity : ComponentActivity() {
                             onClick = {
                                 // Everything selected = no filter, so Glyphs added later show up too.
                                 GlyphListWidget.saveChosen(app, id, if (selected.size == all.size) null else selected)
+                                GlyphListWidget.saveShuffle(app, id, showShuffle, everyMin)
                                 setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
                                 launchWidgetWork("GlyphListEdit") { GlyphListWidget.refresh(app) }
                                 finish()

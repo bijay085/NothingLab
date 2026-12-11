@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<widget description="Play X against the phone, with a running score">
+    <tag label="3&#215;3" />
+    <tag label="Fixed" />
+    <tag label="Game" />
+    <tag label="Interactive" />
+</widget>

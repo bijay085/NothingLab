@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<widget description="Slide and merge tiles to reach 2048">
+    <tag label="4&#215;4" />
+    <tag label="Fixed" />
+    <tag label="Game" />
+    <tag label="Interactive" />
+</widget>

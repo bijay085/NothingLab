@@ -84,6 +84,7 @@ fun WidgetLibraryScreen(
     val categoryWidgets = remember(selectedFilter, catalog, query) {
         val inCategory = when (val filter = selectedFilter) {
             LibraryFilter.All -> catalog
+            LibraryFilter.Games -> catalog.filter { it.isGame }
             is LibraryFilter.Category -> catalog.filter { it.category == filter.category }
         }
         val q = query.trim()
@@ -227,7 +228,7 @@ fun WidgetLibraryScreen(
                         )
                     }
 
-                    is LibraryFilter.Category -> {
+                    LibraryFilter.Games, is LibraryFilter.Category -> {
                         widgetListItems(
                             title = filter.label,
                             widgets = categoryWidgets,
