@@ -321,10 +321,11 @@ private fun GlobalSettingsDialog(
             modifier = Modifier
                 .padding(16.dp)
                 .fillMaxWidth()
-                .heightIn(max = 680.dp)
-                .clip(RoundedCornerShape(16.dp))
+                .heightIn(max = 760.dp)
+                .clip(RoundedCornerShape(24.dp))
                 .background(colors.background)
-                .padding(16.dp),
+                .border(1.dp, colors.cardBorder, RoundedCornerShape(24.dp))
+                .padding(horizontal = 16.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -334,7 +335,15 @@ private fun GlobalSettingsDialog(
                     color = colors.textPrimary,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = onDismiss) { Text("Done", color = colors.textPrimary) }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(colors.primary)
+                        .clickable(onClick = onDismiss)
+                        .padding(horizontal = 20.dp, vertical = 10.dp),
+                ) {
+                    Text("Done", style = AppTheme.typography.button, color = colors.onPrimary)
+                }
             }
             Column(
                 modifier = Modifier
@@ -353,9 +362,17 @@ private fun GlobalSettingsDialog(
                         trailing = { SettingsValue("v$version") },
                     )
                     if (availableUpdateVersion != null) {
-                        SettingsRow(title = "Update to $availableUpdateVersion", onClick = onInstallUpdate)
+                        SettingsRow(
+                            title = "Update to $availableUpdateVersion",
+                            onClick = onInstallUpdate,
+                            trailing = { SettingsAction("Install") },
+                        )
                     } else if (!isCheckingForUpdate) {
-                        SettingsRow(title = "Check for updates", onClick = onCheckForUpdates)
+                        SettingsRow(
+                            title = "Check for updates",
+                            onClick = onCheckForUpdates,
+                            trailing = { SettingsAction("Check") },
+                        )
                     }
                 }
                 SettingsGroup("Permissions") {
@@ -363,28 +380,22 @@ private fun GlobalSettingsDialog(
                         title = "Glyph interface",
                         subtitle = status(glyphEnabled),
                         onClick = onOpenGlyphSettings,
-                        trailing = { SettingsValue("Open") },
+                        trailing = { SettingsAction("Open") },
                     )
                     SettingsRow(
                         title = "Always-on Glyph Toy",
                         subtitle = status(alwaysOnActive),
                         onClick = onOpenToySettings,
-                        trailing = { SettingsValue("Open") },
+                        trailing = { SettingsAction("Open") },
                     )
                     SettingsRow(
                         title = "Notification access",
                         subtitle = status(notificationAccessEnabled),
                         onClick = onOpenNotificationSettings,
-                        trailing = { SettingsValue("Open") },
+                        trailing = { SettingsAction("Open") },
                     )
                 }
                 SettingsGroup("Glyph") {
-                    SettingsRow(
-                        title = "Glyph settings",
-                        subtitle = "Brightness is managed by Nothing OS",
-                        onClick = onOpenGlyphSettings,
-                        trailing = { SettingsValue("Open") },
-                    )
                     listOf(
                         PatternStore.MODEL_AUTO to "Auto (detected: ${GlyphDevice.detectedLabel})",
                         PatternStore.MODEL_PHONE3 to "Phone (3)",
@@ -427,15 +438,16 @@ private fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> 
     val colors = AppTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            title,
-            style = AppTheme.typography.category,
-            color = colors.textSecondary,
+            title.uppercase(),
+            style = AppTheme.typography.tag,
+            color = colors.primary,
             modifier = Modifier.padding(start = 4.dp),
         )
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(16.dp))
+                .border(1.dp, colors.cardBorder, RoundedCornerShape(16.dp))
                 .background(colors.divider),
             verticalArrangement = Arrangement.spacedBy(1.dp),
             content = content,
@@ -476,6 +488,20 @@ private fun SettingsRow(
 @Composable
 private fun SettingsValue(text: String) {
     Text(text, style = AppTheme.typography.category, color = AppTheme.colors.textSecondary)
+}
+
+@Composable
+private fun SettingsAction(text: String) {
+    val colors = AppTheme.colors
+    Text(
+        text,
+        style = AppTheme.typography.chip,
+        color = colors.primary,
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .border(1.dp, colors.primary, RoundedCornerShape(50))
+            .padding(horizontal = 14.dp, vertical = 6.dp),
+    )
 }
 
 @Composable

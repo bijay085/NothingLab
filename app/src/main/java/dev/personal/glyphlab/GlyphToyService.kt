@@ -109,11 +109,13 @@ class GlyphToyService : Service() {
             val state = resolveState()
             val rotating = isRotating(state.selectedId)
             val overrideId = state.overrideId
-            val overrideChanged = overrideId != lastOverrideId
             lastOverrideId = overrideId
             val animated = GlyphAnimationCatalog.find(overrideId ?: state.selectedId) != null
             val live = overrideId != null
-            if (live || state.charging || overrideChanged || rotating || animated) redraw(state)
+            // A design that only changes once a minute is re-sent (forced) on that tick: the system can
+            // blank the matrix (screen off/on, AOD) without telling us, and an unchanged frame is otherwise skipped.
+            val idle = !live && !state.charging && !rotating && (!animated || animationPlayer?.isStatic == true)
+            redraw(state, force = idle)
             val now = System.currentTimeMillis()
             val delay = when {
                 state.charging -> CHARGING_BLINK_MS
