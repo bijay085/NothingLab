@@ -296,7 +296,7 @@ YearProgressWidgetReceiver.kt   Connects the widget to Android
 <details>
 <summary>Generate and add bundled Glyph animations</summary>
 
-The built-in `gen_*.json` animations are original Nothing Lab designs, generated separately for each phone's matrix. The Python scripts in [`tools/glyph_generator/`](tools/glyph_generator/) produce the `gen_*.json` files in `app/src/main/assets/glyph/` and `app/src/main/assets/glyph_phone3/`. Only the generated JSON files ship in the APK.
+All built-in Glyphs (`gen_*.json`, `*_notification.json` and `*_trigger.json`) are original Nothing Lab designs, generated separately for each phone's matrix. The Python scripts in [`tools/glyph_generator/`](tools/glyph_generator/) produce these JSON files in `app/src/main/assets/glyph/` and `app/src/main/assets/glyph_phone3/`. Only the generated JSON files ship in the APK.
 
 To add or modify a bundled animation, edit a generator script and run it with Python 3 (no additional packages required):
 
@@ -313,7 +313,7 @@ Then copy an existing `gen_` entry in `GlyphAnimationCatalog.kt` and `GlyphPatte
 
 ## License
 
-Nothing Lab's source code and original bundled Glyph animations (`gen_*.json`) are available under the [MIT License](./LICENSE). Any future third-party contributions must be included with permission and appropriate credit and remain subject to their applicable licenses. Nothing's SDK is subject to its own license.
+Nothing Lab's source code and original bundled Glyph animations (`gen_*.json`, `*_notification.json` and `*_trigger.json`) are available under the [MIT License](./LICENSE). Any future third-party contributions must be included with permission and appropriate credit and remain subject to their applicable licenses. Nothing's SDK is subject to its own license.
 
 Nothing Lab is not affiliated with Nothing Technology Limited. "Nothing Phone" and "Nothing OS" are trademarks of their respective owner.
 

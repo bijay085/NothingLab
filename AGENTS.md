@@ -40,7 +40,7 @@ Older versions are being retired. Users should uninstall older versions and inst
 - Users may import their own permitted animation files.
 - Preserve contributor names or usernames, requested attribution, and supplied website, profile, or project links.
 - Record accepted contributions and credits on GitHub. Centralize in-app attribution in a dedicated **Credits** section when implemented. Do not add individual credit labels to every Glyph card or animation.
-- Do not strip original authorship metadata. Maintainer-generated `gen_*.json` designs do not require separate contributor attribution.
+- Do not strip original authorship metadata. Maintainer-generated designs (`gen_*.json`, `*_notification.json`, `*_trigger.json`) do not require separate contributor attribution.
 - If the required attribution cannot be provided within the agreed design, do not include the content until the creator agrees to an alternative.
 
 ### External Glyph website integrations
