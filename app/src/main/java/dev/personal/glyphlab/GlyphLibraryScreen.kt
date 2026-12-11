@@ -61,6 +61,8 @@ import com.phoenix.nothingwidget.ui.theme.AppTheme
 
 private val NOTIFICATION_GLYPH_IDS get() = GlyphPatterns.notificationIds
 private val TRIGGER_GLYPH_IDS get() = GlyphPatterns.triggerIds
+private val MAIN_FILTER_TABS = listOf("All", "Favorites", "Animated", "Static")
+
 private val EXTRA_FILTER_TABS get() = listOfNotNull("Notification".takeIf { NOTIFICATION_GLYPH_IDS.isNotEmpty() }, "Trigger")
 
 private fun parseTriggerWindows(value: String): List<Pair<Int, Int>> =
@@ -166,7 +168,7 @@ fun GlyphLibraryScreen(
                     entry.id.contains(query, ignoreCase = true)
             }
     }
-    val filterTabs = listOf("All", "Favorites") + EXTRA_FILTER_TABS
+    val filterTabs = MAIN_FILTER_TABS + EXTRA_FILTER_TABS
     var selectedCategory by rememberSaveable { mutableStateOf("All") }
     val activeFilter = selectedCategory.takeIf { it in filterTabs } ?: "All"
     val preferenceStore = remember { PatternStore(context) }
@@ -192,6 +194,8 @@ fun GlyphLibraryScreen(
                     "Favorites" -> entry.id in favoriteGlyphIds
                     "Notification" -> entry.category == "Notifications"
                     "Trigger" -> entry.category == "Triggers"
+                    "Animated" -> entry.category == "Animations" && !entry.id.startsWith("gen_static_") && entry.id != "custom"
+                    "Static" -> entry.id.startsWith("gen_static_")
                     else -> entry.category !in setOf("Notifications", "Triggers")
                 }
             }
@@ -304,7 +308,7 @@ fun GlyphLibraryScreen(
 
         item(key = "category-chips", contentType = "filters") {
             // Main filters stay visible; Notification and Trigger live behind the filter button.
-            val mainTabs = listOf("All", "Favorites")
+            val mainTabs = MAIN_FILTER_TABS
             val extraActive = activeFilter !in mainTabs
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 CategoryChipRow(
@@ -443,6 +447,7 @@ fun GlyphLibraryScreen(
                         animationEntry != null -> listOf(
                             preview.value?.let { "${it.frameCount} frames" } ?: "Loading",
                         )
+                        GlyphPatterns.isLive(entry.id) -> listOf("Live")
                         else -> listOf("${itemPattern.encode().count { it == '1' }} pixels")
                     },
                     activeDot = entry.id == selectedId ||

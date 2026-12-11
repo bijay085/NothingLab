@@ -319,6 +319,12 @@ class GlyphToyService : Service() {
         }
     }
 
+    /** The real-time clock; redrawn by the minute tick. */
+    private fun showClock() {
+        resetAnimation()
+        send(GlyphRenderer.patternFrame(DynamicGlyphPatterns.clock(), store))
+    }
+
     private fun showCharging() {
         resetAnimation()
         val percent = batteryState?.let { PatternStore.batteryPercent(it) } ?: 0
@@ -331,7 +337,13 @@ class GlyphToyService : Service() {
      */
     private fun show(override: String?, selected: String): GlyphAnimationPlayer? {
         if (override != null) animationFor(override)?.let { return it }
-        if (selected != "custom") animationFor(selected)?.let { return it }
+        if (selected != "custom") {
+            if (GlyphPatterns.isLive(selected)) {
+                showClock()
+                return null
+            }
+            animationFor(selected)?.let { return it }
+        }
         resetAnimation()
         send(GlyphRenderer.patternFrame(store.custom(), store))
         return null

@@ -33,26 +33,6 @@ def plasma_flow(m):
     return img(m, lambda x, y, u: ((math.sin(x * 0.9 / (m.c / 6) * 0.6 + 2 * math.pi * u) + math.sin(y * 0.7 / (m.c / 6) * 0.6 + 4 * math.pi * u) + math.sin(math.hypot(x, y) * 0.5 / (m.c / 6) + 2 * math.pi * u)) / 3 + 1) / 2 ** 1, 30, 60)
 
 
-def fireworks(m):
-    rnd = random.Random(5)
-    bursts = [(rnd.uniform(-0.4, 0.4) * m.c, rnd.uniform(-0.5, 0.2) * m.c) for _ in range(3)]
-    n = 45
-    frames = []
-    for t in range(n):
-        px = []
-        for (x, y) in m.cells:
-            b = 0.0
-            for i, (bx, by) in enumerate(bursts):
-                lt = (t - i * 14) / 16
-                if 0 <= lt <= 1:
-                    d = math.hypot(x - m.c - bx, y - m.c - by)
-                    r = lt * m.c * 0.75
-                    b = max(b, math.exp(-((d - r) / (0.12 * m.c + 0.4)) ** 2) * (1 - lt))
-            px.append(round(255 * clamp(b)))
-        frames.append((px, 55))
-    return frames
-
-
 def orbit(m):
     def f(x, y, u):
         b = 0.0
@@ -68,27 +48,6 @@ def orbit(m):
 def checker(m):
     k = 2 if m.side == 13 else 4
     return img(m, lambda x, y, u: 1.0 if (int(math.floor((x + m.c) / k)) + int(math.floor((y + m.c) / k)) + (1 if u >= 0.5 else 0)) % 2 == 0 else 0.0, 2, 450)
-
-
-def digital_rain(m):
-    rnd = random.Random(3)
-    length = m.side + 12
-    cols = {}
-    for (x, y) in m.cells:
-        cols.setdefault(x, (rnd.randrange(length), rnd.choice([1, 1, 2])))
-    frames = []
-    for t in range(length):
-        px = []
-        for (x, y) in m.cells:
-            off, sp = cols[x]
-            head = (off + t * sp) % length
-            k = (head - y) % length
-            b = (1 - k / 10) ** 2 if k < 10 else 0.0
-            if k == 0:
-                b = 1.0
-            px.append(round(255 * b))
-        frames.append((px, 55))
-    return frames
 
 
 def lightning(m):
@@ -125,40 +84,6 @@ def dot_loader(m):
         behind = (head - k) % n
         return (1 - behind / 6) if behind < 6 else 0.1
     return img(m, f, n, 80)
-
-
-def clock(m):
-    def f(x, y, u):
-        r = math.hypot(x, y)
-        b = 0.0
-        if abs(r - m.c * 0.95) < 0.7:
-            b = 0.25
-        for (ang, ln, w) in ((2 * math.pi * u - math.pi / 2, 0.85, 0.7), (2 * math.pi * u / 12 - math.pi / 2, 0.5, 0.9)):
-            for s in range(0, 20):
-                p = ln * m.c * s / 19
-                d = math.hypot(x - p * math.cos(ang), y - p * math.sin(ang))
-                b = max(b, clamp(1.2 - d / (w * (0.12 * m.c + 0.4))))
-        return b
-    return img(m, f, 60, 100)
-
-
-def fire(m):
-    rnd = random.Random(4)
-    n = 30
-    seeds = [[rnd.random() for _ in range(m.side)] for _ in range(n)]
-    def f_t(t):
-        def f(x, y, u):
-            xi = int(x + m.c)
-            yy = (y + m.c) / (m.side - 1)
-            width = 1 - abs(x) / (m.c * 0.9)
-            height = 0.45 + 0.4 * seeds[t][xi] * width + 0.15 * math.sin(2 * math.pi * (t / n) * 3 + xi)
-            top = 1 - yy
-            return clamp((height * width - top * 0.9) * 2.2) if width > 0 else 0.0
-        return f
-    frames = []
-    for t in range(n):
-        frames.append(([round(255 * clamp(f_t(t)(x - m.c, y - m.c, 0))) for (x, y) in m.cells], 60))
-    return frames
 
 
 def diagonal_wipe(m):
@@ -226,38 +151,15 @@ def spinner(m):
     return img(m, f, 30, 40)
 
 
-def bubbles(m):
-    rnd = random.Random(12)
-    n = 48
-    bs = [(rnd.uniform(-0.7, 0.7) * m.c, rnd.uniform(0, 1), rnd.uniform(0.9, 1.7) if m.side == 13 else rnd.uniform(1.6, 3.2), rnd.choice([1, 2])) for _ in range(5 if m.side == 13 else 7)]
-    frames = []
-    for t in range(n):
-        px = []
-        for (x, y) in m.cells:
-            b = 0.0
-            for (bx, ph, rr, sp) in bs:
-                cy = m.c * 1.3 - ((t / n * sp + ph) % 1) * m.c * 2.7
-                cx = bx + math.sin((t / n + ph) * 2 * math.pi * 2) * 0.8
-                d = math.hypot(x - m.c - cx, y - m.c - cy)
-                b = max(b, clamp(1 - abs(d - rr) / 0.9))
-            px.append(round(255 * b))
-        frames.append((px, 60))
-    return frames
-
-
 ANIMATIONS = [
     ("gen_pulse_ring", "Pulse Ring", "A ring that pulses out from the centre", pulse_ring),
     ("gen_scanline", "Scanline", "A line scanning down the matrix", scanline),
     ("gen_equalizer", "Equalizer", "Music equalizer bars", equalizer),
     ("gen_plasma_flow", "Plasma Flow", "Slow flowing plasma", plasma_flow),
-    ("gen_fireworks", "Fireworks", "Bursts of fireworks", fireworks),
     ("gen_orbit", "Orbit", "Three dots orbiting the centre", orbit),
     ("gen_checker", "Checkerboard", "A checkerboard that flips", checker),
-    ("gen_digital_rain", "Digital Rain", "Falling green-screen code", digital_rain),
     ("gen_lightning", "Lightning", "A bolt of lightning", lightning),
     ("gen_dot_loader", "Dot Loader", "A ring loader chasing its tail", dot_loader),
-    ("gen_clock", "Clock", "A turning clock", clock),
-    ("gen_fire", "Fire", "Flickering flames", fire),
     ("gen_diagonal_wipe", "Diagonal Wipe", "A diagonal wipe across", diagonal_wipe),
     ("gen_tunnel", "Tunnel", "Rings rushing in", tunnel),
     ("gen_pinwheel", "Pinwheel", "A spinning pinwheel", pinwheel),
@@ -265,7 +167,6 @@ ANIMATIONS = [
     ("gen_diamonds", "Diamonds", "Diamond ripples", diamonds),
     ("gen_comet", "Comet", "A comet with a tail", comet),
     ("gen_spinner", "Spinner", "A rotating arc loader", spinner),
-    ("gen_bubbles", "Rising Bubbles", "Bubbles floating up", bubbles),
 ]
 
 for (aid, title, desc, fn) in ANIMATIONS:

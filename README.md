@@ -1,4 +1,4 @@
-# Nothing Lab
+﻿# Nothing Lab
 
 **Customize your Nothing phone with home screen widgets, live wallpapers, and Glyph Matrix animations.**
 
@@ -20,7 +20,7 @@ Free and open source. No ads, no account, no tracking.
 
 ## Important update
 
-Due to issues with previous releases, many existing Glyph animations and trigger features, including notification Glyphs, have been permanently removed. New, original Glyph animations created by the project maintainer or contributed by community creators will be added gradually. The removed animations will not return.
+Due to issues with previous releases, all earlier Glyph animations, notification Glyphs and trigger features were permanently removed and will not return. Nothing Lab now ships only its own original Glyphs, drawn by the generator scripts in `tools/glyph_generator`, plus any that community creators contribute with permission.
 
 Please uninstall older versions of Nothing Lab and install the [latest release](https://github.com/bijay085/NothingLab/releases/latest). Older releases will also be removed from this repository. Back up any settings you want to keep before uninstalling.
 
@@ -88,9 +88,10 @@ Available on Phone (3) and Phone (4a) Pro.
 
 | Feature | What it does |
 |---|---|
-| Animation library | Browse device-specific animations, preview them live, and save favorites. |
+| Animation library | Browse device-specific Glyphs, filter by Animated, Static, Notification or Trigger, preview them live, and save favorites. Includes a Clock that shows the real time. |
+| Notification and trigger Glyphs | Show an app's own Glyph when it notifies you, and scheduled Glyphs such as Work, Coffee or Night. Notification Glyphs need notification access. |
 | Always-on Glyph | Keep an animation running while idle, where Always-on Glyph Toy is supported, with brightness control. |
-| Charging Glyph | Show a battery bolt that fills during charging and stops at your chosen level. |
+| Charging Glyph | Show a battery that fills row by row during charging and stops at your chosen level. |
 | Custom animations | Import your own JSON animations into the library. |
 
 See the [important update](#important-update) for details on removed animations and trigger features.

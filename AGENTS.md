@@ -29,6 +29,8 @@ Previously removed Glyph animations and affected trigger and notification featur
 
 New, original Glyph animations will be introduced gradually by the maintainer or community creators. Do not reintroduce removed features as part of routine animation additions. Always-on Glyph and Charging Glyph must not be added back as features without explicit authorization.
 
+Nothing Lab's own generated designs the maintainer removed after testing must not be made again, including under a new name: Heartbeat, Rising Bubbles, Digital Rain (Rain stays), the turning Clock (replaced by the real-time Clock), Loading Bar, Metronome, Pie Timer, Sound Waves, Stopwatch, Battery Loader and every battery Glyph, and the still Arrow Up, Bell, Book, Diamond, Ghost, Leaf, Light Bulb, Location Pin, Magnifier, Mug, Music Note, Power, Skull, Trophy and Wink, the animated Arrow Bounce, and the Hero Shield, Hero Mask and Mjolnir hammer. Add any newly removed design to this list.
+
 Older versions are being retired. Users should uninstall older versions and install the latest release. Removal of old GitHub releases must be explicitly authorized; do not delete releases, tags, or history automatically.
 
 ### Accepted contributions and credits

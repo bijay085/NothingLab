@@ -90,6 +90,20 @@ class GlyphNotificationService : NotificationListenerService() {
             "com.instagram.barcelona" to "threads_notification",
             "com.phonepe.app" to "phonepe_notification",
             "com.snapchat.android" to "snapchat_notification",
+            "com.google.android.apps.messaging" to "messages_notification",
+            "com.google.android.dialer" to "phone_notification",
+            "com.android.server.telecom" to "phone_notification",
+            "com.google.android.calendar" to "calendar_notification",
+            "com.Slack" to "slack_notification",
+            "org.thoughtcrime.securesms" to "signal_notification",
+            "net.one97.paytm" to "paytm_notification",
+            "in.amazon.mShop.android.shopping" to "amazon_notification",
+            "com.amazon.mShop.android.shopping" to "amazon_notification",
+            "com.pinterest" to "pinterest_notification",
+            "com.netflix.mediaclient" to "netflix_notification",
+            "us.zoom.videomeetings" to "zoom_notification",
+            "com.skype.raider" to "skype_notification",
+            "com.ubercab" to "uber_notification",
         )
     }
 }

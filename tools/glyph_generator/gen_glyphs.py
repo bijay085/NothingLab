@@ -133,25 +133,6 @@ def radar(m):
     return frames
 
 
-def heartbeat(m):
-    n = 30
-    frames = []
-    shape = lambda dx, dy: (dx * dx + dy * dy - 1) ** 3 - dx * dx * dy ** 3
-    for t in range(n):
-        u = t / n
-        beat = max(math.exp(-((u - 0.1) / 0.06) ** 2), 0.75 * math.exp(-((u - 0.28) / 0.07) ** 2))
-        s = 0.62 + 0.18 * beat
-        px = []
-        for (x, y) in m.cells:
-            dx = (x - m.c) / (m.c * s * 1.25)
-            dy = -(y - m.c + m.c * 0.08) / (m.c * s * 1.25)
-            v = shape(dx, dy)
-            b = clamp(1 - v * 6) if v < 0.15 else 0.0
-            px.append(round(255 * clamp(b * (0.55 + 0.45 * beat + 0.2))))
-        frames.append((px, 55))
-    return frames
-
-
 def waves(m):
     n = 32
     frames = []
@@ -236,7 +217,6 @@ ANIMATIONS = [
     ("gen_spiral", "Spiral", "A slowly turning spiral", spiral),
     ("gen_bouncing_ball", "Bouncing Ball", "A ball bouncing around the circle", bouncing_ball),
     ("gen_radar", "Radar", "A radar sweep turning around the circle", radar),
-    ("gen_heartbeat", "Heartbeat", "A heart that beats", heartbeat),
     ("gen_waves", "Waves", "Water waves rolling across", waves),
     ("gen_twinkle", "Twinkle", "Stars twinkling", twinkle),
     ("gen_snowfall", "Snowfall", "Snow drifting down", snowfall),

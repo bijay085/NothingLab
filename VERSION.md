@@ -60,6 +60,19 @@ Always use `X.Y` in this template, never a real version number. Release automati
 
 ---
 
+## [0.2] - 2026-12-12
+
+### Newly Added
+- Over 90 new original Glyphs for both phones: animated loops, still designs, and a hero set (Spider, Spider Web, Bat, Reactor).
+- A real-time Clock Glyph that shows the current time.
+- Notification Glyphs for 34 apps and trigger Glyphs (Work, Coffee/Tea, Cigarette Puff, Weight Training, Night Night, Water reminder). Notification access is required.
+- Animated and Static filters in the Glyph library.
+
+### Fixes
+- Dark theme is lighter and easier to read, with clearer cards, borders, and text.
+- Fire and Fireworks Glyphs redrawn so they look like real fire and fireworks.
+- Charging Glyph now shows the real battery level instead of always looking full.
+
 ## [0.1] - 2026-12-11
 
 ### Newly Added
