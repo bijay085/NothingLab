@@ -1,79 +1,128 @@
-# Project workflow rules
+# Nothing Lab project workflow rules
 
-- Do not automatically build, compile, run, lint, or test after changes. Only do so when explicitly requested.
-- Do not push, commit, or otherwise publish to GitHub unless explicitly requested.
-- Do not bump versionCode or versionName unless explicitly requested, except for a push that builds a new APK: that push always bumps the version (versions are `MAJOR.MINOR` only, for example 0.6 to 0.7, never a third number; every release raises MINOR, per `VERSION.md`) and writes the matching `VERSION.md` entry directly under the new version heading in the same commit. Never use an `Unreleased` heading. Only list changes a user would notice.
-- Keep changes scoped to the user's request and do not repeat actions the user has declined.
-- Fast update mode: for ordinary update requests, inspect only the affected files, batch the required edits in one pass, avoid repeated full-project scans, and do not add progress narration or run verification unless it is necessary or explicitly requested.
-- Release workflow: when the configured GitHub Actions release workflow is present, a push to `master` releases only when `app/build.gradle.kts` contains a version bump. It creates the matching tag, GitHub Release, and signed APK automatically.
-- For a release, update both `versionCode`/`versionName` and the matching `VERSION.md` entry before pushing. Code-only pushes without a version bump must not release.
+## 1. Scope and execution
 
-## Adding features: only real ones
+- Change only what the user requests and its necessary dependencies. Do not repeat declined actions.
+- For ordinary updates, inspect only affected files, batch edits in one pass, and avoid repeated project-wide scans or unnecessary progress narration.
+- Do not automatically build, compile, run, lint, or test after changes. Perform these actions only when explicitly requested. Necessary source inspection and consistency checks are allowed.
+- Do not commit, push, deploy, publish, or delete releases unless explicitly authorized.
+- Do not bump `versionCode` or `versionName` unless requested or an authorized push is intended to release a new APK. Follow the release rules below.
+- Report material changes, blockers, and what was not verified. Do not claim that code works on a device without actual device verification.
 
-Do not add a setting or feature just to fill the screen. Every addition must do something the user will actually use and that actually works. Before adding one, check:
+## 2. Feature and UI requirements
 
-- **Changing it must change something real.** A setting that only saves a value inside the app, while nothing the user can see, hear or feel actually changes, is fake. If the thing it claims to control lives in Android, Nothing OS or another app and our app can't change it (a system setting, notification sound, Do Not Disturb, another app's behaviour), do not add a control for it. A switch that flips and has no effect is worse than no switch.
-- **Never claim success the phone doesn't confirm.** Messages like "added", "applied", "enabled" or "active" must come from the real system state (for example the wallpaper that is really set, or Notification access that is really granted), not from the app having saved a value. If the real state isn't there yet, say what is still missing.
-- **It must really work.** Trace it end to end in the code, then confirm on the phone that using it changes the result. If the app can't control the thing (for example Android's own notification behaviour, sound, Do Not Disturb, or another app's settings), don't add a control that pretends to.
-- **It must matter to the user.** Would a normal user open this and change it? If it's a knob nobody will touch, a "nice to have", or a bluff that exists "for show", leave it out.
-- **It must not duplicate the system.** If Android or Nothing OS already provides it, don't rebuild a weaker copy.
-- **Smaller is better.** One clear setting that works beats several that don't. More UI means more to maintain, test and explain.
-- **When unsure, ask or skip.** Do not add it speculatively and hope it is useful. Alert length and quiet hours for notification Glyphs were added and then removed for exactly this reason.
+Every feature or setting must serve a real user need and produce a real result.
 
-## Performance rules for widgets and Glyphs
+- Verify that Android, Nothing OS, and the applicable SDK allow the requested behavior before implementing it. Do not expose controls for system settings, notification behavior, sound, Do Not Disturb, or another app if Nothing Lab cannot actually control them.
+- Trace the implementation end to end. A saved preference alone does not prove that a feature works.
+- Show success states such as "added", "applied", "enabled", or "active" only when supported by the actual state. Explain missing permissions or other blockers instead of reporting false success.
+- Do not duplicate existing system functionality with a weaker implementation or add speculative settings just to fill the interface.
+- Keep the UI simple. Prefer one useful, working control over multiple unnecessary ones.
+- If device testing is needed, perform it only when requested and report any unverified behavior.
+- Do not restore previously removed controls, including alert length and quiet hours for notification Glyphs.
 
-Before adding or changing a widget, Glyph animation, notification Glyph, or trigger, read `PERFORMANCE_GUIDE.md`. It lists the problems already fixed and how to avoid reintroducing them. The essentials:
+## 3. Glyph content and contributions
 
-- Widget receivers must render through `runWidgetWork(TAG) { ... }` (or `launchWidgetWork` outside receivers). Never render, read DataStore, or call `runBlocking` on the main thread. No Toasts or main-looper Handlers inside renderers.
-- Never call `GlyphAnimationCatalog.load()` or `GlyphPatterns.build()` on the main thread for an uncached id; use the cached `preview()` / `cachedPreview()` for thumbnails.
-- Look ids up with `find(id)` / `GlyphPatterns.entry(id)`, never `entries.first { it.id == id }` in loops.
-- Keep `GlyphToyService`'s tick lean: resolve state once per tick, use the cached battery intent, no `registerReceiver(null, ...)` or repeated preference reads per frame.
-- Notification apps are table-driven (`GlyphNotificationService.TARGETS` + the `"Notifications"` category in `GlyphPatterns`); don't add per-app functions or properties.
-- Release builds use R8: add keep rules to `app/proguard-rules.pro` for any reflection on our own classes or `getIdentifier()`, and test the release APK.
+### Removed content
 
-## No third-party Glyph designs in the APK
+Previously removed Glyph animations and affected trigger and notification features are permanently removed, not temporarily disabled. Do not restore, recreate, rebundle, or recover the removed content from old releases, Git history, external catalogs, or backups.
 
-Only our own generated designs (`gen_*.json`) ship in `assets/glyph/` and `assets/glyph_phone3/`. Never bundle or mirror other people's animation files or any site's catalog (Glyph Museum's published rules for third-party apps forbid it). A design made by someone else can only be added with that creator's written permission, with their credit shown. Users may import their own files in the app.
+New, original Glyph animations will be introduced gradually by the maintainer or community creators. Do not reintroduce removed features as part of routine animation additions. Always-on Glyph and Charging Glyph must not be added back as features without explicit authorization.
 
-## Adding Glyph animations (two phones, never mixed)
+Older versions are being retired. Users should uninstall older versions and install the latest release. Removal of old GitHub releases must be explicitly authorized; do not delete releases, tags, or history automatically.
 
-The app drives two different Glyph Matrix phones. Their files, parsers and lists are kept apart; one rule decides what each phone sees: `GlyphAnimationCatalog.isAvailable(id, phone3)`. A design is shown, selected, triggered or played on a phone only if it has a file made for that phone's matrix. Never bypass it, never show or scale one phone's animation on the other.
+### Accepted contributions and credits
 
-| | Phone (4a) Pro | Phone (3) |
+- Accept original Nothing Lab designs and original community contributions with documented permission to include and distribute them. Review any applicable license and attribution requirements before bundling a file.
+- Never scrape, mirror, copy, or redistribute another creator's designs or a website's catalog without authorization. Respect the source's published terms, including restrictions on third-party apps.
+- Users may import their own permitted animation files.
+- Preserve contributor names or usernames, requested attribution, and supplied website, profile, or project links.
+- Record accepted contributions and credits on GitHub. Centralize in-app attribution in a dedicated **Credits** section when implemented. Do not add individual credit labels to every Glyph card or animation.
+- Do not strip original authorship metadata. Maintainer-generated `gen_*.json` designs do not require separate contributor attribution.
+- If the required attribution cannot be provided within the agreed design, do not include the content until the creator agrees to an alternative.
+
+### External Glyph website integrations
+
+Consider integrations only when the website owner agrees and the following requirements are met:
+
+- Official, documented, stable HTTPS endpoints or direct links provide compatible Glyph files with permission to use them.
+- Nothing Lab is featured on the partner website as a supported app for its Glyph content.
+- The user can browse or import content without unnecessary steps, complicated setup, or a burdensome workflow.
+- Validate downloaded files before parsing or importing them. Enforce supported formats, size limits, and device compatibility. Do not trust external content or bundle a remote catalog without permission.
+
+Verify feasibility, security, content permissions, and the partner's agreement before implementing an integration. Do not invent endpoints or claim a partnership that has not been confirmed. If the requirements cannot be met, do not implement it.
+
+## 4. Adding Glyph animations
+
+### Device compatibility
+
+Keep both phone formats separate. `GlyphAnimationCatalog.isAvailable(id, phone3)` determines availability. Never bypass this check or show, select, play, or scale an animation intended for the other phone's matrix.
+
+| Requirement | Phone (4a) Pro | Phone (3) |
 |---|---|---|
-| JSON | `"v": 4`, **137** values per frame | `"v": 1`, **489** values per frame |
-| Folder | `assets/glyph/` | `assets/glyph_phone3/` |
+| JSON version | `"v": 4` | `"v": 1` |
+| Values per frame | 137 | 489 |
+| Matrix | 13×13 | 25×25 |
+| Asset folder | `assets/glyph/` | `assets/glyph_phone3/` |
 | Parser | `GlyphAnimationJson.parse` | `GlyphAnimationJson.parsePhone3` |
-| Grid | 13×13 | 25×25 |
 
-For every file the user gives:
+### Adding files
 
-1. **Check it first** (version, LEDs per frame, pixel values 0..255, frame duration 16..10000 ms). Reject anything else and say which file and why. Then compare by **content, never by name**: build a signature from every frame's pixel values and duration (ignore `meta`, whitespace and file name) and compare it with every file already in that phone's folder. The same name can be a different animation, and a different name can be the same animation. Identical content is skipped and reported, never added twice, even under another name.
-2. **Copy it into the right folder** with a lowercase snake_case name. Never put a Phone (3) file in `assets/glyph/` or a 4a Pro file in `assets/glyph_phone3/`.
-3. **Pick its role.**
-   - A new design for one phone only: add `GlyphAnimationEntry(id, title, path, phone3Only = true)` to `GlyphAnimationCatalog.entries` (Phone (3) ids end in `_p3`) **and** `Entry(id, title, "Animations")` to `GlyphPatterns.entries`.
-   - The Phone (3) version of something that already exists for the 4a Pro (a notification app or a trigger): keep the same id, add the id to `PHONE3_VARIANTS` in `GlyphAnimationCatalog`, and save the file as `glyph_phone3/<id>.json`. Do not add a second entry.
-   - Several files for one notification/trigger slot (e.g. a second WhatsApp or Charging design): do not add normal entries. Add the slot id to `PHONE3_VARIANT_SETS` in `GlyphAnimationCatalog` with one `GlyphVariant` per file (first = default). The Edit dialog then shows an "Animation" picker and exactly one variant is active (`PatternStore.variantKey`).
-   - A new notification app (Phone (3) only): entry with category `"Notifications"` and id `<app>_notification`, plus its package(s) in `TARGETS` (`GlyphNotificationService`). The category is the list everything else uses. Notification apps are table-driven; no per-app functions.
-4. **Same name, different content: keep both.** Only after step 1 proves the content differs. The first keeps the plain title, the next ones are titled `II`, `III`, `IV`, never `(2)` and never overwritten. Same name with identical content is one animation and is skipped. Titles are compared case-insensitively, so `steam` and `Steam` clash.
-5. **Credit the creator.** Our own `gen_*` designs need no credit. A design from someone else needs their written permission first, and their credit must be shown (README and in the app).
-6. **Check the result**: titles in `GlyphAnimationCatalog` and `GlyphPatterns` match, ids are unique, no id was added to one list and forgotten in the other, the IDE shows no errors in the touched files. Do not build or run unless asked.
-7. **Report plainly**: how many files were added, which were skipped or rejected and why, which are notifications/triggers/normal. Say what was *not* tested (anything on a real Phone (3) is untested unless the user confirms it).
+1. **Check permission and provenance.** Apply the content and contribution rules in section 3 before copying any file. Do not re-add permanently removed designs.
+2. **Validate the file.** Check version, matrix, nonempty frames, exact LED count, integer brightness values from 0 to 255, frame duration from 16 to 10000 ms (default 40 ms if omitted), and the 2 MB import limit. Reject invalid files and report the reason.
+3. **Check duplicates by content.** Build a signature from every frame's pixel values and effective duration. Ignore metadata, filenames, and whitespace. Compare against existing files in the corresponding phone's folder. Skip identical content regardless of filename.
+4. **Save to the correct folder.** Use lowercase snake_case filenames. Never overwrite a different animation or mix the two phone formats.
+5. **Register the animation.** Inspect the current catalog implementation before editing. For a normal animation, register matching entries in `GlyphAnimationCatalog.entries` and `GlyphPatterns.entries` with category `"Animations"`. Use the appropriate device flag (`phone3Only = true` for Phone (3)-only entries) and the existing `_p3` suffix convention for Phone (3)-only IDs. Do not create notification or trigger slots merely because an animation file is available.
+6. **Resolve title conflicts.** Compare titles case-insensitively. If content differs but titles match, retain both and use `II`, `III`, `IV`, etc. for subsequent titles. Never overwrite existing designs or use `(2)` suffixes.
+7. **Record credits.** Follow section 3. Do not alter the animation UI to display individual credits.
+8. **Check consistency.** Ensure unique IDs, matching titles, correct paths, valid device availability, and entries in both catalogs. Inspect affected files for errors. Do not build or run unless requested.
+9. **Report results.** State how many animations were added, skipped, or rejected and why. State the supported phone and any unverified behavior. Phone (3) remains untested on a real device unless confirmed by the user.
 
-If a file does not fit any role, or a trigger or notification has no matching file for a phone, do not invent one: it stays hidden on that phone.
+If there is no valid animation for a phone, leave it unavailable on that phone. Do not invent a fallback or revive removed trigger or notification functionality.
 
-## Releases and VERSION.md
+## 5. Performance requirements
 
-- Releasing is automatic: pushing a commit to `master` that changes `versionName` in `app/build.gradle.kts` makes `.github/workflows/auto-release.yml` create the matching tag and GitHub Release on its own, which then builds and attaches the signed APK. Do not manually create tags or GitHub Releases, and do not re-run the release workflow for a version that already has a tag.
-- A release is final: once a version is tagged and released, never edit its entry in VERSION.md, never reuse its version number, and never replace its APK. New work always goes into the next version.
-- In `VERSION.md`'s `### Template for a new version` section, the example must always use `X.Y` as the placeholder version, never a real version number. Automation extracts release notes by matching a `## [version] - date` heading; a real version number anywhere in that example, even inside a code block, gets mistaken for a real entry and breaks the release notes. This has already caused a bug once; do not reintroduce it.
+Read `PERFORMANCE_GUIDE.md` before changing widgets, Glyph animations, or related rendering code. Preserve the fixes documented there.
 
-## Secrets and the signing keystore
+### Widgets
 
-- Never print, log, or commit the contents or values of the `NOTHINGLAB_KEYSTORE_BASE64`, `NOTHINGLAB_KEYSTORE_PASSWORD`, `NOTHINGLAB_KEY_ALIAS`, or `NOTHINGLAB_KEY_PASSWORD` secrets, or the raw keystore file. If a signing secret needs to change, generate or update it and store it as a GitHub Actions secret directly; don't paste secret values into chat, commits, issues, or any file in the repo.
-- Never commit `app/libs/glyph-matrix-sdk-2.0.aar` or any other copy of the Glyph Matrix SDK to the repo. Its license does not allow redistribution; the build downloads and checksum-verifies it automatically instead (see `app/build.gradle.kts`).
+- Use `runWidgetWork(TAG) { ... }` in widget receivers and `launchWidgetWork` outside receivers.
+- Never render widgets, read DataStore, or call `runBlocking` on the main thread.
+- Do not use Toasts or main-looper Handlers inside renderers.
 
-## Before changing VERSION.md or the release workflows
+### Glyphs
 
-- Before committing a change to `VERSION.md` or `.github/workflows/auto-release.yml`, simulate the release-notes extraction regex against the current file content and confirm it matches exactly one real entry for the version being released. Don't assume a prose or table example is safe just because it isn't a `##` heading — check.
-- A version bump (`versionName`/`versionCode` in `app/build.gradle.kts`) and its matching `VERSION.md` entry must land in the same commit, or the entry must already exist on master before the version-bump commit is pushed. The auto-release workflow fires the moment `versionName` changes; if VERSION.md has no matching `## [version] - date` entry yet, the release notes fall back to a bare "Release <version>" with no changelog.
+- Never call `GlyphAnimationCatalog.load()` or `GlyphPatterns.build()` on the main thread for uncached IDs. Use cached `preview()` or `cachedPreview()` for thumbnails.
+- Use `find(id)` or `GlyphPatterns.entry(id)` for lookups instead of repeatedly scanning `entries` in loops.
+- Keep `GlyphToyService` ticks lean where the service remains applicable. Resolve state once per tick, avoid repeated preference reads, and do not call `registerReceiver(null, ...)` per frame. Use cached battery state if needed by existing supported code.
+- Do not restore removed functionality to satisfy a legacy performance rule.
+
+### Release builds
+
+Release builds use R8. Add appropriate keep rules in `app/proguard-rules.pro` for reflection on project classes or `getIdentifier()` usage. Release APK testing is required to verify affected behavior, but must not be run automatically without authorization.
+
+## 6. Releases and versioning
+
+### Release behavior
+
+- The configured `.github/workflows/auto-release.yml` automatically creates the matching tag, GitHub Release, and signed APK when a version bump is pushed to `master` in `app/build.gradle.kts`.
+- Code-only pushes without a version bump must not release a new APK.
+- Do not manually create tags or GitHub Releases or rerun a release for an already-tagged version.
+- Once a version is released, do not edit its historical `VERSION.md` entry, reuse its version number, or replace its APK. New work belongs in the next version. Explicitly authorized retirement of older releases does not permit version reuse or APK replacement.
+
+### Preparing an authorized release
+
+1. Use `MAJOR.MINOR` only, such as `0.6` to `0.7`. Every release increments MINOR under the current `VERSION.md` rules. Never add a third component.
+2. Update both `versionCode` and `versionName` in `app/build.gradle.kts`.
+3. Add the matching `## [version] - date` entry to `VERSION.md`. Include only user-visible changes. Never create an `Unreleased` heading.
+4. Before committing any changes to `VERSION.md` or `.github/workflows/auto-release.yml`, simulate the actual release-notes extraction regex against the current content. Confirm that it matches exactly one real entry for the version being released.
+5. Keep the version bump and matching changelog entry in the same commit, unless the matching entry already exists on `master`. The workflow runs as soon as `versionName` changes; a missing entry causes the release notes to fall back to a bare release title.
+6. Commit and push only with explicit authorization.
+
+The `### Template for a new version` section in `VERSION.md` must always use `X.Y` as its placeholder. A real version number in an example, including inside a code block, can be mistaken for a real changelog entry by release automation. Never rely on formatting alone to prevent this.
+
+## 7. Secrets and SDK licensing
+
+- Never print, log, commit, or expose the raw signing keystore or values of `NOTHINGLAB_KEYSTORE_BASE64`, `NOTHINGLAB_KEYSTORE_PASSWORD`, `NOTHINGLAB_KEY_ALIAS`, or `NOTHINGLAB_KEY_PASSWORD`.
+- If a signing secret must change, generate or update it securely and store it directly in GitHub Actions secrets. Never paste secret values into chat, source files, commits, or issues.
+- Never commit `app/libs/glyph-matrix-sdk-2.0.aar` or any other copy of the Glyph Matrix SDK. Its license restricts redistribution. The build downloads and checksum-verifies the official SDK through `app/build.gradle.kts`.
