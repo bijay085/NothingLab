@@ -99,6 +99,8 @@ fun MainTabBar(
     isCheckingForUpdate: Boolean,
     onCheckForUpdates: () -> Unit,
     onInstallUpdate: () -> Unit,
+    updateProgress: UpdateProgress = UpdateProgress(),
+    onCancelUpdate: () -> Unit = {},
     onOpenGlyphSettings: () -> Unit,
     onOpenToySettings: () -> Unit,
     onOpenNotificationSettings: () -> Unit,
@@ -281,6 +283,8 @@ fun MainTabBar(
             isCheckingForUpdate = isCheckingForUpdate,
             onCheckForUpdates = onCheckForUpdates,
             onInstallUpdate = onInstallUpdate,
+            updateProgress = updateProgress,
+            onCancelUpdate = onCancelUpdate,
             onOpenGlyphSettings = onOpenGlyphSettings,
             onOpenToySettings = onOpenToySettings,
             onOpenNotificationSettings = onOpenNotificationSettings,
@@ -305,6 +309,8 @@ private fun GlobalSettingsDialog(
     isCheckingForUpdate: Boolean,
     onCheckForUpdates: () -> Unit,
     onInstallUpdate: () -> Unit,
+    updateProgress: UpdateProgress,
+    onCancelUpdate: () -> Unit,
     onOpenGlyphSettings: () -> Unit,
     onOpenToySettings: () -> Unit,
     onOpenNotificationSettings: () -> Unit,
@@ -406,11 +412,60 @@ private fun GlobalSettingsDialog(
                         trailing = { SettingsValue("v$version") },
                     )
                     if (availableUpdateVersion != null) {
+                        val downloading = updateProgress.phase == UpdateProgress.Phase.Downloading
                         SettingsRow(
-                            title = "Update to $availableUpdateVersion",
-                            onClick = onInstallUpdate,
-                            trailing = { SettingsAction("Install") },
+                            title = when (updateProgress.phase) {
+                                UpdateProgress.Phase.Downloading -> "Downloading $availableUpdateVersion"
+                                UpdateProgress.Phase.Installing -> "Ready to install $availableUpdateVersion"
+                                UpdateProgress.Phase.Failed -> "Download stopped"
+                                UpdateProgress.Phase.Cancelled -> "Download cancelled"
+                                UpdateProgress.Phase.Idle -> "Update to $availableUpdateVersion"
+                            },
+                            subtitle = when (updateProgress.phase) {
+                                UpdateProgress.Phase.Downloading -> updateProgress.fraction?.let {
+                                    "%.1f of %.1f MB · %d%%".format(
+                                        updateProgress.downloaded / 1_048_576f,
+                                        updateProgress.total / 1_048_576f,
+                                        (it * 100).toInt(),
+                                    )
+                                } ?: "%.1f MB downloaded".format(updateProgress.downloaded / 1_048_576f)
+                                UpdateProgress.Phase.Installing -> "Confirm the install on the system screen. If nothing appears, tap Install again."
+                                UpdateProgress.Phase.Failed -> updateProgress.message
+                                UpdateProgress.Phase.Cancelled -> "Tap Install to start again."
+                                UpdateProgress.Phase.Idle -> null
+                            },
+                            onClick = if (downloading) onCancelUpdate else onInstallUpdate,
+                            trailing = {
+                                SettingsAction(
+                                    when (updateProgress.phase) {
+                                        UpdateProgress.Phase.Downloading -> "Cancel"
+                                        UpdateProgress.Phase.Failed -> "Retry"
+                                        else -> "Install"
+                                    },
+                                )
+                            },
                         )
+                        if (downloading) {
+                            val fraction = updateProgress.fraction
+                            val barModifier = Modifier
+                                .fillMaxWidth()
+                                .background(colors.card)
+                                .padding(horizontal = 16.dp, vertical = 12.dp)
+                            if (fraction != null) {
+                                androidx.compose.material3.LinearProgressIndicator(
+                                    progress = { fraction },
+                                    modifier = barModifier,
+                                    color = colors.primary,
+                                    trackColor = colors.divider,
+                                )
+                            } else {
+                                androidx.compose.material3.LinearProgressIndicator(
+                                    modifier = barModifier,
+                                    color = colors.primary,
+                                    trackColor = colors.divider,
+                                )
+                            }
+                        }
                     } else if (!isCheckingForUpdate) {
                         SettingsRow(
                             title = "Check for updates",
@@ -453,6 +508,18 @@ private fun GlobalSettingsDialog(
                     )
                 }
                 SettingsGroup("Glyph") {
+                    // Only on Auto: a manual Phone (3) / Phone (4a) Pro choice (saved, so it stays after a restart) overrides a wrong detection.
+                    if (matrixModel == PatternStore.MODEL_AUTO && GlyphDevice.detectedLabel !in listOf("Phone (3)", "Phone (4a) Pro")) {
+                        Text(
+                            "This phone is not a Phone (3) or Phone (4a) Pro, so it has no Glyph Matrix. Don’t use the Glyph features on this device.",
+                            style = AppTheme.typography.category,
+                            color = colors.alert,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(colors.card)
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                        )
+                    }
                     listOf(
                         PatternStore.MODEL_AUTO to "Auto (detected: ${GlyphDevice.detectedLabel})",
                         PatternStore.MODEL_PHONE3 to "Phone (3)",

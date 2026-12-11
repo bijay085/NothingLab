@@ -67,11 +67,14 @@ Always use `X.Y` in this template, never a real version number. Release automati
 - A real-time Clock Glyph that shows the current time.
 - Notification Glyphs for 34 apps and trigger Glyphs (Work, Coffee/Tea, Cigarette Puff, Weight Training, Night Night, Water reminder). Notification access is required.
 - Animated and Static filters in the Glyph library.
+- A note in Settings warns when the phone is not a Phone (3) or Phone (4a) Pro and has no Glyph Matrix.
 
 ### Fixes
 - Dark theme is lighter and easier to read, with clearer cards, borders, and text.
 - Fire and Fireworks Glyphs redrawn so they look like real fire and fireworks.
 - Charging Glyph now shows the real battery level instead of always looking full.
+- In-app update shows download progress (MB and percent), with Cancel and Retry, and says clearly when a download stops.
+- Update notifications now arrive within a few hours of a new release instead of up to half a day.
 
 ## [0.1] - 2026-12-11
 

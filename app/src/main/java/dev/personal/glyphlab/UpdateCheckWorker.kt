@@ -33,8 +33,21 @@ internal fun isVersionNewer(current: String, latest: String): Boolean {
     return false
 }
 
+/** What the in-app update download is doing right now; the settings dialog shows it. */
+data class UpdateProgress(
+    val phase: Phase = Phase.Idle,
+    val downloaded: Long = 0L,
+    val total: Long = -1L,
+    val message: String? = null,
+) {
+    enum class Phase { Idle, Downloading, Installing, Failed, Cancelled }
+
+    /** 0f..1f, or null while the size is not known yet. */
+    val fraction: Float? get() = if (total > 0) (downloaded.toFloat() / total).coerceIn(0f, 1f) else null
+}
+
 /**
- * Twice a day, while online, checks the latest GitHub release and shows one notification per new
+ * Every few hours, while online, checks the latest GitHub release and shows one notification per new
  * version. Tapping it opens the app, where the update can be downloaded and installed.
  */
 class UpdateCheckWorker(
@@ -118,16 +131,14 @@ class UpdateCheckWorker(
 
         /** Safe to call on every app start: an already scheduled check is kept as it is. */
         fun schedule(context: Context) {
-            val request = PeriodicWorkRequestBuilder<UpdateCheckWorker>(12, TimeUnit.HOURS)
-                .setConstraints(
-                    Constraints.Builder()
-                        .setRequiredNetworkType(NetworkType.CONNECTED)
-                        .setRequiresBatteryNotLow(true)
-                        .build(),
-                )
+            // shortcut: Android has no instant push without a server; polling every 3 h is the
+            // fastest sensible rate (the system may delay it further in Doze).
+            val request = PeriodicWorkRequestBuilder<UpdateCheckWorker>(3, TimeUnit.HOURS)
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .build()
+            // UPDATE (not KEEP) so installs that still have the old 12 h schedule switch to this one.
             WorkManager.getInstance(context)
-                .enqueueUniquePeriodicWork(UNIQUE, ExistingPeriodicWorkPolicy.KEEP, request)
+                .enqueueUniquePeriodicWork(UNIQUE, ExistingPeriodicWorkPolicy.UPDATE, request)
         }
     }
 }

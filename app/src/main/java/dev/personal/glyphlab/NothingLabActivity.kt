@@ -97,6 +97,8 @@ class NothingLabActivity : ComponentActivity() {
     private var availableUpdateNotes by mutableStateOf<String?>(null)
     private var updateDownloadUrl: String? = null
     private var isCheckingForUpdate by mutableStateOf(false)
+    private var updateProgress by mutableStateOf(UpdateProgress())
+    @Volatile private var cancelUpdateDownload = false
     private var hasMediaPermission by mutableStateOf(false)
     private var hasImagePermission by mutableStateOf(false)
     private var deviceVideoOptions by mutableStateOf<List<DeviceVideoOption>>(emptyList())
@@ -543,9 +545,12 @@ class NothingLabActivity : ComponentActivity() {
             return
         }
 
-        toast("Downloading Nothing Lab ${version}…")
+        if (updateProgress.phase == UpdateProgress.Phase.Downloading) return
+        cancelUpdateDownload = false
+        updateProgress = UpdateProgress(UpdateProgress.Phase.Downloading)
         Thread {
             var connection: HttpURLConnection? = null
+            var partFile: File? = null
             try {
                 connection = URL(downloadUrl).openConnection() as HttpURLConnection
                 connection.connectTimeout = 15_000
@@ -557,13 +562,46 @@ class NothingLabActivity : ComponentActivity() {
                 // Only ever keep the APK being installed now.
                 deleteDownloadedUpdates(cacheDir, olderThanMs = 0L)
                 val apkFile = File(cacheDir, "$UPDATE_APK_PREFIX${safeVersion}.apk")
+                val part = File(cacheDir, apkFile.name + ".part").also { partFile = it }
+                val total = connection.contentLengthLong
+                var downloaded = 0L
+                var lastShown = 0L
                 connection.inputStream.use { input ->
-                    apkFile.outputStream().use { output -> input.copyTo(output) }
+                    part.outputStream().use { output ->
+                        val buffer = ByteArray(32 * 1024)
+                        while (true) {
+                            if (cancelUpdateDownload) throw java.util.concurrent.CancellationException()
+                            val read = input.read(buffer)
+                            if (read < 0) break
+                            output.write(buffer, 0, read)
+                            downloaded += read
+                            val now = System.currentTimeMillis()
+                            if (now - lastShown >= 150L) {
+                                lastShown = now
+                                val shown = downloaded
+                                runOnUiThread { updateProgress = UpdateProgress(UpdateProgress.Phase.Downloading, shown, total) }
+                            }
+                        }
+                    }
                 }
-                runOnUiThread { launchApkInstaller(apkFile) }
+                if (total > 0 && downloaded != total) throw java.io.IOException("Download ended early")
+                if (!part.renameTo(apkFile)) throw java.io.IOException("Could not save the update")
+                runOnUiThread {
+                    updateProgress = UpdateProgress(UpdateProgress.Phase.Installing, downloaded, total)
+                    launchApkInstaller(apkFile)
+                }
+            } catch (_: java.util.concurrent.CancellationException) {
+                partFile?.delete()
+                runOnUiThread { updateProgress = UpdateProgress(UpdateProgress.Phase.Cancelled) }
             } catch (e: Exception) {
                 Log.w(TAG, "Could not download update", e)
-                runOnUiThread { toast("Could not download the update") }
+                partFile?.delete()
+                val reason = when (e) {
+                    is java.net.UnknownHostException, is java.net.SocketTimeoutException, is java.net.SocketException ->
+                        "Connection lost. Check your internet and try again."
+                    else -> "Could not download the update. Try again."
+                }
+                runOnUiThread { updateProgress = UpdateProgress(UpdateProgress.Phase.Failed, message = reason) }
             } finally {
                 connection?.disconnect()
             }
@@ -596,7 +634,7 @@ class NothingLabActivity : ComponentActivity() {
             )
         } catch (e: Exception) {
             Log.w(TAG, "Could not open APK installer", e)
-            toast("Could not open the APK installer")
+            updateProgress = UpdateProgress(UpdateProgress.Phase.Failed, message = "Could not open the installer. Try again.")
         }
     }
 
@@ -787,6 +825,8 @@ class NothingLabActivity : ComponentActivity() {
                         isCheckingForUpdate = isCheckingForUpdate,
                         onCheckForUpdates = ::checkForUpdates,
                         onInstallUpdate = ::installAvailableUpdate,
+                        updateProgress = updateProgress,
+                        onCancelUpdate = { cancelUpdateDownload = true },
                         onOpenGlyphSettings = ::openGlyphSettings,
                         onOpenToySettings = ::openToySettings,
                         onOpenNotificationSettings = ::openNotificationSettings,
