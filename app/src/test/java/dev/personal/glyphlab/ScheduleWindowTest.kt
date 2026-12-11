@@ -1,5 +1,6 @@
 package dev.personal.glyphlab
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -34,6 +35,13 @@ class ScheduleWindowTest {
     @Test fun multipleWindows() {
         assertTrue(windowsActive("08:00-09:00, 18:00-19:00", all, m(18, 30), 4))
         assertFalse(windowsActive("08:00-09:00, 18:00-19:00", all, m(12), 4))
+    }
+
+    @Test fun nextEdgeIsTheNearestStartOrEnd() {
+        assertEquals(60, minutesUntilNextEdge(listOf(m(7), m(7, 30)), m(6)))
+        assertEquals(30, minutesUntilNextEdge(listOf(m(7), m(7, 30)), m(7))) // 07:00 itself has passed
+        assertEquals(m(24) - m(7, 30) + m(7), minutesUntilNextEdge(listOf(m(7), m(7, 30)), m(7, 30)))
+        assertEquals(m(2), minutesUntilNextEdge(listOf(m(21), m(5)), m(3))) // across midnight
     }
 
     @Test fun malformedInputIsInactiveNotACrash() {

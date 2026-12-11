@@ -1,8 +1,5 @@
 package dev.personal.glyphlab
 
-import android.content.Intent
-import android.os.BatteryManager
-
 object DynamicGlyphPatterns {
     private val boltPixels = setOf(
         6 to 2,
@@ -15,28 +12,18 @@ object DynamicGlyphPatterns {
     )
 
     /**
-     * Charging-only frame: ten battery rows, one new row per 10% reached. [state] is the latest
-     * ACTION_BATTERY_CHANGED broadcast, and [limit] the configured charge limit.
+     * The charging view (only shown while charging): a battery with one row per 10% reached, the
+     * row being filled blinking every 500 ms, and a bolt.
      */
-    fun charging(state: Intent?, limit: Int): PixelPattern {
-        val level = state?.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) ?: 0
-        val scale = state?.getIntExtra(BatteryManager.EXTRA_SCALE, 100)?.coerceAtLeast(1) ?: 100
-        val percent = (level * 100 / scale).coerceIn(0, 100)
-        val charging = state?.let {
-            it.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0 &&
-                it.getIntExtra(BatteryManager.EXTRA_STATUS, BatteryManager.BATTERY_STATUS_UNKNOWN) ==
-                    BatteryManager.BATTERY_STATUS_CHARGING && percent < limit
-        } == true
+    fun charging(percent: Int): PixelPattern {
         val filledRows = (percent / 10).coerceIn(0, 10)
         val currentRow = 11 - filledRows
-        val currentRowVisible = charging && filledRows < 10 &&
-            (System.currentTimeMillis() / 500L) % 2L == 0L
+        val currentRowVisible = filledRows < 10 && (System.currentTimeMillis() / 500L) % 2L == 0L
         return PixelPattern.fromPixels { x, y ->
             val batteryBody = x in 2..10 && y in 2..11
             val completed = batteryBody && y >= 12 - filledRows
             val filling = batteryBody && y == currentRow && currentRowVisible
-            val bolt = charging && (x to y) in boltPixels
-            completed || filling || bolt
+            completed || filling || (x to y) in boltPixels
         }
     }
 }

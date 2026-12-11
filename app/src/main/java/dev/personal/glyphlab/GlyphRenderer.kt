@@ -1,9 +1,6 @@
 package dev.personal.glyphlab
 
 import com.nothing.ketchum.GlyphMatrixManager
-import kotlin.math.cos
-import kotlin.math.roundToInt
-import kotlin.math.sin
 
 /**
  * Renderer for the Glyph Matrix.
@@ -16,18 +13,11 @@ import kotlin.math.sin
  * itself (so it can skip duplicates); the in-app live preview uses the `send*` helpers.
  */
 object GlyphRenderer {
-    /** SDK frame data for a static pattern, optionally rotated by [orientation] degrees. */
-    fun patternFrame(pattern: PixelPattern, store: PatternStore, orientation: Int = 0): IntArray {
+    /** SDK frame data for a static pattern. */
+    fun patternFrame(pattern: PixelPattern, store: PatternStore): IntArray {
         val intensity = globalIntensity(store)
-        val theta = Math.toRadians(orientation.toDouble())
-        val cosT = cos(theta)
-        val sinT = sin(theta)
         return forDevice(store, IntArray(SDK_FRAME_PIXELS) { index ->
-            val dx = index % SDK_FRAME_SIDE - CENTER
-            val dy = index / SDK_FRAME_SIDE - CENTER
-            val sourceX = (dx * cosT + dy * sinT + CENTER).roundToInt()
-            val sourceY = (-dx * sinT + dy * cosT + CENTER).roundToInt()
-            if (pattern[sourceX, sourceY]) intensity else 0
+            if (pattern[index % SDK_FRAME_SIDE, index / SDK_FRAME_SIDE]) intensity else 0
         })
     }
 
@@ -58,13 +48,8 @@ object GlyphRenderer {
 
     /** [pattern] is whatever should actually be shown right now - the real selection, or an
      * ad-hoc preview of a different design - decoupled from [store]'s persisted selection. */
-    fun sendFromActivity(
-        manager: GlyphMatrixManager,
-        pattern: PixelPattern,
-        store: PatternStore,
-        orientation: Int = 0,
-    ) {
-        manager.setAppMatrixFrame(patternFrame(pattern, store, orientation))
+    fun sendFromActivity(manager: GlyphMatrixManager, pattern: PixelPattern, store: PatternStore) {
+        manager.setAppMatrixFrame(patternFrame(pattern, store))
     }
 
     /** Nearest-neighbour upscale of a 13×13 frame for Phone (3); unchanged on the 4a Pro. */
@@ -85,6 +70,5 @@ object GlyphRenderer {
     // Native 13×13 grid; the 32 corner cells stay zero.
     private const val SDK_FRAME_SIDE = PixelPattern.SIDE
     private const val SDK_FRAME_PIXELS = SDK_FRAME_SIDE * SDK_FRAME_SIDE
-    private const val CENTER = (SDK_FRAME_SIDE - 1) / 2.0
     private const val MAX_INTENSITY = 4095
 }

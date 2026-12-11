@@ -2,6 +2,9 @@ package dev.personal.glyphlab
 
 import com.phoenix.nothingwidget.ui.theme.FloatingBarInset
 import android.app.TimePickerDialog
+import android.content.Intent
+import android.content.IntentFilter
+import android.text.format.DateUtils
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -56,94 +59,12 @@ import com.phoenix.nothingwidget.ui.components.PrimaryActionButton
 import com.phoenix.nothingwidget.ui.components.SecondaryActionButton
 import com.phoenix.nothingwidget.ui.theme.AppTheme
 
-private val NOTIFICATION_GLYPH_IDS = setOf(
-    "whatsapp_notification",
-    "gmail_notification",
-    "instagram_notification",
-    "facebook_notification",
-    "messenger_notification",
-    "discord_notification",
-    "google_notification",
-    "xbox_notification",
-    "youtube_notification",
-    "reddit_notification",
-    "viber_notification",
-    "outlook_notification",
-    "x_notification",
-    "phonepe_notification",
-    "twitch_notification",
-    "threads_notification",
-    "tiktok_notification",
-    "linkedin_notification",
-    "telegram_notification",
-    "spotify_notification",
-    "teams_notification",
-    "snapchat_notification",
-)
-private val STATIC_GLYPH_IDS = setOf(
-    "batman_ii_p3",
-    "mercedes_logo_p3",
-    "crab_p3",
-    "autobot_p3",
-    "deadpool_p3",
-    "venom_p3",
-    "empty_bowl_p3",
-    "medic_emblem_p3",
-    "deadpool_4a",
-    "the_batman",
-    "dark_bat_signal",
-    "hardware",
-    "loki",
-    "punisher_skull",
-    "anchor_4a",
-    "signal",
-    "house",
-    "mercedes",
-    "home",
-    "threads",
-    "batman_2",
-    "deepseek_whale",
-    "claude_code",
-    "snail",
-    "fox",
-    "paw",
-    "among_us",
-    "google_chrome_p3",
-    "google_maps_p3",
-    "one_piece_p3",
-    "jack_skellington_p3",
-    "cici_p3",
-    "steam_2_p3",
-    "punisher_p3",
-    "owl_p3",
-    "steam_p3",
-    "akatsuki_naruto_p3",
-)
-
-private val TRIGGER_GLYPH_IDS = setOf(
-    "coffee_trigger",
-    "work_notification_trigger",
-    "cigarette_puff_trigger",
-    "charging_trigger",
-    "weight_training_trigger",
-    "night_night_trigger",
-    "water_reminder_trigger",
-)
+private val NOTIFICATION_GLYPH_IDS get() = GlyphPatterns.notificationIds
+private val TRIGGER_GLYPH_IDS get() = GlyphPatterns.triggerIds
+private val EXTRA_FILTER_TABS get() = listOfNotNull("Notification".takeIf { NOTIFICATION_GLYPH_IDS.isNotEmpty() }, "Trigger")
 
 private fun parseTriggerWindows(value: String): List<Pair<Int, Int>> =
-    value.split(",").mapNotNull { raw ->
-        val parts = raw.trim().split("-")
-        if (parts.size != 2) return@mapNotNull null
-        fun parseTime(text: String): Int? {
-            val time = text.trim().split(":")
-            val hour = time.getOrNull(0)?.toIntOrNull() ?: return null
-            val minute = time.getOrNull(1)?.toIntOrNull() ?: return null
-            return if (hour in 0..23 && minute in 0..59) hour * 60 + minute else null
-        }
-        val start = parseTime(parts[0]) ?: return@mapNotNull null
-        val end = parseTime(parts[1]) ?: return@mapNotNull null
-        start to end
-    }.ifEmpty { listOf(7 * 60 to 7 * 60 + 30) }
+    parseWindows(value).ifEmpty { listOf(7 * 60 to 7 * 60 + 30) }
 
 private fun formatTriggerTime(minutes: Int): String {
     val hour24 = (minutes / 60) % 24
@@ -154,6 +75,35 @@ private fun formatTriggerTime(minutes: Int): String {
         else -> hour
     }
     return "%d:%02d %s".format(hour12, minute, suffix)
+}
+
+private val DAY_NAMES = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+
+/** The trigger's first time window ("+N" for more) and its days; for charging, the stop level. */
+private fun triggerScheduleTags(store: PatternStore, id: String): List<String> {
+    if (id == PatternStore.CHARGING_TRIGGER) return listOf("Stops at ${store.chargingLimit}%")
+    val windows = parseTriggerWindows(store.triggerSetting(id))
+    val (start, end) = windows.first()
+    val more = if (windows.size > 1) " +${windows.size - 1}" else ""
+    val mask = store.triggerDays(id)
+    val days = when (mask) {
+        PatternStore.ALL_DAYS -> "Every day"
+        0b0011111 -> "Weekdays"
+        0b1100000 -> "Weekends"
+        else -> DAY_NAMES.filterIndexed { day, _ -> mask and (1 shl day) != 0 }.joinToString(", ")
+    }
+    return listOf("${formatTriggerTime(start)}–${formatTriggerTime(end)}$more", days)
+}
+
+/** "Last shown 5 min. ago", or "Not shown yet" when this app's Glyph never fired. */
+private fun notificationStatus(lastShownAt: Long): String {
+    if (lastShownAt <= 0L) return "Not shown yet"
+    val now = System.currentTimeMillis()
+    if (now - lastShownAt < DateUtils.MINUTE_IN_MILLIS) return "Last shown just now"
+    val ago = DateUtils.getRelativeTimeSpanString(
+        lastShownAt, now, DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE,
+    )
+    return "Last shown $ago"
 }
 
 private fun encodeTriggerWindows(windows: List<Pair<Int, Int>>): String =
@@ -170,7 +120,6 @@ fun GlyphLibraryScreen(
     glyphEnabled: Boolean?,
     alwaysOnActive: Boolean?,
     statusText: String,
-    continuousRotation: Boolean,
     onPatternSelected: (String) -> Unit,
     onPreviewDesign: (String) -> Unit,
     onClearGlyph: () -> Unit,
@@ -217,19 +166,19 @@ fun GlyphLibraryScreen(
                     entry.id.contains(query, ignoreCase = true)
             }
     }
-    val filterTabs = listOf("All", "Favorites", "Notification", "Trigger", "Animated", "Static")
+    val filterTabs = listOf("All", "Favorites") + EXTRA_FILTER_TABS
     var selectedCategory by rememberSaveable { mutableStateOf("All") }
     val activeFilter = selectedCategory.takeIf { it in filterTabs } ?: "All"
     val preferenceStore = remember { PatternStore(context) }
     var favoriteGlyphIds by remember { mutableStateOf(preferenceStore.favoriteGlyphIds()) }
     var summaryRevision by rememberSaveable { mutableIntStateOf(0) }
     var variantRevision by remember { mutableIntStateOf(0) }
+    // Only the ones this phone can show, so the counts match the list below.
     val summaryIds = when (activeFilter) {
-        "Favorites" -> favoriteGlyphIds
         "Notification" -> NOTIFICATION_GLYPH_IDS
         "Trigger" -> TRIGGER_GLYPH_IDS
         else -> emptySet()
-    }
+    }.filter { GlyphAnimationCatalog.isAvailable(it, phone3) }
     val activatedCount = summaryRevision.let {
         summaryIds.count { id ->
             if (activeFilter == "Notification") notificationEnabled(id) else preferenceStore.triggerEnabled(id)
@@ -242,11 +191,6 @@ fun GlyphLibraryScreen(
                 when (activeFilter) {
                     "Favorites" -> entry.id in favoriteGlyphIds
                     "Notification" -> entry.category == "Notifications"
-                    "Animated" -> entry.category !in setOf("Notifications", "Triggers") &&
-                        entry.id !in STATIC_GLYPH_IDS &&
-                        GlyphAnimationCatalog.find(entry.id) != null
-                    "Static" -> entry.category !in setOf("Notifications", "Triggers") &&
-                        entry.id in STATIC_GLYPH_IDS
                     "Trigger" -> entry.category == "Triggers"
                     else -> entry.category !in setOf("Notifications", "Triggers")
                 }
@@ -329,7 +273,6 @@ fun GlyphLibraryScreen(
                                     else -> "Ready to preview"
                                 },
                             )
-                            if (continuousRotation) add("Rotating")
                         },
                         selected = true,
                         secondaryAction = "Clear" to onClearGlyph,
@@ -360,8 +303,8 @@ fun GlyphLibraryScreen(
         }
 
         item(key = "category-chips", contentType = "filters") {
-            // Four main filters stay visible; Notification and Trigger live behind the filter button.
-            val mainTabs = listOf("All", "Favorites", "Animated", "Static")
+            // Main filters stay visible; Notification and Trigger live behind the filter button.
+            val mainTabs = listOf("All", "Favorites")
             val extraActive = activeFilter !in mainTabs
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 CategoryChipRow(
@@ -469,15 +412,35 @@ fun GlyphLibraryScreen(
                         entry.id in TRIGGER_GLYPH_IDS && preferenceStore.triggerEnabled(entry.id),
                     )
                 }
+                // Real state for notification/trigger cards, re-read when toggled or edited.
+                val statusTags = remember(entry.id, notificationActive, triggerActive, summaryRevision) {
+                    when (entry.id) {
+                        in NOTIFICATION_GLYPH_IDS -> listOf(
+                            if (notificationActive) {
+                                notificationStatus(preferenceStore.notificationLastShownAt(entry.id))
+                            } else {
+                                "Off"
+                            },
+                        )
+                        in TRIGGER_GLYPH_IDS -> {
+                            val onNow = triggerActive && if (entry.id == PatternStore.CHARGING_TRIGGER) {
+                                preferenceStore.chargingTriggerActive(
+                                    context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)),
+                                )
+                            } else {
+                                preferenceStore.activeTriggerId() == entry.id
+                            }
+                            listOfNotNull("On now".takeIf { onNow }) + triggerScheduleTags(preferenceStore, entry.id)
+                        }
+                        else -> null
+                    }
+                }
                 GlyphCatalogCard(
                     title = entry.title,
                     pattern = itemPattern,
                     tags = when {
-                        // The Static / Animated filter already says which kind it is.
-                        entry.id in STATIC_GLYPH_IDS ->
-                            if (activeFilter == "Static") emptyList() else listOf("Static")
-                        animationEntry != null -> listOfNotNull(
-                            "Animated".takeIf { activeFilter != "Animated" },
+                        statusTags != null -> statusTags
+                        animationEntry != null -> listOf(
                             preview.value?.let { "${it.frameCount} frames" } ?: "Loading",
                         )
                         else -> listOf("${itemPattern.encode().count { it == '1' }} pixels")
@@ -520,9 +483,8 @@ fun GlyphLibraryScreen(
                             favoriteGlyphIds = preferenceStore.favoriteGlyphIds()
                         }
                     },
-                    primaryEnabled = entry.id in NOTIFICATION_GLYPH_IDS ||
-                        entry.id in TRIGGER_GLYPH_IDS ||
-                        entry.id !in NOTIFICATION_GLYPH_IDS && entry.id !in TRIGGER_GLYPH_IDS && entry.id != selectedId,
+                    primaryEnabled = entry.id in NOTIFICATION_GLYPH_IDS || entry.id in TRIGGER_GLYPH_IDS ||
+                        entry.id != selectedId,
                     extraAction = when (entry.id) {
                         in NOTIFICATION_GLYPH_IDS ->
                             // Only slots with several animations have anything to edit.
@@ -574,8 +536,7 @@ fun GlyphLibraryScreen(
     if (triggerEditorId != null) {
         val editingId = triggerEditorId!!
         val triggerStore = preferenceStore
-        val isAirplane = editingId == "airplane_trigger"
-        val isCharging = editingId == "charging_trigger"
+        val isCharging = editingId == PatternStore.CHARGING_TRIGGER
         var triggerWindows by remember(editingId) {
             mutableStateOf(parseTriggerWindows(triggerEditorValue))
         }
@@ -599,30 +560,7 @@ fun GlyphLibraryScreen(
                     style = AppTheme.typography.section,
                     color = colors.textPrimary,
                 )
-                if (isAirplane) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        SecondaryActionButton(
-                            text = "Until turned off",
-                            onClick = { triggerEditorValue = "until_off" },
-                            modifier = Modifier.weight(1f),
-                            accent = triggerEditorValue == "until_off",
-                        )
-                        SecondaryActionButton(
-                            text = "Timed",
-                            onClick = { triggerEditorValue = "30" },
-                            modifier = Modifier.weight(1f),
-                            accent = triggerEditorValue != "until_off",
-                        )
-                    }
-                    if (triggerEditorValue != "until_off") {
-                        OutlinedTextField(
-                            value = triggerEditorValue,
-                            onValueChange = { triggerEditorValue = it.filter(Char::isDigit).take(4) },
-                            label = { Text("Minutes") },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                } else if (isCharging) {
+                if (isCharging) {
                     OutlinedTextField(
                         value = triggerEditorValue,
                         onValueChange = {
@@ -694,15 +632,13 @@ fun GlyphLibraryScreen(
                 PrimaryActionButton(
                     text = "Save",
                     onClick = {
-                        if (!isAirplane && !isCharging) triggerStore.setTriggerDays(editingId, triggerDays)
+                        if (!isCharging) triggerStore.setTriggerDays(editingId, triggerDays)
                         triggerStore.setTriggerSetting(
                             editingId,
-                            when {
-                                isAirplane || isCharging -> triggerEditorValue
-                                else -> encodeTriggerWindows(triggerWindows)
-                            },
+                            if (isCharging) triggerEditorValue else encodeTriggerWindows(triggerWindows),
                         )
                         triggerEditorId = null
+                        summaryRevision++ // refresh the card's times and days
                     },
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -744,7 +680,7 @@ fun GlyphLibraryScreen(
                         showFilterSheet = false
                     }
                 }
-                listOf("Notification", "Trigger").forEach { name ->
+                EXTRA_FILTER_TABS.forEach { name ->
                     SheetRow(name) {
                         selectedCategory = name
                         showFilterSheet = false

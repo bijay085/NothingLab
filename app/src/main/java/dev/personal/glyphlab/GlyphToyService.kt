@@ -1,5 +1,7 @@
 package dev.personal.glyphlab
 
+import android.app.AlarmManager
+import android.app.PendingIntent
 import android.app.Service
 import android.content.BroadcastReceiver
 import android.content.ComponentName
@@ -12,91 +14,65 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.Message
 import android.os.Messenger
+import android.os.PowerManager
+import android.service.notification.NotificationListenerService
 import android.util.Log
 import com.nothing.ketchum.GlyphMatrixManager
 import com.nothing.ketchum.GlyphToy
 
-/** A single AOD Glyph Toy: the selected preset or custom artwork. */
+/**
+ * The Always-on Glyph Toy. Each tick picks what belongs on the matrix, in this order:
+ * notification, scheduled trigger, charging view, the selected design. It sends that frame and
+ * sleeps until something can change.
+ *
+ * - With the screen off the CPU sleeps and Handler delays stop. The AOD minute event and
+ *   screen-on restart the tick, and a notification holds a wake lock for its own 10 seconds.
+ * - Battery broadcasts arrive every few seconds while charging; only a change in the charging
+ *   view restarts the animation.
+ * - An animation that fails to load is skipped, so the next thing in line shows instead of nothing.
+ */
 class GlyphToyService : Service() {
     private val store by lazy(LazyThreadSafetyMode.NONE) { PatternStore(applicationContext) }
     private var manager: GlyphMatrixManager? = null
     private var registered = false
     private var listening = false
-    private var batteryReceiverRegistered = false
-    private var rotationDegrees = 0
+    private var receiverRegistered = false
     private var activeAnimationId: String? = null
     private var animationPlayer: GlyphAnimationPlayer? = null
-    private var lastOverrideId: String? = null
+
+    /** Animations that failed to load since the last settings change; skipped instead of retried every tick. */
+    private val brokenAnimations = HashSet<String>()
 
     /** Latest ACTION_BATTERY_CHANGED broadcast; avoids a sticky-broadcast IPC on every tick. */
     private var batteryState: Intent? = null
+    private var chargingShown = false
 
-    /** Decoded static pattern for the current selection; invalidated on preference changes. */
-    private var cachedPatternId: String? = null
-    private var cachedPattern: PixelPattern? = null
+    /** Scheduled trigger, re-checked at most every few seconds (it only changes on minute boundaries). */
+    private var trigger: String? = null
+    private var triggerCheckedAt = 0L
 
-    /** Last frame sent to the matrix, to skip identical re-sends. */
+    /** Last frame sent to the matrix, to skip identical re-sends. Null forces the next send. */
     private var lastSentFrame: IntArray? = null
 
     private val tickHandler = Handler(Looper.getMainLooper())
 
-    /** What should be on the matrix right now, resolved once per tick/redraw. */
-    private class DisplayState(val selectedId: String, val overrideId: String?, val charging: Boolean)
-
-    /** Which scheduled trigger (if any) is active, and whether it also hides the charging view. */
-    private class Schedule(val triggerId: String?, val blocksCharging: Boolean)
-
-    private var schedule = Schedule(null, false)
-    private var scheduleAt = 0L
-
-    /**
-     * Scheduled triggers only change at minute boundaries, but resolveState() runs on every
-     * animation frame. Re-evaluating five schedules (calendar + string parsing) 25 times a
-     * second was wasted work, so the result is reused for a few seconds and dropped whenever a
-     * related setting changes.
-     */
-    private fun currentSchedule(now: Long): Schedule {
-        if (scheduleAt != 0L && now - scheduleAt < SCHEDULE_CACHE_MS) return schedule
-        val work = store.workTriggerActive
-        val coffee = store.coffeeTriggerActive
-        val cigarette = store.cigaretteTriggerActive
-        val triggerId = when {
-            work -> WORK_TRIGGER_ANIMATION_ID
-            coffee -> COFFEE_TRIGGER_ANIMATION_ID
-            cigarette -> CIGARETTE_PUFF_TRIGGER_ANIMATION_ID
-            store.weightTrainingTriggerActive -> WEIGHT_TRAINING_TRIGGER_ANIMATION_ID
-            store.nightNightTriggerActive -> NIGHT_NIGHT_TRIGGER_ANIMATION_ID
-            store.waterTriggerActive -> WATER_TRIGGER_ANIMATION_ID
-            else -> null
-        }
-        // A trigger with no file for this phone's matrix doesn't run (and doesn't block charging).
-        val usable = triggerId != null && GlyphAnimationCatalog.isAvailable(triggerId, GlyphDevice.isPhone3(store))
-        return Schedule(triggerId.takeIf { usable }, usable && (work || coffee || cigarette)).also {
-            schedule = it
-            scheduleAt = now
-        }
+    private val wakeLock by lazy(LazyThreadSafetyMode.NONE) {
+        (getSystemService(POWER_SERVICE) as PowerManager)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "NothingLab:GlyphNotification")
+            .apply { setReferenceCounted(false) }
     }
 
-    private fun resolveState(): DisplayState {
-        val now = System.currentTimeMillis()
-        val phone3 = GlyphDevice.isPhone3(store)
-        val notification = store.activeNotificationId(now)
-            ?.takeIf { GlyphAnimationCatalog.isAvailable(it, phone3) }
-        val scheduled = currentSchedule(now)
-        // A notification always wins, including over the charging view (it used to be hidden
-        // for as long as the phone was charging).
-        val charging = notification == null && !scheduled.blocksCharging &&
-            store.chargingTriggerActive(batteryState)
-        return DisplayState(store.selectedId, notification ?: scheduled.triggerId, charging)
+    private fun activeTrigger(now: Long): String? {
+        if (triggerCheckedAt == 0L || now - triggerCheckedAt >= TRIGGER_CACHE_MS) {
+            trigger = store.activeTriggerId()
+            triggerCheckedAt = now
+        }
+        return trigger?.takeIf { it !in brokenAnimations }
     }
 
     /**
-     * Battery: the tick only wakes when something on the matrix can actually change.
-     * - animations: exactly when the next frame is due (not a fixed 40 ms poll);
-     * - charging blink / rotation / live faces: their own cadence;
-     * - a static design: once per minute, aligned to the minute boundary, which is all the
-     *   scheduled triggers need. Notifications, charging and setting changes restart the tick
-     *   immediately through the preference listener and battery receiver.
+     * Wakes only when the matrix can change: the next animation frame, the charging blink, once
+     * a second during a notification or trigger, or the next minute for a still design.
      */
     private val tick = object : Runnable {
         override fun run() {
@@ -106,29 +82,27 @@ class GlyphToyService : Service() {
                 tickHandler.postDelayed(this, millisUntilNextMinute())
                 return
             }
-            val state = resolveState()
-            val rotating = isRotating(state.selectedId)
-            val overrideId = state.overrideId
-            lastOverrideId = overrideId
-            val animated = GlyphAnimationCatalog.find(overrideId ?: state.selectedId) != null
-            val live = overrideId != null
-            // A design that only changes once a minute is re-sent (forced) on that tick: the system can
-            // blank the matrix (screen off/on, AOD) without telling us, and an unchanged frame is otherwise skipped.
-            val idle = !live && !state.charging && !rotating && (!animated || animationPlayer?.isStatic == true)
-            redraw(state, force = idle)
             val now = System.currentTimeMillis()
+            val notification = store.activeNotificationId(now)?.takeIf { it !in brokenAnimations }
+            val trigger = if (notification == null) activeTrigger(now) else null
+            val charging = notification == null && (trigger == null || !PatternStore.triggerBlocksCharging(trigger)) &&
+                store.chargingTriggerActive(batteryState)
+            val override = notification ?: trigger
+            val player = if (charging) {
+                showCharging()
+                null
+            } else {
+                show(override, store.selectedId)
+            }
             val delay = when {
-                state.charging -> CHARGING_BLINK_MS
-                // A one-frame design (most static glyphs) can't change: with nothing overriding it,
-                // sleep to the next minute (scheduled triggers) instead of waking every 40 ms.
-                animated && animationPlayer?.isStatic == true ->
-                    if (overrideId == null) millisUntilNextMinute(now) else DYNAMIC_INTERVAL_MS
-                animated -> animationPlayer?.millisUntilNextFrame(now)?.coerceAtLeast(MIN_FRAME_MS)
-                    ?: DEFAULT_ANIMATION_FRAME_MS
-                rotating -> ROTATION_INTERVAL_MS
-                live -> DYNAMIC_INTERVAL_MS
+                charging -> CHARGING_BLINK_MS
+                player != null && !player.isStatic -> player.millisUntilNextFrame(now).coerceAtLeast(MIN_FRAME_MS)
+                override != null -> OVERRIDE_CHECK_MS
                 else -> millisUntilNextMinute(now)
             }
+            // A still design is re-sent on its minute tick: the system can blank the matrix
+            // (screen off/on, AOD) without telling us, and an unchanged frame is otherwise skipped.
+            if (delay >= MINUTE_MS / 2) lastSentFrame = null
             tickHandler.postDelayed(this, delay)
         }
     }
@@ -136,66 +110,114 @@ class GlyphToyService : Service() {
     private fun millisUntilNextMinute(now: Long = System.currentTimeMillis()): Long =
         MINUTE_MS - (now % MINUTE_MS) + MINUTE_ALIGN_SLACK_MS
 
+    /**
+     * Re-resolves and repaints right now (not posted: from an alarm or broadcast the CPU may
+     * sleep again before a posted tick runs), even if the frame looks unchanged.
+     */
     private fun restartTick() {
+        lastSentFrame = null
         tickHandler.removeCallbacks(tick)
-        tickHandler.post(tick)
+        tick.run()
     }
 
-    private fun isRotating(selectedId: String = store.selectedId): Boolean =
-        store.continuousRotation(selectedId)
+    private val alarmManager by lazy(LazyThreadSafetyMode.NONE) { getSystemService(AlarmManager::class.java) }
+
+    private val triggerAlarm by lazy(LazyThreadSafetyMode.NONE) {
+        PendingIntent.getBroadcast(
+            this,
+            0,
+            Intent(ACTION_TRIGGER_EDGE).setPackage(packageName),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+    }
+
+    /**
+     * Wakes the phone at the next trigger start or end, so a trigger turns on and off on time
+     * with the screen off instead of waiting for the next AOD event. Exact when the phone allows
+     * exact alarms, otherwise Android may deliver it a little late in deep sleep.
+     */
+    private fun scheduleTriggerAlarm() {
+        val at = store.nextTriggerChangeAt()
+        if (at == null) {
+            alarmManager.cancel(triggerAlarm)
+            return
+        }
+        val time = at + TRIGGER_ALARM_SLACK_MS
+        if (alarmManager.canScheduleExactAlarms()) {
+            alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, triggerAlarm)
+        } else {
+            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, triggerAlarm)
+        }
+    }
 
     private fun resetAnimation() {
         activeAnimationId = null
         animationPlayer = null
     }
 
-    private val batteryReceiver = object : BroadcastReceiver() {
+    /** Drops everything derived from settings, after a setting changed. */
+    private fun resetAll() {
+        triggerCheckedAt = 0L
+        resetAnimation()
+        brokenAnimations.clear()
+    }
+
+    private val systemReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent != null) batteryState = intent
-            resetAnimation()
-            if (store.selectedId == "charging_trigger" && !store.chargingTriggerActive(batteryState)) {
-                store.selectedId = "custom"
+            when (intent?.action) {
+                Intent.ACTION_BATTERY_CHANGED -> {
+                    batteryState = intent
+                    val charging = store.chargingTriggerActive(intent)
+                    // While charging this arrives every few seconds; only a real change matters.
+                    if (charging != chargingShown) {
+                        chargingShown = charging
+                        resetAnimation()
+                        restartTick()
+                    }
+                }
+                Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT -> restartTick()
+                ACTION_TRIGGER_EDGE -> {
+                    triggerCheckedAt = 0L // the 5 s cache may still hold the old trigger
+                    restartTick()
+                    scheduleTriggerAlarm()
+                }
             }
-            // Charging may have started or stopped; let the tick pick the right cadence now.
-            restartTick()
         }
     }
 
     private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        when {
-            key == PatternStore.KEY_FOREGROUND_PREVIEW -> {
-                if (!store.foregroundPreviewActive) {
-                    // The app channel may have changed what's shown; repaint unconditionally.
-                    redraw(force = true)
-                    restartTick()
-                }
+        when (key) {
+            // Written together with the notification's end time, which is handled below.
+            PatternStore.KEY_NOTIFICATION_ID, PatternStore.KEY_FOREGROUND_PREVIEW_PID,
+            PatternStore.KEY_FAVORITE_GLYPHS -> Unit
+            PatternStore.KEY_FOREGROUND_PREVIEW -> {
+                // The app's preview may have changed what's shown; repaint when it hands back.
+                if (!store.foregroundPreviewActive) restartTick()
             }
-            key in PatternStore.NOTIFICATION_UNTIL_KEYS -> {
-                resetAnimation()
-                if (registered) {
-                    manager?.let { current ->
-                        sendFrame(
-                            current,
-                            GlyphRenderer.patternFrame(staticPattern(store.selectedId), store),
-                            force = true,
-                        )
-                    }
-                    // Start the notification animation right after the short flash.
-                    tickHandler.removeCallbacks(tick)
-                    tickHandler.postDelayed(tick, NOTIFICATION_FLASH_MS)
-                }
+            PatternStore.KEY_MATRIX_MODEL -> {
+                // The other phone's matrix needs its own registration.
+                resetAll()
+                disconnect()
+                connect()
             }
-            key in REDRAW_KEYS || key in PatternStore.NOTIFICATION_ENABLED_KEYS ||
-                key?.startsWith(PatternStore.KEY_CONTINUOUS_ROTATION_PREFIX) == true ||
-                key?.startsWith(PatternStore.KEY_TRIGGER_DAYS_PREFIX) == true ||
-                key?.startsWith(PatternStore.KEY_VARIANT_PREFIX) == true -> {
-                scheduleAt = 0L // a trigger's time/days may have changed
-                resetAnimation()
-                cachedPatternId = null
-                cachedPattern = null
-                redraw()
-                // The new setting may need a faster cadence (e.g. an animated design).
+            PatternStore.KEY_NOTIFICATION_UNTIL -> {
+                // Keep the CPU awake for the notification, or its animation freezes once the
+                // phone goes back to sleep with the screen off. Released by timeout, or right
+                // away when the notification was cleared early.
+                if (store.activeNotificationId() != null) {
+                    wakeLock.acquire(PatternStore.NOTIFICATION_DURATION_MS + WAKE_LOCK_SLACK_MS)
+                } else if (wakeLock.isHeld) {
+                    wakeLock.release()
+                }
+                resetAnimation() // a new notification starts from its first frame
                 restartTick()
+            }
+            // Any other setting (design, brightness, triggers, alerts, variants) may change the frame.
+            else -> if (key?.startsWith(PatternStore.KEY_NOTIFICATION_LAST_PREFIX) != true) {
+                chargingShown = store.chargingTriggerActive(batteryState)
+                resetAll()
+                restartTick()
+                scheduleTriggerAlarm() // a trigger's times or on/off may have changed
             }
         }
     }
@@ -204,23 +226,22 @@ class GlyphToyService : Service() {
         override fun onServiceConnected(name: ComponentName?) {
             val current = manager ?: return
             try {
-                if (!current.register(GlyphDevice.registerId(store))) {
-                    registered = false
+                registered = current.register(GlyphDevice.registerId(store))
+                if (registered) {
+                    restartTick()
+                    scheduleTriggerAlarm()
+                } else {
                     Log.e(TAG, "Phone rejected Glyph Matrix registration")
-                    return
                 }
-                registered = true
-                lastSentFrame = null
-                redraw(force = true)
-                restartTick()
             } catch (e: Exception) {
+                registered = false
                 Log.e(TAG, "AOD service connection failed", e)
             }
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
             registered = false
-            Log.i(TAG, "Disconnected from Nothing Glyph Matrix")
+            tickHandler.removeCallbacks(tick)
         }
     }
 
@@ -228,8 +249,9 @@ class GlyphToyService : Service() {
         override fun handleMessage(msg: Message) {
             if (msg.what == GlyphToy.MSG_GLYPH_TOY &&
                 msg.data?.getString(GlyphToy.MSG_GLYPH_TOY_DATA) == GlyphToy.EVENT_AOD) {
-                // The system may have cleared the matrix; repaint even if the frame is unchanged.
-                redraw(force = true)
+                // Sent every minute on AOD. While the CPU slept our own tick didn't run, so this
+                // is when triggers start/end and a frozen animation moves on.
+                restartTick()
                 return
             }
             super.handleMessage(msg)
@@ -242,90 +264,96 @@ class GlyphToyService : Service() {
             store.preferences.registerOnSharedPreferenceChangeListener(prefListener)
             listening = true
         }
-        if (!batteryReceiverRegistered) {
-            // ACTION_BATTERY_CHANGED is sticky, so registration returns the current state.
-            batteryState = registerReceiver(
-                batteryReceiver,
-                IntentFilter(Intent.ACTION_BATTERY_CHANGED),
-                RECEIVER_NOT_EXPORTED,
-            )
-            batteryReceiverRegistered = true
-        }
-        if (manager == null) {
-            try {
-                manager = GlyphMatrixManager.getInstance(applicationContext)
-                manager?.init(callback)
-            } catch (e: Exception) {
-                Log.e(TAG, "Could not initialize Glyph Matrix", e)
+        if (!receiverRegistered) {
+            val filter = IntentFilter(Intent.ACTION_BATTERY_CHANGED).apply {
+                addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Intent.ACTION_USER_PRESENT)
+                addAction(ACTION_TRIGGER_EDGE)
             }
+            // ACTION_BATTERY_CHANGED is sticky, so registration returns the current state.
+            batteryState = registerReceiver(systemReceiver, filter, RECEIVER_NOT_EXPORTED)
+            chargingShown = store.chargingTriggerActive(batteryState)
+            receiverRegistered = true
         }
+        // Android sometimes drops the notification listener (app update, process kill) and
+        // doesn't bring it back on its own; then notification Glyphs silently stop.
+        runCatching {
+            NotificationListenerService.requestRebind(ComponentName(this, GlyphNotificationService::class.java))
+        }
+        if (manager == null) connect()
         return messenger.binder
     }
 
-    private fun staticPattern(selectedId: String): PixelPattern {
-        cachedPattern?.let { if (cachedPatternId == selectedId) return it }
-        return store.current(selectedId).also {
-            cachedPatternId = selectedId
-            cachedPattern = it
+    private fun connect() {
+        try {
+            manager = GlyphMatrixManager.getInstance(applicationContext).also { it.init(callback) }
+        } catch (e: Exception) {
+            manager = null
+            Log.e(TAG, "Could not initialize Glyph Matrix", e)
         }
     }
 
-    /**
-     * Sends a frame to the Glyph Matrix unless it is identical to the one already showing.
-     * Many ticks produce the same image (long animation frames, small rotation steps that land
-     * on the same LEDs, idle checks), and every send is an IPC to the Glyph service.
-     */
-    private fun sendFrame(manager: GlyphMatrixManager, frame: IntArray, force: Boolean = false) {
-        if (!force && lastSentFrame?.contentEquals(frame) == true) return
-        manager.setMatrixFrame(frame)
-        lastSentFrame = frame
+    private fun disconnect() {
+        tickHandler.removeCallbacks(tick)
+        val current = manager
+        manager = null
+        registered = false
+        lastSentFrame = null
+        if (current != null) try {
+            current.turnOff()
+            current.unInit()
+        } catch (e: Exception) {
+            Log.w(TAG, "Glyph cleanup failed", e)
+        }
     }
 
-    private fun redraw(state: DisplayState? = null, force: Boolean = false) {
-        if (!registered || store.foregroundPreviewActive) return
+    /** Sends a frame unless it is identical to the one already showing (every send is an IPC). */
+    private fun send(frame: IntArray) {
         val current = manager ?: return
+        if (lastSentFrame?.contentEquals(frame) == true) return
         try {
-            val resolved = state ?: resolveState()
-            if (resolved.charging) {
-                resetAnimation()
-                rotationDegrees = 0
-                sendFrame(
-                    current,
-                    GlyphRenderer.patternFrame(
-                        DynamicGlyphPatterns.charging(batteryState, store.chargingLimit),
-                        store,
-                    ),
-                    force,
-                )
-                return
-            }
-            val animationId = resolved.overrideId ?: resolved.selectedId
-            if (GlyphAnimationCatalog.find(animationId) != null) {
-                rotationDegrees = 0
-                val now = System.currentTimeMillis()
-                val player = animationPlayer?.takeIf { activeAnimationId == animationId }
-                    ?: GlyphAnimationPlayer(GlyphAnimationCatalog.load(this, animationId)).also {
-                        it.reset(now)
-                        activeAnimationId = animationId
-                        animationPlayer = it
-                    }
-                sendFrame(current, GlyphRenderer.animationFrame(player.frameAt(now), store), force)
-            } else {
-                resetAnimation()
-                rotationDegrees = if (isRotating(resolved.selectedId)) {
-                    (rotationDegrees + ROTATION_STEP_DEGREES) % 360
-                } else {
-                    0
-                }
-                sendFrame(
-                    current,
-                    GlyphRenderer.patternFrame(staticPattern(resolved.selectedId), store, rotationDegrees),
-                    force,
-                )
-            }
+            current.setMatrixFrame(frame)
+            lastSentFrame = frame
         } catch (e: Exception) {
             Log.e(TAG, "Unable to show AOD Glyph frame", e)
         }
+    }
+
+    private fun showCharging() {
+        resetAnimation()
+        val percent = batteryState?.let { PatternStore.batteryPercent(it) } ?: 0
+        send(GlyphRenderer.patternFrame(DynamicGlyphPatterns.charging(percent), store))
+    }
+
+    /**
+     * Shows [override] if it loads, else the selected design, else the pixel-editor design.
+     * Returns the animation player in use, or null for the still pixel-editor design.
+     */
+    private fun show(override: String?, selected: String): GlyphAnimationPlayer? {
+        if (override != null) animationFor(override)?.let { return it }
+        if (selected != "custom") animationFor(selected)?.let { return it }
+        resetAnimation()
+        send(GlyphRenderer.patternFrame(store.custom(), store))
+        return null
+    }
+
+    /** Shows the current frame of animation [id]; null if it can't be loaded (then marked broken). */
+    private fun animationFor(id: String): GlyphAnimationPlayer? {
+        if (id in brokenAnimations) return null
+        val now = System.currentTimeMillis()
+        val player = animationPlayer?.takeIf { activeAnimationId == id } ?: try {
+            GlyphAnimationPlayer(GlyphAnimationCatalog.load(this, id)).also {
+                it.reset(now)
+                activeAnimationId = id
+                animationPlayer = it
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Glyph animation $id could not be loaded; showing the next one in line", e)
+            brokenAnimations += id
+            return null
+        }
+        send(GlyphRenderer.animationFrame(player.frameAt(now), store))
+        return player
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
@@ -340,71 +368,31 @@ class GlyphToyService : Service() {
 
     private fun cleanup() {
         tickHandler.removeCallbacksAndMessages(null)
-        lastOverrideId = null
-        cachedPatternId = null
-        cachedPattern = null
-        lastSentFrame = null
-        scheduleAt = 0L
-        resetAnimation()
+        resetAll()
         if (listening) {
             store.preferences.unregisterOnSharedPreferenceChangeListener(prefListener)
             listening = false
         }
-        if (batteryReceiverRegistered) {
-            unregisterReceiver(batteryReceiver)
-            batteryReceiverRegistered = false
+        if (receiverRegistered) {
+            unregisterReceiver(systemReceiver)
+            receiverRegistered = false
         }
         batteryState = null
-        val current = manager
-        manager = null
-        registered = false
-        if (current != null) try {
-            current.turnOff()
-            current.unInit()
-        } catch (e: Exception) {
-            Log.w(TAG, "Glyph cleanup failed", e)
-        }
+        alarmManager.cancel(triggerAlarm)
+        if (wakeLock.isHeld) wakeLock.release()
+        disconnect()
     }
 
     private companion object {
         const val TAG = "PersonalGlyphToy"
-        const val ROTATION_INTERVAL_MS = 50L
-        const val ROTATION_STEP_DEGREES = 4
-        const val DYNAMIC_INTERVAL_MS = 1000L
-        const val DEFAULT_ANIMATION_FRAME_MS = 40L
+        const val OVERRIDE_CHECK_MS = 1000L
         const val MIN_FRAME_MS = 16L
-        const val SCHEDULE_CACHE_MS = 5_000L
+        const val TRIGGER_CACHE_MS = 5_000L
         const val CHARGING_BLINK_MS = 500L
         const val MINUTE_MS = 60_000L
         const val MINUTE_ALIGN_SLACK_MS = 50L
-        const val NOTIFICATION_FLASH_MS = 120L
-        const val COFFEE_TRIGGER_ANIMATION_ID = "coffee_trigger"
-        const val WORK_TRIGGER_ANIMATION_ID = "work_notification_trigger"
-        const val CIGARETTE_PUFF_TRIGGER_ANIMATION_ID = "cigarette_puff_trigger"
-        const val WEIGHT_TRAINING_TRIGGER_ANIMATION_ID = "weight_training_trigger"
-        const val NIGHT_NIGHT_TRIGGER_ANIMATION_ID = "night_night_trigger"
-        const val WATER_TRIGGER_ANIMATION_ID = "water_reminder_trigger"
-
-        /** Preference keys (besides per-app alert toggles) that require a full redraw. */
-        val REDRAW_KEYS = setOf(
-            PatternStore.KEY_COFFEE_TRIGGER_ENABLED,
-            PatternStore.KEY_COFFEE_SCHEDULE,
-            PatternStore.KEY_WORK_TRIGGER_ENABLED,
-            PatternStore.KEY_WORK_SCHEDULE,
-            PatternStore.KEY_CIGARETTE_TRIGGER_ENABLED,
-            PatternStore.KEY_CIGARETTE_SCHEDULE,
-            PatternStore.KEY_CHARGING_TRIGGER_ENABLED,
-            PatternStore.KEY_CHARGING_LIMIT,
-            PatternStore.KEY_WEIGHT_TRAINING_TRIGGER_ENABLED,
-            PatternStore.KEY_WEIGHT_TRAINING_SCHEDULE,
-            PatternStore.KEY_NIGHT_NIGHT_TRIGGER_ENABLED,
-            PatternStore.KEY_NIGHT_NIGHT_SCHEDULE,
-            PatternStore.KEY_WATER_TRIGGER_ENABLED,
-            PatternStore.KEY_WATER_SCHEDULE,
-            PatternStore.KEY_SELECTED,
-            PatternStore.KEY_BRIGHTNESS,
-            PatternStore.KEY_CUSTOM,
-            PatternStore.KEY_CUSTOM_ANIMATION_REVISION,
-        )
+        const val WAKE_LOCK_SLACK_MS = 1_000L
+        const val TRIGGER_ALARM_SLACK_MS = 500L
+        const val ACTION_TRIGGER_EDGE = "dev.personal.glyphlab.GLYPH_TRIGGER_EDGE"
     }
 }

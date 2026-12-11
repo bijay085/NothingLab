@@ -1,60 +1,52 @@
-# Personal Glyph Lab — Phase 1 (Phone 4a Pro)
+# Windows setup
 
-This is a minimal Android Studio source project. It is not an APK.
-The Nothing SDK AAR and Gradle wrapper files are intentionally NOT redistributed.
-Run the bootstrap script to download them directly from Nothing's official repositories.
+How to build and run Nothing Lab from source on Windows. To just use the app, download the APK from the [latest release](https://github.com/bijay085/NothingLab/releases/latest) instead.
 
 ## Requirements
-- Windows 10/11
-- Android Studio with Android SDK Platform 35 and SDK Build Tools installed
-- Embedded JDK 17 or later, selected as the Gradle JDK
-- Nothing Phone (4a) Pro and a working USB cable
-- Internet access the first time Gradle syncs and the SDK/wrapper are fetched
 
-## Setup
-1. Extract the project zip to a folder, e.g. `C:\Projects\PersonalGlyphLab`.
-2. Open Windows PowerShell inside that folder.
-3. Run `powershell -NoProfile -ExecutionPolicy Bypass -File .\bootstrap.ps1`
-   (Review the script before running it; it downloads three official files.)
-4. Launch Android Studio and choose **Open** > the project folder.
-5. Let Gradle sync; approve SDK Platform 35 installation if requested.
-6. Enable **Developer options > USB debugging** on the phone.
-7. Connect by USB, accept the phone's RSA prompt, select your device.
-8. Click Android Studio **Run** to install the debug APK.
-9. Open **Personal Glyph Lab** and tap **Display live test pattern**.
-10. For the AOD test, open **Settings > Glyph Interface > Flip to Glyph >
-    Always-on Glyph Toy**, select **Glyph Lab Test Pattern**, enable the relevant
-    Glyph features, lock or flip the phone face-down, and check the rear panel.
+- Windows 10 or 11
+- Android Studio with the Android SDK installed, using Java 17 or newer as the Gradle JDK
+- A Nothing phone and a USB cable (Glyph lights, Glyph Toys, Always-on and wallpapers can only be tested on a real Nothing phone)
+- An internet connection the first time you build
 
-## Optional ADB steps
-Android Studio Terminal:
-    .\gradlew.bat testDebugUnitTest assembleDebug
-    adb install -r app\build\outputs\apk\debug\app-debug.apk
-If required while debugging (automatically expires after 48 hours):
-    adb shell settings put global nt_glyph_interface_debug_enable 1
+## Nothing's Glyph Matrix SDK
+
+The build downloads `glyph-matrix-sdk-2.0.aar` from Nothing's official [GlyphMatrix Developer Kit](https://github.com/Nothing-Developer-Programme/GlyphMatrix-Developer-Kit), checks that it is the genuine file, and saves it in `app/libs/`. If the download fails, download the file yourself and put it there. Its license does not allow sharing the file, so it is never committed to this repository.
+
+If you prefer to fetch it by hand, you can run `bootstrap.ps1` from the project folder:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\bootstrap.ps1
+```
+
+Read the script before you run it.
+
+## Build and run
+
+1. Download the project (**Code > Download ZIP**, or `git clone https://github.com/bijay085/NothingLab.git`).
+2. In Android Studio choose **Open** and pick the project folder. Wait for Gradle to finish syncing.
+3. On the phone, turn on **Developer options > USB debugging**, connect it, and accept the prompt on the phone.
+4. Click **Run** in Android Studio to install the debug app.
+
+From a terminal in the project folder instead:
+
+```powershell
+./gradlew.bat :app:assembleDebug
+./gradlew.bat :app:testDebugUnitTest
+adb install -r app\build\outputs\apk\debug\app-debug.apk
+```
+
+An APK you build is signed with your own key, so uninstall it before installing an official release.
+
+## Testing Glyph on the phone
+
+- Open Nothing Lab, go to the **Glyph** screen and preview an animation.
+- For Always-on, open **Settings > Glyph Interface > Flip to Glyph > Always-on Glyph Toy**, select **Nothing Lab**, then lock the phone and look at the back.
 
 ## Troubleshooting
-- If the app runs but the Matrix remains dark, verify Glyph Interface is enabled.
-- An AOD toy must be selected in system settings; installing the app alone is not enough.
-- Phone (4a) Pro only supports AOD Glyph Toys, not Glyph Button interaction.
-- Try toggling Glyph Interface off/on after selecting a new AOD toy if the OS doesn't refresh.
-- Review Android Studio Logcat with tags PersonalGlyphLab and PersonalGlyphToy.
-- Nothing's debug mode can expire; don't rely on it for a permanent final release.
-- Android 16 removes Nothing's older API-key restriction; test metadata is retained
-  based on Nothing's developer recommendation.
-- If your installed system version does not support setAppMatrixFrame(), use the AOD path.
-- The Settings shortcut uses an internal Nothing activity and may fall back to Settings.
 
-## Sources
-Official SDK: https://github.com/Nothing-Developer-Programme/GlyphMatrix-Developer-Kit
-Official example: https://github.com/Nothing-Developer-Programme/GlyphMatrix-Example-Project
-Official general SDK docs: https://github.com/Nothing-Developer-Programme/Glyph-Developer-Kit
-
-## Scope
-Single fixed test image; no editor, animation scheduler, networking, accounts,
-foreground services, or background polling. No Play Store publishing.
-
-## Verification
-Source sanity checks were done prior to packaging.
-Gradle build and device test must be completed on a Windows machine with
-Android Studio and the official SDK. No compiled APK is included.
+- If the app runs but the Matrix stays dark, check that Glyph Interface is turned on in the phone's settings.
+- An Always-on Glyph Toy has to be selected in the phone's settings; installing the app alone is not enough. Toggle Glyph Interface off and on if the phone doesn't refresh after you pick a new one.
+- Phone (4a) Pro supports Always-on Glyph Toys only, not Glyph Button interaction.
+- If Android Studio shows Glyph errors while testing, try enabling Nothing's debug mode (it expires after 48 hours): `adb shell settings put global nt_glyph_interface_debug_enable 1`
+- Use Logcat to see what the app logs while you test.

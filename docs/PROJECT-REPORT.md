@@ -1,6 +1,6 @@
 ---
 title: "Nothing Lab Android App: Glyph Matrix Animations, Nothing-Style Widgets and Live Wallpapers"
-description: "Technical project report for Nothing Lab, a free open-source Android app for Nothing Phone (3) and Phone (4a) Pro: Glyph Matrix animations, notification and trigger Glyphs, 39 home-screen widgets and live wallpapers."
+description: "Technical project report for Nothing Lab, a free open-source Android app for Nothing Phone (3) and Phone (4a) Pro: Glyph Matrix animations, charging Glyph, 39 home-screen widgets and live wallpapers."
 keywords:
   - Nothing Phone Glyph Matrix app
   - Nothing Phone (3) Glyph animations
@@ -24,12 +24,12 @@ The Phone (4a) Pro is the tested device. Phone (3) support is built but has not 
 
 ## Glyph animations
 
-- **Library:** built-in animations with live previews, filtered by All, Favorites, Animated and Static. Each phone has its own set of files made for its matrix, and a design is only shown on a phone that has a file for it. Nothing is scaled from one phone to the other.
-- **Always-on:** the selected animation is shown through a Glyph Toy, with brightness and rotation controls.
-- **Notification Glyphs:** one animation per app (for example WhatsApp, Gmail, Instagram, Discord, YouTube; Phone (3) adds more such as Telegram, TikTok and Spotify). Each can be switched on or off.
-- **Trigger Glyphs:** animations played at set times or while charging, with several time windows each and a battery limit for charging.
+- **Library:** 30 animations made by Nothing Lab, with live previews and favourites. Each phone has its own set of files made for its matrix, and a design is only shown on a phone that has a file for it. Nothing is scaled from one phone to the other.
+- **Always-on:** the selected animation is shown through a Glyph Toy, with a brightness control.
+- **Notification Glyphs:** the app can play one animation per supported app when a notification arrives (for example WhatsApp, Gmail or Instagram). It respects Do Not Disturb and silent notifications. No animations for this ship with the app, so it stays empty until the user imports designs.
+- **Charging and scheduled Glyphs:** a battery bolt drawn by the app fills while charging and stops at a chosen level. Schedules can play an animation at set times, but none ship with the app.
 - **Priority:** notification, then scheduled trigger, then charging, then the selected animation. Overrides never change the saved selection.
-- **Import:** users can import their own Glyph Museum JSON files (v4 for Phone (4a) Pro, v1 for Phone (3)). Files are validated for version, value count, pixel range and frame time before they are accepted.
+- **Import:** users can import their own JSON files (v4 for Phone (4a) Pro, v1 for Phone (3)). Files are validated for version, value count, pixel range and frame time before they are accepted.
 - **Glyph Carousel widget:** steps or shuffles through chosen animations from the home screen, optionally on a timer. Only one can be added, because it controls the single Glyph on the back.
 
 ## Home-screen widgets

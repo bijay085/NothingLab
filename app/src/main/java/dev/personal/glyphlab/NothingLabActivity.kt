@@ -82,7 +82,6 @@ class NothingLabActivity : ComponentActivity() {
     private var selectedId by mutableStateOf("custom")
     private var brightness by mutableIntStateOf(55)
     private var customPattern by mutableStateOf(PixelPattern.blank())
-    private var continuousRotation by mutableStateOf(false)
     private var hasWallpaperVideo by mutableStateOf(false)
     private var wallpaperApplied by mutableStateOf(false)
     private var wallpaperAssetUri by mutableStateOf<Uri?>(null)
@@ -103,7 +102,6 @@ class NothingLabActivity : ComponentActivity() {
     private var deviceVideoOptions by mutableStateOf<List<DeviceVideoOption>>(emptyList())
     private var deviceImageOptions by mutableStateOf<List<DeviceImageOption>>(emptyList())
     private var deviceGifOptions by mutableStateOf<List<DeviceImageOption>>(emptyList())
-    private var rotationDegrees = 0
     private var activeAnimationId: String? = null
     private var animationPlayer: GlyphAnimationPlayer? = null
     private val animationHandler = Handler(Looper.getMainLooper())
@@ -115,22 +113,12 @@ class NothingLabActivity : ComponentActivity() {
             displayOnPhone()
         }
     }
-    private val rotationHandler = Handler(Looper.getMainLooper())
-    private val rotationTick = object : Runnable {
-        override fun run() {
-            if (!continuousRotation || !connected || previewPatternId != null) return
-            rotationDegrees = (rotationDegrees + ROTATION_STEP_DEGREES) % 360
-            displayOnPhone()
-            rotationHandler.postDelayed(this, ROTATION_INTERVAL_MS)
-        }
-    }
 
     // Preview shows a specific design on the live channel without touching the real selection.
     // Null means "show whatever is actually selected"; set means "show this instead, for now".
     private var previewPatternId by mutableStateOf<String?>(null)
 
     // A fresh preview auto-reverts after PREVIEW_DURATION_MS; one already running just keeps going.
-    // Turning on continuous rotation is an explicit, persistent choice, so it skips the auto-stop.
     private val previewAutoStopHandler = Handler(Looper.getMainLooper())
     private var previewAutoStopRunnable: Runnable? = null
     private var nextConnectIsPreview = true
@@ -172,7 +160,6 @@ class NothingLabActivity : ComponentActivity() {
         store.saveCustom(blank)
         customPattern = blank
         selectedId = "custom"
-        continuousRotation = false
         updateStatus("Glyph cleared.")
         toast("Glyph cleared")
     }
@@ -293,7 +280,6 @@ class NothingLabActivity : ComponentActivity() {
             store.saveCustomAnimation(normalized)
             selectedId = "custom_animation"
             customPattern = PixelPattern.blank()
-            continuousRotation = store.continuousRotation(selectedId)
             previewPatternId = null
             cancelPreviewAutoStop()
             updateStatus("Imported custom animation (${animation.frames.size} frames).")
@@ -685,10 +671,6 @@ class NothingLabActivity : ComponentActivity() {
                 displayOnPhone()
                 if (nextConnectIsPreview) schedulePreviewAutoStop()
                 nextConnectIsPreview = true
-                if (continuousRotation) {
-                    rotationHandler.removeCallbacks(rotationTick)
-                    rotationHandler.postDelayed(rotationTick, ROTATION_INTERVAL_MS)
-                }
             } catch (e: Exception) {
                 Log.e(TAG, "Cannot register live Glyph display", e)
                 updateStatus("Glyph connection failed: ${e.javaClass.simpleName}")
@@ -722,7 +704,6 @@ class NothingLabActivity : ComponentActivity() {
         }
         selectedId = store.selectedId
         brightness = store.brightness
-        continuousRotation = store.continuousRotation(selectedId)
         customPattern = store.custom()
         hasWallpaperVideo = WallpaperStore.currentFile(this) != null
         wallpaperAssetUri = WallpaperStore.currentFile(this)?.let { Uri.fromFile(it) }
@@ -833,7 +814,6 @@ class NothingLabActivity : ComponentActivity() {
                                 glyphEnabled = glyphEnabled,
                                 alwaysOnActive = alwaysOnActive,
                                 statusText = statusText,
-                                continuousRotation = continuousRotation,
                                 onPatternSelected = ::selectPattern,
                                 onPreviewDesign = ::previewDesign,
                                 onClearGlyph = ::clearGlyph,
@@ -961,8 +941,7 @@ class NothingLabActivity : ComponentActivity() {
         if (uiReady) {
             selectedId = store.selectedId
             brightness = store.brightness
-            continuousRotation = store.continuousRotation(selectedId)
-                customPattern = store.custom()
+            customPattern = store.custom()
         }
     }
 
@@ -985,13 +964,9 @@ class NothingLabActivity : ComponentActivity() {
         store.selectedId = id
         selectedId = id
         refreshGlyphPreviewWidgets()
-        continuousRotation = store.continuousRotation(id)
         previewPatternId = null
         cancelPreviewAutoStop()
-        rotationDegrees = 0
-        rotationHandler.removeCallbacks(rotationTick)
         if (connected) {
-            if (continuousRotation) rotationHandler.postDelayed(rotationTick, ROTATION_INTERVAL_MS)
             displayOnPhone()
         } else {
             updateStatus("\"$title\" is ready for Always-on Glyph.")
@@ -1039,7 +1014,7 @@ class NothingLabActivity : ComponentActivity() {
                 activeAnimationId = null
                 animationPlayer = null
                 val pattern = if (activeId == "custom") customPattern else GlyphPatterns.build(activeId, this)
-                GlyphRenderer.sendFromActivity(current, pattern, store, rotationDegrees)
+                GlyphRenderer.sendFromActivity(current, pattern, store)
             }
             updateStatus(
                 if (previewAutoStopRunnable != null) {
@@ -1062,8 +1037,6 @@ class NothingLabActivity : ComponentActivity() {
         animationHandler.removeCallbacks(animationTick)
         activeAnimationId = null
         animationPlayer = null
-        rotationDegrees = 0
-        rotationHandler.removeCallbacks(rotationTick)
         val current = manager
         manager = null
         connected = false
@@ -1159,7 +1132,7 @@ class NothingLabActivity : ComponentActivity() {
     private fun hasNotificationAccess(): Boolean = try {
         getSystemService(NotificationManager::class.java)
             ?.isNotificationListenerAccessGranted(
-                ComponentName(this, WhatsAppNotificationService::class.java),
+                ComponentName(this, GlyphNotificationService::class.java),
             ) == true
     } catch (e: Exception) {
         Log.w(TAG, "Could not read notification access state", e)
@@ -1172,7 +1145,7 @@ class NothingLabActivity : ComponentActivity() {
             startActivity(
                 Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(
                     Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
-                    ComponentName(this, WhatsAppNotificationService::class.java).flattenToString(),
+                    ComponentName(this, GlyphNotificationService::class.java).flattenToString(),
                 ),
             )
         } catch (e: Exception) {
@@ -1208,7 +1181,7 @@ class NothingLabActivity : ComponentActivity() {
     }
 
     // Reserved for discrete, user-initiated actions (select, preview, errors) - never from the
-    // rotation/dynamic refresh ticks, which fire many times a second and would spam toasts.
+    // animation refresh ticks, which fire many times a second and would spam toasts.
     private var currentToast: Toast? = null
     private fun toast(message: String) {
         runOnUiThread {
@@ -1226,8 +1199,6 @@ class NothingLabActivity : ComponentActivity() {
         const val TAG = "NothingLab"
         const val UPDATE_APK_PREFIX = "NothingLab-"
         const val STALE_UPDATE_APK_MS = 60L * 60L * 1000L
-        const val ROTATION_INTERVAL_MS = 50L
-        const val ROTATION_STEP_DEGREES = 4
         const val PREVIEW_DURATION_MS = 10_000L
         const val GLYPH_ENABLED_SETTING = "led_effect_enable"
         const val MAX_CUSTOM_JSON_BYTES = 2 * 1024 * 1024

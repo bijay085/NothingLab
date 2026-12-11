@@ -15,7 +15,7 @@ Do not report security problems in public issues. See [SECURITY.md](SECURITY.md)
 3. Follow the existing code style and project structure.
 4. Run the unit tests: `./gradlew.bat :app:testDebugUnitTest`
 5. If your change affects Glyph output, widgets or wallpapers, test it on a compatible Nothing phone and say what you tested in the pull request.
-6. Adding a Glyph animation: Phone (4a) Pro files (Glyph Museum `"v": 4`, 137 values per frame) go in `app/src/main/assets/glyph/`; Phone (3) files (`"v": 1`, 489 values per frame) go in `app/src/main/assets/glyph_phone3/`. Never mix them, and give credit to the creator in the README.
+6. Adding a Glyph animation: only add animations you made yourself, or that the creator has allowed in writing (put their credit in the pull request). Phone (4a) Pro files (`"v": 4`, 137 values per frame) go in `app/src/main/assets/glyph/`; Phone (3) files (`"v": 1`, 489 values per frame) go in `app/src/main/assets/glyph_phone3/`. Never mix them.
 7. Adding or changing a widget or Glyph animation trigger: read `PERFORMANCE_GUIDE.md` first.
 8. Open a pull request against `master` and describe what changed and why.
 9. Do not change `versionCode` or `versionName`; the maintainer does that when releasing.
