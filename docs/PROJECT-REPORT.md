@@ -1,75 +1,142 @@
 ---
 title: "Nothing Lab Android App: Glyph Matrix Animations, Nothing-Style Widgets and Live Wallpapers"
-description: "Technical project report for Nothing Lab, a free open-source Android app for Nothing Phone (3) and Phone (4a) Pro: Glyph Matrix animations, charging Glyph, 39 home-screen widgets and live wallpapers."
+description: "Technical report for Nothing Lab, a free, open-source Android app offering 39 home screen widgets, custom live wallpapers, and Glyph Matrix animations for Nothing Phone (3) and Phone (4a) Pro."
 keywords:
   - Nothing Phone Glyph Matrix app
   - Nothing Phone (3) Glyph animations
   - Nothing Phone 4a Pro widgets
-  - Nothing-style home-screen widgets
-  - Glyph notification animations
+  - Nothing-style home screen widgets
+  - custom Glyph animations
   - live video wallpaper Android
 ---
 
-# Nothing Lab Android App: Glyph Matrix Animations, Nothing-Style Widgets and Live Wallpapers
+# Nothing Lab: Technical Project Report
 
-## Executive summary
+Nothing Lab is a free, open-source Android customization app with no ads, accounts, tracking, or backend server. It combines 39 Nothing-style home screen widgets, custom wallpapers, and device-specific Glyph Matrix animations. App settings and imported content are stored locally.
 
-Nothing Lab is a free, open-source Android app for Nothing phones. It has no server and no account: everything is stored on the phone. It combines three things:
+## Device compatibility
 
-1. **Glyph animations** on the rear Glyph Matrix of the Nothing Phone (3) (25×25, 489 LEDs) and Phone (4a) Pro (13×13, 137 LEDs).
-2. **39 home-screen widgets** in the Nothing dot style, including seven small games.
-3. **Wallpapers** from the user's own images, videos and GIFs.
+Requires Android 14 or newer.
 
-The Phone (4a) Pro is the tested device. Phone (3) support is built but has not been tested on a real Phone (3).
+| Device | Widgets and wallpapers | Glyph Matrix | Testing status |
+|---|---|---|---|
+| Nothing Phone (4a) Pro | Supported | 13×13, 137 LEDs | Tested |
+| Nothing Phone (3) | Supported | 25×25, 489 LEDs | Not tested on a real Phone (3) |
+| Other Nothing phones | Supported | Not supported by Nothing Lab | Not confirmed on individual models |
 
-## Glyph animations
+The app detects the phone model automatically. Users can also select the model manually in Settings.
 
-- **Library:** 30 animations made by Nothing Lab, with live previews and favourites. Each phone has its own set of files made for its matrix, and a design is only shown on a phone that has a file for it. Nothing is scaled from one phone to the other.
-- **Always-on:** the selected animation is shown through a Glyph Toy, with a brightness control.
-- **Notification Glyphs:** the app can play one animation per supported app when a notification arrives (for example WhatsApp, Gmail or Instagram). It respects Do Not Disturb and silent notifications. No animations for this ship with the app, so it stays empty until the user imports designs.
-- **Charging and scheduled Glyphs:** a battery bolt drawn by the app fills while charging and stops at a chosen level. Schedules can play an animation at set times, but none ship with the app.
-- **Priority:** notification, then scheduled trigger, then charging, then the selected animation. Overrides never change the saved selection.
-- **Import:** users can import their own JSON files (v4 for Phone (4a) Pro, v1 for Phone (3)). Files are validated for version, value count, pixel range and frame time before they are accepted.
-- **Glyph Carousel widget:** steps or shuffles through chosen animations from the home screen, optionally on a timer. Only one can be added, because it controls the single Glyph on the back.
+## Current features
 
-## Home-screen widgets
+### Home screen widgets
 
-39 Android App Widgets, with previews and, where useful, settings reached by long-pressing the widget:
+The app provides 39 Android home screen widgets with in-app previews and customization options where applicable. Long-press a widget on the home screen to access its settings.
 
-- **Time and calendar:** Round Clock, Rectangular Clock, World Clock, Glyph Clock, Calendar, Agenda Calendar, Next Event, Countdown, Stopwatch.
-- **Progress and tracking:** Day, Month and Year Progress, Focus Session, Habit Streak, Water Tracker, Counter.
-- **Phone and weather:** Weather, Battery, Device Health, Screen Time, Screen Time Large, Storage & RAM, Quick Actions.
-- **Sky:** Moon Phase, Sunrise & Sunset.
-- **Notes and fun:** Quick Note, Daily Thought, Magic 8-Ball, Dice & Coin, Fidget Spinner, Bottle Flip.
-- **Games:** Tic-Tac-Toe, Connect 4, Memory Pairs, Rock Paper Scissors, Higher or Lower, 2048, Snake.
-- **Glyph:** Glyph Carousel.
+| Category | Widgets |
+|---|---|
+| Time and calendar | Round Clock, Rectangular Clock, World Clock, Glyph Clock, Calendar, Agenda Calendar, Next Event, Countdown, Stopwatch |
+| Progress and tracking | Day Progress, Month Progress, Year Progress, Focus Session, Habit Streak, Water Tracker, Counter |
+| Phone and weather | Weather, Battery, Device Health, Screen Time, Screen Time Large, Storage & RAM, Quick Actions |
+| Sky | Moon Phase, Sunrise & Sunset |
+| Notes and fun | Quick Note, Daily Thought, Magic 8-Ball, Dice & Coin, Fidget Spinner, Bottle Flip |
+| Games | Tic-Tac-Toe, Connect 4, Memory Pairs, Rock Paper Scissors, Higher or Lower, 2048, Snake |
+| Glyph | Glyph Carousel |
 
-Battery, Day Progress and Month Progress can open an app chosen by the user when tapped. Widgets render off the main thread and avoid wake-up alarms; see `PERFORMANCE_GUIDE.md`.
+Battery, Day Progress, and Month Progress can open an app selected by the user when tapped. Widgets render off the main thread and avoid wake-up alarms. See [PERFORMANCE_GUIDE.md](../PERFORMANCE_GUIDE.md) for implementation requirements.
 
-## Wallpapers
+### Wallpapers
 
-Images, videos and GIFs from the phone can be used as a home and lock screen wallpaper. Videos and GIFs play as a live wallpaper, with optional sound. Fit modes are Fit, Fill and Smart crop; Smart crop keeps detected faces (or the busiest area of the picture) in view for images and GIFs, and videos are centred. Playback pauses when nobody can see the wallpaper to save battery.
+Users can set their own images, videos, and GIFs as home screen and lock screen wallpapers. Videos and GIFs play as live wallpapers, with optional sound for videos.
 
-## Settings, updates and backup
+- **Fit:** displays the entire image or video.
+- **Fill:** covers the screen.
+- **Smart crop:** prioritizes detected faces or visually busy areas in images and GIFs. Videos are centered.
+- **Playback:** pauses when the wallpaper is not visible to reduce battery use.
 
-Settings shows the app version, checks GitHub for a newer release and shows its release notes, lists the permission state for the Glyph interface, the Always-on Glyph Toy and notification access, and lets the user choose the phone model (Auto, Phone (3) or Phone (4a) Pro). Backup saves the Glyph and wallpaper settings to a JSON file chosen by the user and restores them from one. Widget settings are not included because they belong to widget ids that change when a widget is re-added, and the wallpaper picture itself is not included.
+### Glyph Matrix animations
+
+Many previously bundled Glyph animations and trigger features were permanently removed following issues with earlier releases. Removed animations will not return. New, original animations will be added gradually by the maintainer and community creators.
+
+The current Glyph functionality includes:
+
+- **Animation library:** device-specific animations, live previews, and favorites.
+- **Custom imports:** import a JSON file or paste JSON directly into the app.
+- **Glyph Carousel widget:** step or shuffle through selected animations from the home screen, optionally on a timer. Only one instance can be added because it controls the same rear Glyph Matrix.
+
+Each phone uses its own animation files. The app only displays animations compatible with the selected phone and never scales an animation from one matrix to the other.
+
+| JSON requirement | Phone (4a) Pro | Phone (3) |
+|---|---|---|
+| Format version | `4` | `1` |
+| Values per frame | 137 | 489 |
+| Brightness values | Integers from 0 to 255 | Integers from 0 to 255 |
+| Frame duration | 16 to 10,000 ms | 16 to 10,000 ms |
+| Maximum file size | 2 MB | 2 MB |
+
+Imported files are validated before being accepted. See the [README](../README.md) for the full JSON format and import instructions.
+
+### Settings, updates, and backup
+
+Settings displays the app version, relevant permissions, and phone model selection. It checks GitHub for newer releases, displays release notes, and provides the update option.
+
+Users can export and restore Glyph and wallpaper settings through a local JSON file. Backups do not include wallpaper media or widget settings, which are associated with Android widget IDs that can change when a widget is re-added.
 
 ## Technical implementation
 
-- **Application ID:** `dev.personal.glyphlab`
-- **Android namespace:** `com.phoenix.nothingwidget`
-- **Minimum SDK:** 34 (Android 14). **Target SDK:** 37.
-- **Language and UI:** Kotlin, Jetpack Compose for the app, `RemoteViews` for widgets.
-- **Storage:** local only (preferences, DataStore and private files). There is no server.
-- **Background work:** AndroidX WorkManager for scheduled refreshes and update checks.
-- **Network use:** the optional weather widget and the check for a new release on GitHub.
-- **Glyph hardware:** Nothing's Glyph Matrix SDK 2.0. It is not stored in this repository; the build downloads it from Nothing's official developer kit and verifies its checksum, because its license does not allow redistribution.
-- **Release builds:** signed and shrunk with R8, built and published by GitHub Actions when `versionName` changes on `master`.
+| Component | Implementation |
+|---|---|
+| Application ID | `dev.personal.glyphlab` |
+| Android namespace | `com.phoenix.nothingwidget` |
+| Minimum SDK | 34 (Android 14) |
+| Target SDK | 37 |
+| Language | Kotlin |
+| App UI | Jetpack Compose |
+| Home screen widgets | Android App Widgets, `RemoteViews` |
+| Storage | Local preferences, DataStore, and private files |
+| Background work | AndroidX WorkManager for scheduled refreshes and update checks |
+| Glyph hardware | Nothing Glyph Matrix SDK 2.0 |
+| Release builds | Signed APKs, R8 shrinking, GitHub Actions |
 
-Glyph code lives under `dev.personal.glyphlab` and widget code under `com.phoenix.nothingwidget`. Per-widget resources are in `app/src/widgets/<name>/res` and are added to the main source set by Gradle.
+### Project structure
+
+| Path | Purpose |
+|---|---|
+| `app/src/main/java/dev/personal/glyphlab/` | Glyph library, JSON parsing, rendering, and wallpaper functionality |
+| `app/src/main/java/com/phoenix/nothingwidget/` | Widget implementation and settings |
+| `app/src/widgets/<name>/res/` | Per-widget resources included in the main source set by Gradle |
+| `app/src/main/assets/glyph/` | Phone (4a) Pro animations |
+| `app/src/main/assets/glyph_phone3/` | Phone (3) animations |
+
+The build downloads the official Nothing Glyph Matrix SDK and verifies its checksum. The SDK is not committed to the repository because its license restricts redistribution.
+
+GitHub Actions builds and publishes a signed release APK when `versionName` changes on `master`. Release notes and versioning rules are maintained in [VERSION.md](../VERSION.md). Build and test instructions are maintained in the [README](../README.md).
+
+## Privacy and security
+
+There is no backend server. Settings, imported Glyph animations, and wallpaper content remain on the device. Network access is currently used for optional weather data and GitHub update checks. Permissions are requested when a feature needs them.
+
+See [SECURITY.md](../SECURITY.md) for supported versions, safe downloads, and private vulnerability reporting.
+
+## Community contributions and future integrations
+
+New Glyph animations can be contributed by community creators or developed by the maintainer. Contributions must be original or have documented permission from the creator, with appropriate licensing and attribution.
+
+Accepted contributors will receive credit on GitHub using their preferred name or username and any links they choose to provide. A dedicated in-app Credits section is planned. Attribution will be centralized rather than displayed on every Glyph animation.
+
+Integration with established Glyph creation or sharing websites is open for discussion, not an existing feature. Any integration requires the website owner's agreement, documented and stable HTTPS endpoints or direct links, permission to use the content, safe data validation, and a straightforward user experience. Nothing Lab must also be featured on the partner website. Integrations that require complicated setup or introduce security risks will not be accepted.
+
+See [CONTRIBUTING.md](../CONTRIBUTING.md) for submission requirements.
 
 ## Verification and limitations
 
-Compile and unit-test commands are in the root README. A successful compile checks source compatibility, not physical Glyph output. Rear Glyph lighting, Glyph Toy discovery, Always-on behavior, wallpaper playback and the new game and tap-to-open widgets need testing on a real Nothing phone. Everything marked "not tested" in `VERSION.md` has not been confirmed on a phone, and Phone (3) support has not been tested on a Phone (3).
+The Phone (4a) Pro is the tested device. Phone (3) hardware support has not yet been tested on a real Phone (3). Compatibility with individual models and Nothing OS versions should not be treated as verified without device testing.
 
-The project is maintained by one person, so fixes and new devices can take time. Contributions are welcome; see `CONTRIBUTING.md`. It is released under the MIT License (see `LICENSE`).
+Compilation and unit tests cannot confirm physical Glyph output, widget behavior, or wallpaper playback. Changes affecting these features require testing on a compatible Nothing phone before claiming hardware verification.
+
+The project is maintained by one person, so fixes and device testing may take time. Only the latest release is supported. Users should uninstall older versions before installing the latest release following the December 2026 reset. Older releases will be removed.
+
+## License
+
+Nothing Lab's code and original Glyph designs are available under the [MIT License](../LICENSE). Community contributions are subject to their agreed licenses and attribution requirements. Third-party content and Nothing's Glyph Matrix SDK remain subject to their respective licenses.
+
+Nothing Lab is independent and is not affiliated with Nothing Technology Limited.
