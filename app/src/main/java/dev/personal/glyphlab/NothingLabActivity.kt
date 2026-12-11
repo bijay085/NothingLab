@@ -229,6 +229,11 @@ class NothingLabActivity : ComponentActivity() {
         }
     }
 
+    // The result does not matter here: without it the update check simply stays silent.
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { }
+
     private val mediaPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { grants ->
@@ -605,17 +610,6 @@ class NothingLabActivity : ComponentActivity() {
         }
     }
 
-    private fun isVersionNewer(current: String, latest: String): Boolean {
-        val currentParts = current.split(".").map { it.toIntOrNull() ?: 0 }
-        val latestParts = latest.split(".").map { it.toIntOrNull() ?: 0 }
-        for (index in 0 until maxOf(currentParts.size, latestParts.size)) {
-            val currentPart = currentParts.getOrElse(index) { 0 }
-            val latestPart = latestParts.getOrElse(index) { 0 }
-            if (latestPart != currentPart) return latestPart > currentPart
-        }
-        return false
-    }
-
     private fun openWallpaperSystemPreview() {
         if (WallpaperStore.currentFile(applicationContext) == null) {
             toast("Choose a wallpaper file first")
@@ -711,6 +705,16 @@ class NothingLabActivity : ComponentActivity() {
             // Storage: drop update APKs left over from earlier in-app updates (10-20 MB each).
             val cache = cacheDir
             Thread { deleteDownloadedUpdates(cache, olderThanMs = STALE_UPDATE_APK_MS) }.start()
+        }
+        UpdateCheckWorker.schedule(applicationContext)
+        UpdateCheckWorker.prefs(this).let { prefs ->
+            // Ask once; the update notice cannot show without it.
+            if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
+                !prefs.getBoolean(UpdateCheckWorker.KEY_ASKED_PERMISSION, false)
+            ) {
+                prefs.edit().putBoolean(UpdateCheckWorker.KEY_ASKED_PERMISSION, true).apply()
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
         }
         selectedId = store.selectedId
         brightness = store.brightness

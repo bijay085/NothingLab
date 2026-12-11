@@ -1,0 +1,133 @@
+package dev.personal.glyphlab
+
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.pm.PackageManager
+import androidx.core.app.NotificationCompat
+import androidx.core.content.edit
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import com.phoenix.nothingwidget.R
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.concurrent.TimeUnit
+import org.json.JSONObject
+
+/** True when [latest] (e.g. "0.5.1") is a higher version than [current]. */
+internal fun isVersionNewer(current: String, latest: String): Boolean {
+    val currentParts = current.split(".").map { it.toIntOrNull() ?: 0 }
+    val latestParts = latest.split(".").map { it.toIntOrNull() ?: 0 }
+    for (index in 0 until maxOf(currentParts.size, latestParts.size)) {
+        val currentPart = currentParts.getOrElse(index) { 0 }
+        val latestPart = latestParts.getOrElse(index) { 0 }
+        if (latestPart != currentPart) return latestPart > currentPart
+    }
+    return false
+}
+
+/**
+ * Twice a day, while online, checks the latest GitHub release and shows one notification per new
+ * version. Tapping it opens the app, where the update can be downloaded and installed.
+ */
+class UpdateCheckWorker(
+    appContext: Context,
+    params: WorkerParameters,
+) : CoroutineWorker(appContext, params) {
+
+    override suspend fun doWork(): Result {
+        val context = applicationContext
+        val latest = try {
+            fetchLatestVersion()
+        } catch (_: Exception) {
+            return Result.retry()
+        } ?: return Result.success()
+
+        val installed = context.packageManager
+            .getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(0))
+            .versionName.orEmpty()
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (isVersionNewer(installed, latest) && prefs.getString(KEY_NOTIFIED, null) != latest) {
+            // Only remember the version once the notification really went out, so a missing
+            // notification permission does not swallow it.
+            if (notify(context, latest)) prefs.edit { putString(KEY_NOTIFIED, latest) }
+        }
+        return Result.success()
+    }
+
+    private fun fetchLatestVersion(): String? {
+        val connection = URL(RELEASE_URL).openConnection() as HttpURLConnection
+        try {
+            connection.connectTimeout = 10_000
+            connection.readTimeout = 10_000
+            connection.setRequestProperty("Accept", "application/vnd.github+json")
+            if (connection.responseCode !in 200..299) error("Release check failed: ${connection.responseCode}")
+            val release = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+            val assets = release.getJSONArray("assets")
+            // Same rule as the in-app updater: a release only counts once its APK is attached.
+            val hasApk = (0 until assets.length()).any {
+                val name = assets.getJSONObject(it).getString("name")
+                name.startsWith("NothingLab-") && name.endsWith(".apk")
+            }
+            return if (hasApk) release.getString("tag_name").removePrefix("v") else null
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    /** Returns true when the notification was posted. */
+    private fun notify(context: Context, version: String): Boolean {
+        if (context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            return false
+        }
+        val manager = context.getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL_ID, "App updates", NotificationManager.IMPORTANCE_DEFAULT),
+        )
+        val open = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return false
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_launcher_monochrome)
+            .setContentTitle("Nothing Lab $version is available")
+            .setContentText("Open the app to download and install the update.")
+            .setContentIntent(
+                PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE),
+            )
+            .setAutoCancel(true)
+            .build()
+        manager.notify(NOTIFICATION_ID, notification)
+        return true
+    }
+
+    companion object {
+        private const val RELEASE_URL = "https://api.github.com/repos/bijay085/NothingLab/releases/latest"
+        private const val UNIQUE = "update_check"
+        private const val CHANNEL_ID = "app_updates"
+        private const val NOTIFICATION_ID = 4001
+        private const val PREFS = "update_check"
+        private const val KEY_NOTIFIED = "notified_version"
+        const val KEY_ASKED_PERMISSION = "asked_notification_permission"
+
+        fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+        /** Safe to call on every app start: an already scheduled check is kept as it is. */
+        fun schedule(context: Context) {
+            val request = PeriodicWorkRequestBuilder<UpdateCheckWorker>(12, TimeUnit.HOURS)
+                .setConstraints(
+                    Constraints.Builder()
+                        .setRequiredNetworkType(NetworkType.CONNECTED)
+                        .setRequiresBatteryNotLow(true)
+                        .build(),
+                )
+                .build()
+            WorkManager.getInstance(context)
+                .enqueueUniquePeriodicWork(UNIQUE, ExistingPeriodicWorkPolicy.KEEP, request)
+        }
+    }
+}

@@ -2,7 +2,7 @@
 
 - Do not automatically build, compile, run, lint, or test after changes. Only do so when explicitly requested.
 - Do not push, commit, or otherwise publish to GitHub unless explicitly requested.
-- Do not bump versionCode or versionName unless explicitly requested.
+- Do not bump versionCode or versionName unless explicitly requested, except for a push that builds a new APK: that push always bumps the version (patch for fixes only, minor for anything new, per `VERSION.md`) and writes the matching `VERSION.md` entry directly under the new version heading in the same commit. Never use an `Unreleased` heading. Only list changes a user would notice.
 - Keep changes scoped to the user's request and do not repeat actions the user has declined.
 - Fast update mode: for ordinary update requests, inspect only the affected files, batch the required edits in one pass, avoid repeated full-project scans, and do not add progress narration or run verification unless it is necessary or explicitly requested.
 - Release workflow: when the configured GitHub Actions release workflow is present, a push to `master` releases only when `app/build.gradle.kts` contains a version bump. It creates the matching tag, GitHub Release, and signed APK automatically.

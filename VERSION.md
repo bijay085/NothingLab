@@ -30,7 +30,8 @@ Versions use the format `MAJOR.MINOR.PATCH`, for example `0.3.0`.
 
 Also:
 
-- Only change the version when you publish a release. Changes waiting on `master` go under an `Unreleased` heading until then.
+- Every push that builds a new APK is a release: bump the version in that same commit and write its entry under the new `## [X.Y.Z] - date` heading. There is no `Unreleased` section; the notes are written as if the release already happened, because it does once the push lands.
+- Only list what a user would notice. Not every code change belongs in this file.
 - Every release raises `versionCode` in `app/build.gradle.kts` by 1, and sets `versionName` to the new version. Android will not install an update with the same or a lower `versionCode`.
 - The GitHub release tag is the version with a `v` in front, for example `v0.4.0`, and its notes match this file.
 - `1.0.0` is reserved for the first release considered stable for everyday use.
@@ -58,14 +59,16 @@ Always use `X.Y.Z` as the placeholder version below, never a real version number
 
 ---
 
-## Unreleased
+## [0.6.0] - 2026-12-11
 
 ### Newly Added
 - Widgets: Month Progress, showing the month as a dot calendar with percent done and days left.
-- Widgets: Battery, World Clock, Moon Phase, Sunrise & Sunset, Counter, Quick Note, Stopwatch, Dice & Coin, Glyph Preview, Next Event and Storage & RAM.
+- Widgets: Battery, World Clock, Moon Phase, Sunrise & Sunset, Counter, Quick Note, Stopwatch, Dice & Coin, Next Event and Storage & RAM.
 - Glyph Matrix: scheduled triggers (Coffee, Work, Cigarette Puff, Weight Training, Night Night) can be limited to chosen days of the week.
 - Glyph Matrix: Anchor 4a, Signal, House, Mercedes, Home, Threads, Batman 2, Deepseek Whale, Claude Code, Snail, Fox, Paw and Among Us designs.
-- Widgets: Glyph Clock, Glyph of the Day, Habit Streak, Water Tracker, Countdown, Daily Thought, Magic 8-Ball and Day Progress.
+- Widgets: Glyph Clock, Glyph Carousel (step through your Glyphs from the home screen and pick which ones it uses), Habit Streak, Water Tracker, Countdown, Daily Thought, Magic 8-Ball and Day Progress.
+- A notification tells you when a new version of the app is available.
+- Widget list: an Edit button on widgets you can customize, and customize screens now have Apply new, Reset to default and Add to home screen.
 - Refreshed design: true-black dark theme and paper-white light theme, sharper corners, crisp monochrome buttons and tabs, cleaner labels, and Glyph previews that show the real 137-LED circular matrix with lit LEDs glowing like the phone.
 
 ### Fixes
