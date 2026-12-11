@@ -87,6 +87,7 @@ fun MainTabBar(
     onWallpaperSoundChanged: (Boolean) -> Unit,
     onWallpaperSoundWhileLockedChanged: (Boolean) -> Unit,
     availableUpdateVersion: String?,
+    availableUpdateNotes: String? = null,
     isCheckingForUpdate: Boolean,
     onCheckForUpdates: () -> Unit,
     onInstallUpdate: () -> Unit,
@@ -268,6 +269,7 @@ fun MainTabBar(
             onWallpaperSoundChanged = onWallpaperSoundChanged,
             onWallpaperSoundWhileLockedChanged = onWallpaperSoundWhileLockedChanged,
             availableUpdateVersion = availableUpdateVersion,
+            availableUpdateNotes = availableUpdateNotes,
             isCheckingForUpdate = isCheckingForUpdate,
             onCheckForUpdates = onCheckForUpdates,
             onInstallUpdate = onInstallUpdate,
@@ -291,6 +293,7 @@ private fun GlobalSettingsDialog(
     onWallpaperSoundChanged: (Boolean) -> Unit,
     onWallpaperSoundWhileLockedChanged: (Boolean) -> Unit,
     availableUpdateVersion: String?,
+    availableUpdateNotes: String?,
     isCheckingForUpdate: Boolean,
     onCheckForUpdates: () -> Unit,
     onInstallUpdate: () -> Unit,
@@ -375,6 +378,19 @@ private fun GlobalSettingsDialog(
                         )
                     }
                 }
+                if (availableUpdateVersion != null && availableUpdateNotes != null) {
+                    SettingsGroup("What’s new in $availableUpdateVersion") {
+                        Text(
+                            releaseNotesText(availableUpdateNotes),
+                            style = AppTheme.typography.category,
+                            color = colors.textPrimary,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(colors.card)
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                        )
+                    }
+                }
                 SettingsGroup("Permissions") {
                     SettingsRow(
                         title = "Glyph interface",
@@ -431,6 +447,19 @@ private fun GlobalSettingsDialog(
         }
     }
 }
+
+/** GitHub release notes are markdown; show headings as plain lines and "- " items as bullets. */
+private fun releaseNotesText(markdown: String): String =
+    markdown.lines()
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .joinToString("\n") { line ->
+            when {
+                line.startsWith("#") -> line.trimStart('#', ' ')
+                line.startsWith("- ") || line.startsWith("* ") -> "• " + line.drop(2)
+                else -> line
+            }
+        }
 
 /** A titled group: rows share one rounded surface, separated by hairlines. */
 @Composable

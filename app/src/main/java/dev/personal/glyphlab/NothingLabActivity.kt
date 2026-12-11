@@ -95,6 +95,7 @@ class NothingLabActivity : ComponentActivity() {
     private var wallpaperSoundWhileLocked by mutableStateOf(false)
     private var wallpaperStatusText by mutableStateOf("Nothing selected yet.")
     private var availableUpdateVersion by mutableStateOf<String?>(null)
+    private var availableUpdateNotes by mutableStateOf<String?>(null)
     private var updateDownloadUrl: String? = null
     private var isCheckingForUpdate by mutableStateOf(false)
     private var hasMediaPermission by mutableStateOf(false)
@@ -505,6 +506,7 @@ class NothingLabActivity : ComponentActivity() {
 
                 val release = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
                 val releaseVersion = release.getString("tag_name").removePrefix("v")
+                val notes = release.optString("body", "")
                 val assets = release.getJSONArray("assets")
                 var apkUrl: String? = null
                 for (index in 0 until assets.length()) {
@@ -530,12 +532,14 @@ class NothingLabActivity : ComponentActivity() {
                         null
                     }
                     updateDownloadUrl = if (availableUpdateVersion != null) apkUrl else null
+                    availableUpdateNotes = if (availableUpdateVersion != null) notes.ifBlank { null } else null
                     isCheckingForUpdate = false
                 }
             } catch (e: Exception) {
                 Log.w(TAG, "Could not check for updates", e)
                 runOnUiThread {
                     availableUpdateVersion = null
+                    availableUpdateNotes = null
                     updateDownloadUrl = null
                     isCheckingForUpdate = false
                 }
@@ -798,6 +802,7 @@ class NothingLabActivity : ComponentActivity() {
                         onWallpaperSoundChanged = ::updateWallpaperSoundEnabled,
                         onWallpaperSoundWhileLockedChanged = ::updateWallpaperSoundWhileLocked,
                         availableUpdateVersion = availableUpdateVersion,
+                        availableUpdateNotes = availableUpdateNotes,
                         isCheckingForUpdate = isCheckingForUpdate,
                         onCheckForUpdates = ::checkForUpdates,
                         onInstallUpdate = ::installAvailableUpdate,
