@@ -59,6 +59,14 @@ Always use `X.Y.Z` as the placeholder version below, never a real version number
 
 ---
 
+## [0.6.1] - 2026-12-11
+
+### Fixes
+- Settings: clearer layout, with purple section headings, outlined Open/Check buttons and a filled Done button.
+- Glyph: the selected Glyph comes back on its own within a minute if the system blanked the matrix, instead of staying dark until the charger was plugged in.
+
+---
+
 ## [0.6.0] - 2026-12-11
 
 ### Newly Added
