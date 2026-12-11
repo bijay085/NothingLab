@@ -141,10 +141,10 @@ Open **Settings** (the gear in the app) to:
 
 ## What's included and what you bring
 
-For wallpapers and Glyph animations, Nothing Lab is a player and a connector. We don't make the content; the app runs what you give it.
+For wallpapers, Nothing Lab is a player: it runs what you give it. For Glyph animations it is a player and a small maker: most built-in animations come from Glyph Museum creators, and some are made by Nothing Lab itself.
 
 - **Wallpapers:** no wallpapers are included. Download any image, video or GIF you like and are allowed to use, then set it in the app.
-- **Glyph animations:** the app plays any compatible animation as a Glyph Toy, a trigger or a notification. Make your own, or take one from another source properly, with credit and the creator's permission. See [Make your own Glyph animation](#make-your-own-glyph-animation). The built-in animations are made by Glyph Museum creators, not by us; see [Credits](#credits).
+- **Glyph animations:** the app plays any compatible animation as a Glyph Toy, a trigger or a notification. Make your own, or take one from another source properly, with credit and the creator's permission. See [Make your own Glyph animation](#make-your-own-glyph-animation). Most built-in animations are made by Glyph Museum creators, and some by Nothing Lab itself; see [Credits](#credits).
 - **Widgets:** these are built into the app. To suggest a new widget, send us:
   - an image or design of how it should look,
   - what it should do,
@@ -166,7 +166,7 @@ YearProgressWidgetReceiver.kt   Connects the widget to Android
 
 </details>
 
-**Later:** if the project grows, we may add our own wallpapers, live and video wallpapers, and Glyph animations.
+**Later:** if the project grows, we may add our own wallpapers and live and video wallpapers.
 
 ## Make your own Glyph animation
 
@@ -377,11 +377,9 @@ If Nothing Lab is useful to you, a star on this repository helps other Nothing P
 
 ## Credits
 
-The built-in Glyph animations come from [Glyph Museum](https://app.glyphmuseum.com) and belong to their creators. If you made one of them and want it removed or your credit changed, email [bijaykoirala003@gmail.com](mailto:bijaykoirala003@gmail.com) and it will be taken out in the next release.
+Most built-in Glyph animations come from [Glyph Museum](https://app.glyphmuseum.com) and belong to their creators. If you made one of them and want it removed or your credit changed, email [bijaykoirala003@gmail.com](mailto:bijaykoirala003@gmail.com) and it will be taken out in the next release.
 
-30 animations were made by Nothing Lab itself: Rain, Ripples, Spiral, Bouncing Ball, Radar, Heartbeat, Sea Waves, Twinkle, Snowfall, Breathing, Pulse Ring, Scanline, Equalizer, Plasma Flow, Fireworks, Orbit, Checkerboard, Digital Rain, Lightning, Dot Loader, Clock, Fire, Diagonal Wipe, Tunnel, Pinwheel, Eye, Diamonds, Comet, Spinner and Rising Bubbles. They are drawn separately for each phone's matrix (13×13 and 25×25), so they look sharp on both.
-
-These animations are produced by two small Python scripts in [`tools/glyph_generator/`](tools/glyph_generator). The app does not run them: they write the finished JSON files into `app/src/main/assets/glyph/` and `glyph_phone3/`, and only those JSON files ship in the APK. To change or add one, edit the script and run `python tools/glyph_generator/gen_glyphs.py` (the first 10) or `gen_glyphs2.py` (the other 20) with Python 3, no extra packages. Running a script again gives the same files. A new animation also needs its entry in `GlyphAnimationCatalog.kt` and `GlyphPatterns.kt` (the existing generated ones show how).
+Some animations are made by Nothing Lab itself. Their files are named `gen_*.json` in the animation folders, and they are drawn separately for each phone's matrix (13×13 and 25×25), so they look sharp on both. They are produced by the Python scripts in [`tools/glyph_generator/`](tools/glyph_generator). The app does not run the scripts: they write the finished JSON files into `app/src/main/assets/glyph/` and `glyph_phone3/`, and only those JSON files ship in the APK. To change or add one, edit a script and run it with Python 3 (no extra packages), for example `python tools/glyph_generator/gen_glyphs2.py`. Running a script again gives the same files. A new animation also needs its entry in `GlyphAnimationCatalog.kt` and `GlyphPatterns.kt`; copy an existing `gen_` entry.
 
 <details>
 <summary>All built-in animations and their creators</summary>
