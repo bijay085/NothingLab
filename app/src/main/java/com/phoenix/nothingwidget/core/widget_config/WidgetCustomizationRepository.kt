@@ -1,7 +1,9 @@
 package com.phoenix.nothingwidget.core.widget_config
 
 import android.content.Context
-import kotlinx.coroutines.Dispatchers
+import android.util.Log
+import com.phoenix.nothingwidget.core.widget_state.withWidgetWork
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -16,23 +18,27 @@ object WidgetCustomizationRepository {
     fun config(context: Context, widget: WidgetCustomization): WidgetCustomizationConfig =
         runBlocking { configFlow(context, widget).first() }
 
+    /** Returns whether the saved style was also refreshed on the home screen. */
     suspend fun apply(
         context: Context,
         widget: WidgetCustomization,
         config: WidgetCustomizationConfig,
-    ) {
+    ): Boolean = withContext(NonCancellable) {
+        require(config.widgetId == widget.widgetId)
         val appContext = context.applicationContext
-        withContext(Dispatchers.IO) {
-            WidgetCustomizationStore.save(appContext, config)
-            widget.refresh(appContext)
-        }
-    }
-
-    suspend fun reset(context: Context, widget: WidgetCustomization) {
-        val appContext = context.applicationContext
-        withContext(Dispatchers.IO) {
+        if (config == widget.defaults) {
             WidgetCustomizationStore.clear(appContext, widget.defaults)
-            widget.refresh(appContext)
+        } else {
+            WidgetCustomizationStore.save(appContext, config)
+        }
+        withWidgetWork {
+            try {
+                widget.refresh(appContext)
+                true
+            } catch (error: Exception) {
+                Log.e("WidgetCustomization", "Style saved but refresh failed for ${widget.widgetId}", error)
+                false
+            }
         }
     }
 }

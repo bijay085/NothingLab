@@ -1,5 +1,6 @@
 package com.phoenix.nothingwidget.ui.settings
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -18,6 +19,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -66,6 +69,8 @@ fun SettingsScreen(
         mutableStateOf(WeatherLocationHelper.hasLocationPermission(context))
     }
     val locationState = LocationPermissionUiState.fromGranted(locationGranted)
+    var feedback by remember { mutableStateOf("") }
+    var feedbackError by remember { mutableStateOf<String?>(null) }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -201,6 +206,76 @@ fun SettingsScreen(
                             Uri.fromParts("package", context.packageName, null),
                         ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         context.startActivity(intent)
+                    }
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+            )
+        }
+
+        SettingsCard {
+            Text(
+                text = "Feedback",
+                style = typography.cardTitle,
+                color = colors.textPrimary,
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "Tell me what to fix or add. Sending opens a public GitHub issue in your browser, " +
+                    "so you need a GitHub account. Don't include personal info.",
+                style = typography.subtitle,
+                color = colors.textSecondary,
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            OutlinedTextField(
+                value = feedback,
+                onValueChange = {
+                    if (it.length <= FeedbackFilter.MAX_LENGTH) {
+                        feedback = it
+                        feedbackError = null
+                    }
+                },
+                placeholder = { Text("Your feedback", color = colors.textMuted) },
+                minLines = 3,
+                maxLines = 6,
+                isError = feedbackError != null,
+                supportingText = {
+                    Text(
+                        text = feedbackError ?: "${feedback.length}/${FeedbackFilter.MAX_LENGTH}",
+                        color = if (feedbackError != null) colors.accent else colors.textMuted,
+                    )
+                },
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = colors.textPrimary,
+                    unfocusedTextColor = colors.textPrimary,
+                    focusedBorderColor = colors.primary,
+                    unfocusedBorderColor = colors.cardBorder,
+                    errorBorderColor = colors.accent,
+                    cursorColor = colors.primary,
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "Send feedback",
+                style = typography.chip,
+                color = colors.onPrimary,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(colors.primary)
+                    .clickable {
+                        val error = FeedbackFilter.validate(feedback)
+                        feedbackError = error
+                        if (error == null) {
+                            val url = "https://github.com/bijay085/NothingLab/issues/new" +
+                                "?labels=feedback&title=" + Uri.encode("Feedback") +
+                                "&body=" + Uri.encode(feedback.trim())
+                            try {
+                                context.startActivity(
+                                    Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                )
+                            } catch (_: ActivityNotFoundException) {
+                                feedbackError = "No browser found to open GitHub."
+                            }
+                        }
                     }
                     .padding(horizontal = 14.dp, vertical = 10.dp),
             )

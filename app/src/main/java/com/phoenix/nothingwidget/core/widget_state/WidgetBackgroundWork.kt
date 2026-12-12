@@ -7,6 +7,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Widget rendering reads DataStore (via blocking helpers), UsageStats, sysfs and calendar data.
@@ -18,11 +19,14 @@ import kotlinx.coroutines.launch
  *   can never overwrite a newer one;
  * - failures are logged instead of crashing the receiver.
  */
-private val widgetWorkScope = CoroutineScope(
-    SupervisorJob() + Executors.newSingleThreadExecutor { runnable ->
-        Thread(runnable, "widget-render").apply { isDaemon = true }
-    }.asCoroutineDispatcher(),
-)
+private val widgetDispatcher = Executors.newSingleThreadExecutor { runnable ->
+    Thread(runnable, "widget-render").apply { isDaemon = true }
+}.asCoroutineDispatcher()
+
+private val widgetWorkScope = CoroutineScope(SupervisorJob() + widgetDispatcher)
+
+internal suspend fun <T> withWidgetWork(block: () -> T): T =
+    withContext(widgetDispatcher) { block() }
 
 /**
  * Runs [block] in the background from a receiver callback, keeping the broadcast alive with

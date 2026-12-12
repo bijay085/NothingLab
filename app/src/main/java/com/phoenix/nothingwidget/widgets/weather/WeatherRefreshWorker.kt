@@ -12,24 +12,33 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import java.io.IOException
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 class WeatherRefreshWorker(
     appContext: Context,
     params: WorkerParameters,
 ) : CoroutineWorker(appContext, params) {
 
-    override suspend fun doWork(): Result {
-        return try {
+    override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
+        try {
             val weather = WeatherRepository.fetchWeather(applicationContext)
             WeatherWidgetRenderer.renderAll(
                 context = applicationContext,
                 weatherOverride = weather,
             )
             Result.success()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (error: IOException) {
+            Log.w(TAG, "Weather fetch failed, will retry", error)
+            Result.retry()
         } catch (error: Exception) {
             Log.e(TAG, "Weather worker failed", error)
-            Result.retry()
+            Result.failure()
         }
     }
 

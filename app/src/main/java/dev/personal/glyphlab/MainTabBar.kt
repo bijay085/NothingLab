@@ -1,16 +1,22 @@
 package dev.personal.glyphlab
 
 import androidx.compose.foundation.layout.fillMaxHeight
+import com.phoenix.nothingwidget.R
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.Image
+import androidx.compose.ui.draw.shadow
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.ContextWrapper
+import android.content.Intent
+import android.net.Uri
+import com.phoenix.nothingwidget.ui.settings.FeedbackFilter
 import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
 import kotlin.concurrent.thread
-import androidx.compose.ui.draw.shadow
-import androidx.compose.foundation.Image
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.foundation.layout.heightIn
@@ -19,6 +25,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -27,8 +34,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.background
-import androidx.compose.ui.res.painterResource
-import com.phoenix.nothingwidget.R
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -49,7 +54,6 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -57,7 +61,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -71,7 +74,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.phoenix.nothingwidget.ui.components.ThemeToggleIcon
-import com.phoenix.nothingwidget.ui.components.SecondaryActionButton
+import com.phoenix.nothingwidget.ui.components.featureSurface
+import com.phoenix.nothingwidget.ui.components.cardDecoration
 import com.phoenix.nothingwidget.ui.components.softShadow
 import com.phoenix.nothingwidget.ui.theme.AppThemeMode
 import com.phoenix.nothingwidget.ui.theme.AppTheme
@@ -319,6 +323,7 @@ private fun GlobalSettingsDialog(
     val colors = AppTheme.colors
     val glyphStore = remember { PatternStore(context) }
     var matrixModel by remember { mutableStateOf(glyphStore.glyphMatrixModel) }
+    var showReleaseNotes by remember(availableUpdateVersion) { mutableStateOf(false) }
     val version = remember {
         context.packageManager.getPackageInfo(
             context.packageName,
@@ -334,13 +339,13 @@ private fun GlobalSettingsDialog(
         if (reload) generateSequence(context) { (it as? ContextWrapper)?.baseContext }
             .filterIsInstance<Activity>().firstOrNull()?.recreate()
     }
-    val saveBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+    val saveBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         if (uri != null) thread {
             say(
                 try {
-                    val count = context.contentResolver.openOutputStream(uri, "wt")?.use { SettingsBackup.write(context, it) }
+                    val summary = context.contentResolver.openOutputStream(uri, "wt")?.use { SettingsBackup.write(context, it) }
                         ?: throw java.io.IOException("Could not open the file")
-                    "Saved $count settings to the file."
+                    "Saved ${summary.settings} settings and ${summary.glyphs} Glyphs."
                 } catch (e: Exception) {
                     "Could not save the backup: ${e.message ?: e.javaClass.simpleName}"
                 },
@@ -350,10 +355,9 @@ private fun GlobalSettingsDialog(
     val restoreBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) thread {
             try {
-                val text = context.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
+                val summary = context.contentResolver.openInputStream(uri)?.use { SettingsBackup.restore(context, it) }
                     ?: throw java.io.IOException("Could not open the file")
-                val count = SettingsBackup.restore(context, text)
-                say("Restored $count settings.", reload = true)
+                say("Restored ${summary.settings} settings and ${summary.glyphs} Glyphs.", reload = true)
             } catch (e: Exception) {
                 say("Could not restore: ${e.message ?: e.javaClass.simpleName}")
             }
@@ -369,38 +373,106 @@ private fun GlobalSettingsDialog(
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
             modifier = Modifier
-                .padding(16.dp)
+                .padding(12.dp)
+                .widthIn(max = 560.dp)
                 .fillMaxWidth()
                 .heightIn(max = 760.dp)
-                .clip(RoundedCornerShape(24.dp))
-                .background(colors.background)
-                .border(1.dp, colors.cardBorder, RoundedCornerShape(24.dp))
-                .padding(horizontal = 16.dp, vertical = 20.dp),
+                .featureSurface(RoundedCornerShape(26.dp))
+                .padding(horizontal = 18.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    "Settings",
-                    style = AppTheme.typography.section,
-                    color = colors.textPrimary,
-                    modifier = Modifier.weight(1f),
-                )
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(colors.primary)
-                        .clickable(onClick = onDismiss)
-                        .padding(horizontal = 20.dp, vertical = 10.dp),
-                ) {
-                    Text("Done", style = AppTheme.typography.button, color = colors.onPrimary)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Settings", style = AppTheme.typography.title, color = colors.textPrimary)
+                    Text("Nothing Lab", style = AppTheme.typography.subtitle, color = colors.textMuted)
+                }
+                IconButton(onClick = onDismiss) {
+                    Icon(Icons.Default.Close, contentDescription = "Close settings", tint = colors.textSecondary)
                 }
             }
             Column(
                 modifier = Modifier
                     .weight(1f, fill = false)
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
+                SettingsGroup("Glyph access") {
+                    SettingsRow(
+                        title = "Glyph interface",
+                        subtitle = status(glyphEnabled),
+                        onClick = onOpenGlyphSettings,
+                        trailing = { SettingsAction("Open") },
+                    )
+                    SettingsRow(
+                        title = "Always-on Glyph Toy",
+                        subtitle = status(alwaysOnActive),
+                        onClick = onOpenToySettings,
+                        trailing = { SettingsAction("Open") },
+                    )
+                    SettingsRow(
+                        title = "Notification access",
+                        subtitle = status(notificationAccessEnabled),
+                        onClick = onOpenNotificationSettings,
+                        trailing = { SettingsAction("Open") },
+                    )
+                }
+                SettingsGroup("Glyph Matrix") {
+                    // Only on Auto: a manual Phone (3) / Phone (4a) Pro choice (saved, so it stays after a restart) overrides a wrong detection.
+                    if (matrixModel == PatternStore.MODEL_AUTO && GlyphDevice.detectedLabel !in listOf("Phone (3)", "Phone (4a) Pro")) {
+                        Text(
+                            "This phone is not a Phone (3) or Phone (4a) Pro, so it has no Glyph Matrix. Don’t use the Glyph features on this device.",
+                            style = AppTheme.typography.category,
+                            color = colors.alert,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 10.dp),
+                        )
+                    }
+                    listOf(
+                        PatternStore.MODEL_AUTO to "Auto (detected: ${GlyphDevice.detectedLabel})",
+                        PatternStore.MODEL_PHONE3 to "Phone (3)",
+                        PatternStore.MODEL_4A_PRO to "Phone (4a) Pro",
+                    ).forEach { (value, label) ->
+                        SettingsRow(
+                            title = label,
+                            subtitle = if (value == PatternStore.MODEL_AUTO) "Glyph Matrix, applied the next time Glyph starts" else null,
+                            onClick = {
+                                glyphStore.glyphMatrixModel = value
+                                matrixModel = value
+                            },
+                            trailing = { SettingsRadio(matrixModel == value) },
+                        )
+                    }
+                }
+                SettingsGroup("Wallpaper") {
+                    SettingsRow(
+                        title = "Keep running while locked",
+                        trailing = { SettingsSwitch(wallpaperKeepRunningWhenLocked, onWallpaperKeepRunningChanged) },
+                    )
+                    SettingsRow(
+                        title = "Wallpaper sound",
+                        trailing = { SettingsSwitch(wallpaperSoundEnabled, onWallpaperSoundChanged) },
+                    )
+                    SettingsRow(
+                        title = "Sound while locked",
+                        subtitle = "Only applies when wallpaper sound is on",
+                        trailing = { SettingsSwitch(wallpaperSoundWhileLocked, onWallpaperSoundWhileLockedChanged) },
+                    )
+                }
+                SettingsGroup("Backup") {
+                    SettingsRow(
+                        title = "Save settings to a file",
+                        subtitle = "Glyph and wallpaper settings. Widgets and the wallpaper picture are not included.",
+                        onClick = { saveBackup.launch("nothing_lab_backup.zip") },
+                        trailing = { SettingsAction("Save") },
+                    )
+                    SettingsRow(
+                        title = "Restore from a file",
+                        subtitle = "Replaces the current Glyph and wallpaper settings",
+                        onClick = { restoreBackup.launch(arrayOf("*/*")) },
+                        trailing = { SettingsAction("Restore") },
+                    )
+                }
                 SettingsGroup("About") {
                     SettingsRow(
                         title = "Version",
@@ -449,8 +521,7 @@ private fun GlobalSettingsDialog(
                             val fraction = updateProgress.fraction
                             val barModifier = Modifier
                                 .fillMaxWidth()
-                                .background(colors.card)
-                                .padding(horizontal = 16.dp, vertical = 12.dp)
+                                .padding(vertical = 10.dp)
                             if (fraction != null) {
                                 androidx.compose.material3.LinearProgressIndicator(
                                     progress = { fraction },
@@ -474,99 +545,93 @@ private fun GlobalSettingsDialog(
                         )
                     }
                 }
+                FeedbackGroup()
                 if (availableUpdateVersion != null && availableUpdateNotes != null) {
-                    SettingsGroup("What’s new in $availableUpdateVersion") {
-                        Text(
-                            releaseNotesText(availableUpdateNotes),
-                            style = AppTheme.typography.category,
-                            color = colors.textPrimary,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(colors.card)
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                        )
-                    }
-                }
-                SettingsGroup("Permissions") {
-                    SettingsRow(
-                        title = "Glyph interface",
-                        subtitle = status(glyphEnabled),
-                        onClick = onOpenGlyphSettings,
-                        trailing = { SettingsAction("Open") },
-                    )
-                    SettingsRow(
-                        title = "Always-on Glyph Toy",
-                        subtitle = status(alwaysOnActive),
-                        onClick = onOpenToySettings,
-                        trailing = { SettingsAction("Open") },
-                    )
-                    SettingsRow(
-                        title = "Notification access",
-                        subtitle = status(notificationAccessEnabled),
-                        onClick = onOpenNotificationSettings,
-                        trailing = { SettingsAction("Open") },
-                    )
-                }
-                SettingsGroup("Glyph") {
-                    // Only on Auto: a manual Phone (3) / Phone (4a) Pro choice (saved, so it stays after a restart) overrides a wrong detection.
-                    if (matrixModel == PatternStore.MODEL_AUTO && GlyphDevice.detectedLabel !in listOf("Phone (3)", "Phone (4a) Pro")) {
-                        Text(
-                            "This phone is not a Phone (3) or Phone (4a) Pro, so it has no Glyph Matrix. Don’t use the Glyph features on this device.",
-                            style = AppTheme.typography.category,
-                            color = colors.alert,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(colors.card)
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                        )
-                    }
-                    listOf(
-                        PatternStore.MODEL_AUTO to "Auto (detected: ${GlyphDevice.detectedLabel})",
-                        PatternStore.MODEL_PHONE3 to "Phone (3)",
-                        PatternStore.MODEL_4A_PRO to "Phone (4a) Pro",
-                    ).forEach { (value, label) ->
+                    SettingsGroup("Release notes") {
                         SettingsRow(
-                            title = label,
-                            subtitle = if (value == PatternStore.MODEL_AUTO) "Glyph Matrix, applied the next time Glyph starts" else null,
-                            onClick = {
-                                glyphStore.glyphMatrixModel = value
-                                matrixModel = value
-                            },
-                            trailing = { SettingsRadio(matrixModel == value) },
+                            title = "What's new in $availableUpdateVersion",
+                            onClick = { showReleaseNotes = !showReleaseNotes },
+                            trailing = { SettingsAction(if (showReleaseNotes) "Hide" else "View") },
                         )
+                        if (showReleaseNotes) {
+                            Text(
+                                releaseNotesText(availableUpdateNotes),
+                                style = AppTheme.typography.category,
+                                color = colors.textSecondary,
+                                modifier = Modifier.padding(bottom = 10.dp),
+                            )
+                        }
                     }
-                }
-                SettingsGroup("Wallpaper") {
-                    SettingsRow(
-                        title = "Keep running while locked",
-                        trailing = { SettingsSwitch(wallpaperKeepRunningWhenLocked, onWallpaperKeepRunningChanged) },
-                    )
-                    SettingsRow(
-                        title = "Wallpaper sound",
-                        trailing = { SettingsSwitch(wallpaperSoundEnabled, onWallpaperSoundChanged) },
-                    )
-                    SettingsRow(
-                        title = "Sound while locked",
-                        subtitle = "Only applies when wallpaper sound is on",
-                        trailing = { SettingsSwitch(wallpaperSoundWhileLocked, onWallpaperSoundWhileLockedChanged) },
-                    )
-                }
-                SettingsGroup("Backup") {
-                    SettingsRow(
-                        title = "Save settings to a file",
-                        subtitle = "Glyph and wallpaper settings. Widgets and the wallpaper picture are not included.",
-                        onClick = { saveBackup.launch("nothing_lab_backup.json") },
-                        trailing = { SettingsAction("Save") },
-                    )
-                    SettingsRow(
-                        title = "Restore from a file",
-                        subtitle = "Replaces the current Glyph and wallpaper settings",
-                        onClick = { restoreBackup.launch(arrayOf("*/*")) },
-                        trailing = { SettingsAction("Restore") },
-                    )
                 }
             }
         }
+    }
+}
+
+/**
+ * Feedback box. There is no server, so Send opens a prefilled GitHub issue in the browser:
+ * nothing here exposes an email address, and the text is checked first by [FeedbackFilter].
+ */
+@Composable
+private fun FeedbackGroup() {
+    val colors = AppTheme.colors
+    val context = LocalContext.current
+    var text by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    SettingsGroup("Feedback") {
+        Text(
+            "Tell me what to fix or add. Sending opens a public GitHub issue in your browser, so you need a GitHub account. Don't include personal info.",
+            style = AppTheme.typography.category,
+            color = colors.textSecondary,
+            modifier = Modifier.padding(top = 10.dp, bottom = 8.dp),
+        )
+        OutlinedTextField(
+            value = text,
+            onValueChange = {
+                if (it.length <= FeedbackFilter.MAX_LENGTH) {
+                    text = it
+                    error = null
+                }
+            },
+            placeholder = { Text("Your feedback", color = colors.textMuted) },
+            minLines = 3,
+            maxLines = 6,
+            isError = error != null,
+            supportingText = {
+                Text(
+                    text = error ?: "${text.length}/${FeedbackFilter.MAX_LENGTH}",
+                    color = if (error != null) colors.accent else colors.textMuted,
+                )
+            },
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = colors.textPrimary,
+                unfocusedTextColor = colors.textPrimary,
+                focusedBorderColor = colors.primary,
+                unfocusedBorderColor = colors.divider,
+                errorBorderColor = colors.accent,
+                cursorColor = colors.primary,
+            ),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        SettingsRow(
+            title = "Send feedback",
+            onClick = {
+                val problem = FeedbackFilter.validate(text)
+                error = problem
+                if (problem == null) {
+                    val url = "https://github.com/bijay085/NothingLab/issues/new?labels=feedback&title=" +
+                        Uri.encode("Feedback") + "&body=" + Uri.encode(text.trim())
+                    try {
+                        context.startActivity(
+                            Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    } catch (_: ActivityNotFoundException) {
+                        error = "No browser found to open GitHub."
+                    }
+                }
+            },
+            trailing = { SettingsAction("Send") },
+        )
     }
 }
 
@@ -583,24 +648,25 @@ private fun releaseNotesText(markdown: String): String =
             }
         }
 
-/** A titled group: rows share one rounded surface, separated by hairlines. */
 @Composable
 private fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
     val colors = AppTheme.colors
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
-            title.uppercase(),
-            style = AppTheme.typography.tag,
-            color = colors.primary,
+            title,
+            style = AppTheme.typography.cardTitle,
+            color = colors.textPrimary,
             modifier = Modifier.padding(start = 4.dp),
         )
+        val shape = RoundedCornerShape(16.dp)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .border(1.dp, colors.cardBorder, RoundedCornerShape(16.dp))
-                .background(colors.divider),
-            verticalArrangement = Arrangement.spacedBy(1.dp),
+                .clip(shape)
+                .background(colors.surface)
+                .cardDecoration()
+                .border(1.dp, colors.divider, shape)
+                .padding(horizontal = 14.dp, vertical = 3.dp),
             content = content,
         )
     }
@@ -618,13 +684,12 @@ private fun SettingsRow(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .background(colors.card)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .heightIn(min = 56.dp)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(vertical = 8.dp),
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = AppTheme.typography.subtitle, color = colors.textPrimary)
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(title, style = AppTheme.typography.subtitle.copy(fontWeight = FontWeight.Medium), color = colors.textPrimary)
             if (subtitle != null) {
                 Text(subtitle, style = AppTheme.typography.category, color = colors.textSecondary)
             }
@@ -643,16 +708,7 @@ private fun SettingsValue(text: String) {
 
 @Composable
 private fun SettingsAction(text: String) {
-    val colors = AppTheme.colors
-    Text(
-        text,
-        style = AppTheme.typography.chip,
-        color = colors.primary,
-        modifier = Modifier
-            .clip(RoundedCornerShape(50))
-            .border(1.dp, colors.primary, RoundedCornerShape(50))
-            .padding(horizontal = 14.dp, vertical = 6.dp),
-    )
+    Text(text, style = AppTheme.typography.button, color = AppTheme.colors.primary)
 }
 
 @Composable

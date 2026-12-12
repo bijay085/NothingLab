@@ -15,10 +15,19 @@ import android.os.Looper
 import android.os.Message
 import android.os.Messenger
 import android.os.PowerManager
+import android.os.SystemClock
 import android.service.notification.NotificationListenerService
 import android.util.Log
 import com.nothing.ketchum.GlyphMatrixManager
 import com.nothing.ketchum.GlyphToy
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * The Always-on Glyph Toy. Each tick picks what belongs on the matrix, in this order:
@@ -35,10 +44,15 @@ class GlyphToyService : Service() {
     private val store by lazy(LazyThreadSafetyMode.NONE) { PatternStore(applicationContext) }
     private var manager: GlyphMatrixManager? = null
     private var registered = false
+    private var registeredPhone3 = false
     private var listening = false
     private var receiverRegistered = false
     private var activeAnimationId: String? = null
     private var animationPlayer: GlyphAnimationPlayer? = null
+    private val animationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var animationLoad: Job? = null
+    private var loadingAnimationId: String? = null
+    private var observedNotification: Pair<String, Long>? = null
 
     /** Animations that failed to load since the last settings change; skipped instead of retried every tick. */
     private val brokenAnimations = HashSet<String>()
@@ -50,6 +64,7 @@ class GlyphToyService : Service() {
     /** Scheduled trigger, re-checked at most every few seconds (it only changes on minute boundaries). */
     private var trigger: String? = null
     private var triggerCheckedAt = 0L
+    private var triggerBoundaryAt: Long? = null
 
     /** Last frame sent to the matrix, to skip identical re-sends. Null forces the next send. */
     private var lastSentFrame: IntArray? = null
@@ -64,15 +79,14 @@ class GlyphToyService : Service() {
 
     private fun activeTrigger(now: Long): String? {
         if (triggerCheckedAt == 0L || now - triggerCheckedAt >= TRIGGER_CACHE_MS) {
-            trigger = store.activeTriggerId()
+            trigger = store.activeTriggerId(now, excluded = brokenAnimations)
             triggerCheckedAt = now
         }
-        return trigger?.takeIf { it !in brokenAnimations }
+        return trigger
     }
 
     /**
-     * Wakes only when the matrix can change: the next animation frame, the charging blink, once
-     * a second during a notification or trigger, or the next minute for a still design.
+     * Wakes for the next animation frame, charging blink, override boundary, or minute tick.
      */
     private val tick = object : Runnable {
         override fun run() {
@@ -83,7 +97,12 @@ class GlyphToyService : Service() {
                 return
             }
             val now = System.currentTimeMillis()
-            val notification = store.activeNotificationId(now)?.takeIf { it !in brokenAnimations }
+            if (triggerBoundaryAt?.let { now >= it } == true) {
+                triggerCheckedAt = 0L
+                scheduleTriggerAlarm(now)
+            }
+            val notificationUntil = store.notificationUntil
+            val notification = store.activeNotificationId(now, notificationUntil)?.takeIf { it !in brokenAnimations }
             val trigger = if (notification == null) activeTrigger(now) else null
             val charging = notification == null && (trigger == null || !PatternStore.triggerBlocksCharging(trigger)) &&
                 store.chargingTriggerActive(batteryState)
@@ -94,12 +113,15 @@ class GlyphToyService : Service() {
             } else {
                 show(override, store.selectedId)
             }
-            val delay = when {
+            val frameDelay = when {
                 charging -> CHARGING_BLINK_MS
-                player != null && !player.isStatic -> player.millisUntilNextFrame(now).coerceAtLeast(MIN_FRAME_MS)
-                override != null -> OVERRIDE_CHECK_MS
+                player != null && !player.isStatic ->
+                    player.millisUntilNextFrame(SystemClock.elapsedRealtime()).coerceAtLeast(MIN_FRAME_MS)
                 else -> millisUntilNextMinute(now)
             }
+            val notificationDelay = if (notification == null) Long.MAX_VALUE else notificationUntil - now
+            val triggerDelay = triggerBoundaryAt?.minus(now) ?: Long.MAX_VALUE
+            val delay = minOf(frameDelay, notificationDelay, triggerDelay).coerceAtLeast(1L)
             // A still design is re-sent on its minute tick: the system can blank the matrix
             // (screen off/on, AOD) without telling us, and an unchanged frame is otherwise skipped.
             if (delay >= MINUTE_MS / 2) lastSentFrame = null
@@ -111,11 +133,11 @@ class GlyphToyService : Service() {
         MINUTE_MS - (now % MINUTE_MS) + MINUTE_ALIGN_SLACK_MS
 
     /**
-     * Re-resolves and repaints right now (not posted: from an alarm or broadcast the CPU may
-     * sleep again before a posted tick runs), even if the frame looks unchanged.
+     * Re-resolves immediately so a broadcast can update the matrix before the CPU goes back to sleep.
+     * Force a repaint only when the system may have cleared the matrix.
      */
-    private fun restartTick() {
-        lastSentFrame = null
+    private fun restartTick(forceFrame: Boolean = true) {
+        if (forceFrame) lastSentFrame = null
         tickHandler.removeCallbacks(tick)
         tick.run()
     }
@@ -136,8 +158,9 @@ class GlyphToyService : Service() {
      * with the screen off instead of waiting for the next AOD event. Exact when the phone allows
      * exact alarms, otherwise Android may deliver it a little late in deep sleep.
      */
-    private fun scheduleTriggerAlarm() {
-        val at = store.nextTriggerChangeAt()
+    private fun scheduleTriggerAlarm(now: Long = System.currentTimeMillis()) {
+        val at = store.nextTriggerChangeAt(now)
+        triggerBoundaryAt = at
         if (at == null) {
             alarmManager.cancel(triggerAlarm)
             return
@@ -151,8 +174,15 @@ class GlyphToyService : Service() {
     }
 
     private fun resetAnimation() {
+        cancelAnimationLoad()
         activeAnimationId = null
         animationPlayer = null
+    }
+
+    private fun cancelAnimationLoad() {
+        animationLoad?.cancel()
+        animationLoad = null
+        loadingAnimationId = null
     }
 
     /** Drops everything derived from settings, after a setting changed. */
@@ -171,15 +201,14 @@ class GlyphToyService : Service() {
                     // While charging this arrives every few seconds; only a real change matters.
                     if (charging != chargingShown) {
                         chargingShown = charging
-                        resetAnimation()
-                        restartTick()
+                        restartTick(forceFrame = false)
                     }
                 }
                 Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT -> restartTick()
-                ACTION_TRIGGER_EDGE -> {
-                    triggerCheckedAt = 0L // the 5 s cache may still hold the old trigger
-                    restartTick()
+                ACTION_TRIGGER_EDGE, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> {
+                    triggerCheckedAt = 0L
                     scheduleTriggerAlarm()
+                    restartTick(forceFrame = false)
                 }
             }
         }
@@ -187,12 +216,16 @@ class GlyphToyService : Service() {
 
     private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         when (key) {
-            // Written together with the notification's end time, which is handled below.
-            PatternStore.KEY_NOTIFICATION_ID, PatternStore.KEY_FOREGROUND_PREVIEW_PID,
-            PatternStore.KEY_FAVORITE_GLYPHS -> Unit
-            PatternStore.KEY_FOREGROUND_PREVIEW -> {
-                // The app's preview may have changed what's shown; repaint when it hands back.
-                if (!store.foregroundPreviewActive) restartTick()
+            PatternStore.KEY_FAVORITE_GLYPHS, PatternStore.KEY_PERSONAL_PHONE3 -> Unit
+            PatternStore.KEY_FOREGROUND_PREVIEW, PatternStore.KEY_FOREGROUND_PREVIEW_PID -> {
+                if (store.foregroundPreviewActive) {
+                    // The SDK has one process-wide manager and callback. Release our binding before the app takes it.
+                    if (manager != null) disconnect(clearMatrix = false)
+                } else if (manager == null) {
+                    connect()
+                } else {
+                    restartTick()
+                }
             }
             PatternStore.KEY_MATRIX_MODEL -> {
                 // The other phone's matrix needs its own registration.
@@ -200,25 +233,58 @@ class GlyphToyService : Service() {
                 disconnect()
                 connect()
             }
-            PatternStore.KEY_NOTIFICATION_UNTIL -> {
-                // Keep the CPU awake for the notification, or its animation freezes once the
-                // phone goes back to sleep with the screen off. Released by timeout, or right
-                // away when the notification was cleared early.
-                if (store.activeNotificationId() != null) {
-                    wakeLock.acquire(PatternStore.NOTIFICATION_DURATION_MS + WAKE_LOCK_SLACK_MS)
-                } else if (wakeLock.isHeld) {
-                    wakeLock.release()
+            PatternStore.KEY_NOTIFICATION_ID, PatternStore.KEY_NOTIFICATION_UNTIL -> {
+                syncNotification()
+            }
+            PatternStore.KEY_BRIGHTNESS, PatternStore.KEY_SELECTED, PatternStore.KEY_CUSTOM -> {
+                restartTick(forceFrame = false)
+            }
+            PatternStore.KEY_PERSONAL_ANIMATION, PatternStore.KEY_CUSTOM_ANIMATION_REVISION -> {
+                reloadAnimation("custom_animation")
+                restartTick(forceFrame = false)
+            }
+            else -> when {
+                key?.startsWith(PatternStore.KEY_NOTIFICATION_LAST_PREFIX) == true -> Unit
+                key?.startsWith(PatternStore.KEY_VARIANT_PREFIX) == true -> {
+                    reloadAnimation(key.removePrefix(PatternStore.KEY_VARIANT_PREFIX))
+                    restartTick(forceFrame = false)
                 }
-                resetAnimation() // a new notification starts from its first frame
-                restartTick()
+                else -> {
+                    chargingShown = store.chargingTriggerActive(batteryState)
+                    triggerCheckedAt = 0L
+                    brokenAnimations.clear()
+                    scheduleTriggerAlarm()
+                    restartTick(forceFrame = false)
+                }
             }
-            // Any other setting (design, brightness, triggers, alerts, variants) may change the frame.
-            else -> if (key?.startsWith(PatternStore.KEY_NOTIFICATION_LAST_PREFIX) != true) {
-                chargingShown = store.chargingTriggerActive(batteryState)
-                resetAll()
-                restartTick()
-                scheduleTriggerAlarm() // a trigger's times or on/off may have changed
-            }
+        }
+    }
+
+    private fun syncNotification() {
+        val until = store.notificationUntil
+        val alert = store.activeNotificationId(until = until)?.let { it to until }
+        if (alert == observedNotification) return
+        val previousId = observedNotification?.first
+        observedNotification = alert
+        val id = alert?.first
+        updateNotificationWakeLock(id)
+        if (id != null && id == previousId && (activeAnimationId == id || loadingAnimationId == id)) resetAnimation()
+        restartTick(forceFrame = false)
+    }
+
+    private fun reloadAnimation(id: String) {
+        brokenAnimations.remove(id)
+        triggerCheckedAt = 0L
+        if (activeAnimationId == id || loadingAnimationId == id) resetAnimation()
+    }
+
+    private fun updateNotificationWakeLock(notification: String?) {
+        if (notification != null) {
+            val remaining = (store.notificationUntil - System.currentTimeMillis())
+                .coerceIn(0L, PatternStore.NOTIFICATION_DURATION_MS)
+            if (remaining > 0L) wakeLock.acquire(remaining + WAKE_LOCK_SLACK_MS)
+        } else if (wakeLock.isHeld) {
+            wakeLock.release()
         }
     }
 
@@ -226,10 +292,15 @@ class GlyphToyService : Service() {
         override fun onServiceConnected(name: ComponentName?) {
             val current = manager ?: return
             try {
-                registered = current.register(GlyphDevice.registerId(store))
+                registeredPhone3 = GlyphDevice.isPhone3(store)
+                registered = current.register(GlyphDevice.registerId(registeredPhone3))
                 if (registered) {
-                    restartTick()
                     scheduleTriggerAlarm()
+                    val until = store.notificationUntil
+                    val id = store.activeNotificationId(until = until)
+                    observedNotification = id?.let { it to until }
+                    updateNotificationWakeLock(id)
+                    restartTick()
                 } else {
                     Log.e(TAG, "Phone rejected Glyph Matrix registration")
                 }
@@ -268,6 +339,8 @@ class GlyphToyService : Service() {
             val filter = IntentFilter(Intent.ACTION_BATTERY_CHANGED).apply {
                 addAction(Intent.ACTION_SCREEN_ON)
                 addAction(Intent.ACTION_USER_PRESENT)
+                addAction(Intent.ACTION_TIME_CHANGED)
+                addAction(Intent.ACTION_TIMEZONE_CHANGED)
                 addAction(ACTION_TRIGGER_EDGE)
             }
             // ACTION_BATTERY_CHANGED is sticky, so registration returns the current state.
@@ -285,6 +358,7 @@ class GlyphToyService : Service() {
     }
 
     private fun connect() {
+        if (manager != null || store.foregroundPreviewActive) return
         try {
             manager = GlyphMatrixManager.getInstance(applicationContext).also { it.init(callback) }
         } catch (e: Exception) {
@@ -293,23 +367,24 @@ class GlyphToyService : Service() {
         }
     }
 
-    private fun disconnect() {
+    private fun disconnect(clearMatrix: Boolean = true) {
         tickHandler.removeCallbacks(tick)
         val current = manager
         manager = null
         registered = false
         lastSentFrame = null
-        if (current != null) try {
-            current.turnOff()
-            current.unInit()
-        } catch (e: Exception) {
-            Log.w(TAG, "Glyph cleanup failed", e)
+        if (current != null) {
+            if (clearMatrix) {
+                runCatching { current.turnOff() }.onFailure { Log.w(TAG, "Could not clear the Glyph", it) }
+            }
+            runCatching { current.unInit() }.onFailure { Log.w(TAG, "Could not disconnect the Glyph", it) }
         }
     }
 
     /** Sends a frame unless it is identical to the one already showing (every send is an IPC). */
     private fun send(frame: IntArray) {
         val current = manager ?: return
+        if (registeredPhone3 != GlyphDevice.isPhone3(store)) return
         if (lastSentFrame?.contentEquals(frame) == true) return
         try {
             current.setMatrixFrame(frame)
@@ -336,36 +411,68 @@ class GlyphToyService : Service() {
      * Returns the animation player in use, or null for the still pixel-editor design.
      */
     private fun show(override: String?, selected: String): GlyphAnimationPlayer? {
-        if (override != null) animationFor(override)?.let { return it }
+        if (override != null) {
+            animationFor(override)?.let { return it }
+            if (loadingAnimationId == override) return null
+        }
         if (selected != "custom") {
             if (GlyphPatterns.isLive(selected)) {
                 showClock()
                 return null
             }
             animationFor(selected)?.let { return it }
+            if (loadingAnimationId == selected) return null
         }
         resetAnimation()
         send(GlyphRenderer.patternFrame(store.custom(), store))
         return null
     }
 
-    /** Shows the current frame of animation [id]; null if it can't be loaded (then marked broken). */
+    /** Keeps the last frame visible while work for the higher-priority animation is pending. */
     private fun animationFor(id: String): GlyphAnimationPlayer? {
         if (id in brokenAnimations) return null
-        val now = System.currentTimeMillis()
-        val player = animationPlayer?.takeIf { activeAnimationId == id } ?: try {
-            GlyphAnimationPlayer(GlyphAnimationCatalog.load(this, id)).also {
-                it.reset(now)
-                activeAnimationId = id
-                animationPlayer = it
+        val player = animationPlayer?.takeIf { activeAnimationId == id }
+        if (player != null) {
+            val frame = GlyphRenderer.animationFrame(player.frameAt(SystemClock.elapsedRealtime()), store)
+            if (frame != null) {
+                if (loadingAnimationId != null) cancelAnimationLoad()
+                send(frame)
+                return player
             }
-        } catch (e: Exception) {
-            Log.e(TAG, "Glyph animation $id could not be loaded; showing the next one in line", e)
-            brokenAnimations += id
-            return null
+            resetAnimation()
         }
-        send(GlyphRenderer.animationFrame(player.frameAt(now), store))
-        return player
+        if (loadingAnimationId == id) return null
+        cancelAnimationLoad()
+        loadingAnimationId = id
+        val phone3 = GlyphDevice.isPhone3(store)
+        val personalId = store.activePersonalAnimationId.takeIf { id == "custom_animation" }
+        animationLoad = animationScope.launch {
+            val loaded = try {
+                withContext(Dispatchers.IO) {
+                    GlyphAnimationPlayer(GlyphAnimationCatalog.load(applicationContext, id))
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Glyph animation $id could not be loaded", e)
+                null
+            }
+            loadingAnimationId = null
+            animationLoad = null
+            if (GlyphDevice.isPhone3(store) == phone3 &&
+                (id != "custom_animation" || store.activePersonalAnimationId == personalId)) {
+                if (loaded == null) {
+                    brokenAnimations += id
+                    triggerCheckedAt = 0L
+                } else {
+                    activeAnimationId = id
+                    animationPlayer = loaded
+                }
+            }
+            // A notification or trigger may have ended while loading.
+            restartTick(forceFrame = false)
+        }
+        return null
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
@@ -375,6 +482,7 @@ class GlyphToyService : Service() {
 
     override fun onDestroy() {
         cleanup()
+        animationScope.cancel()
         super.onDestroy()
     }
 
@@ -390,6 +498,8 @@ class GlyphToyService : Service() {
             receiverRegistered = false
         }
         batteryState = null
+        observedNotification = null
+        triggerBoundaryAt = null
         alarmManager.cancel(triggerAlarm)
         if (wakeLock.isHeld) wakeLock.release()
         disconnect()
@@ -397,7 +507,6 @@ class GlyphToyService : Service() {
 
     private companion object {
         const val TAG = "PersonalGlyphToy"
-        const val OVERRIDE_CHECK_MS = 1000L
         const val MIN_FRAME_MS = 16L
         const val TRIGGER_CACHE_MS = 5_000L
         const val CHARGING_BLINK_MS = 500L

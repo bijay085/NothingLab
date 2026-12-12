@@ -114,7 +114,6 @@ fun MainScreen(
                 onFavoriteClick = onFavoriteClick,
                 onAddToHomeClick = onAddToHomeClick,
                 onCustomizeClick = onCustomizeClick,
-                installedTypeCount = installedWidgets.size,
                 installedInstanceCount = installedCounts.values.sum(),
                 recentCount = recentWidgets.size,
                 favoriteCount = favoriteWidgets.size,
@@ -188,7 +187,6 @@ fun MainScreen(
                 LaunchedEffect(current) { destination = AppDestination.Library }
             } else {
                 val close = { destination = customizeReturn }
-                BackHandler(onBack = close)
                 SpecialDestinationHost(scrollable = false, applyTopInset = applyTopInset) {
                     if (current.widgetId == WidgetCatalog.ID_RECTANGULAR_CLOCK) {
                         CustomizeRectangularClockScreen(onBack = close, onAddToHome = { onAddToHomeClick(widget) })

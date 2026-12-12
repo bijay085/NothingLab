@@ -3,6 +3,8 @@ package com.phoenix.nothingwidget.ui.components
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.background
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
@@ -140,6 +142,7 @@ fun LazyListScope.widgetListItems(
         }
     }
 }
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun WidgetRow(
     widget: WidgetItem,
@@ -176,7 +179,7 @@ private fun WidgetRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(onClick = onClick)
+                .combinedClickable(onClick = onClick, onLongClick = onEdit)
                 .padding(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -185,7 +188,7 @@ private fun WidgetRow(
                 contentDescription = "${widget.name} preview",
                 size = 56.dp,
                 circular = widget.previewCircular,
-                onClick = onClick,
+                onClick = null,
             )
             Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {

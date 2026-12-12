@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.media.RingtoneManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
@@ -27,8 +28,18 @@ class FocusSessionWidgetReceiver : AppWidgetProvider() {
     }
 
     override fun onDeleted(context: Context, ids: IntArray) {
-        ids.forEach { FocusSessionStateStore.remove(context, it) }
-        cancelCompletionAlarm(context)
+        runWidgetWork(TAG) { ids.forEach { FocusSessionStateStore.remove(context, it) } }
+    }
+
+    override fun onDisabled(context: Context) {
+        runWidgetWork(TAG) {
+            val manager = AppWidgetManager.getInstance(context)
+            val provider = ComponentName(context, FocusSessionWidgetReceiver::class.java)
+            if (manager.getAppWidgetIds(provider).isEmpty()) {
+                cancelCompletionAlarm(context)
+                FocusSessionStateStore.remove(context, AppWidgetManager.INVALID_APPWIDGET_ID)
+            }
+        }
     }
 
     private fun toggle(context: Context) {
@@ -36,7 +47,11 @@ class FocusSessionWidgetReceiver : AppWidgetProvider() {
         val durationMs = configuredDurationMs(context)
         val state = FocusSessionStateStore.read(context, id, durationMs)
         if (state.running) {
-            val remaining = (state.endAtMs - SystemClock.elapsedRealtime()).coerceAtLeast(0L)
+            val remaining = state.endAtMs - SystemClock.elapsedRealtime()
+            if (remaining <= 0L) {
+                complete(context)
+                return
+            }
             cancelCompletionAlarm(context)
             FocusSessionStateStore.save(
                 context,
@@ -62,11 +77,7 @@ class FocusSessionWidgetReceiver : AppWidgetProvider() {
 
     private fun reset(context: Context) {
         cancelCompletionAlarm(context)
-        FocusSessionStateStore.save(
-            context,
-            AppWidgetManager.INVALID_APPWIDGET_ID,
-            FocusSessionStateStore.State(configuredDurationMs(context), 0L, false),
-        )
+        FocusSessionStateStore.remove(context, AppWidgetManager.INVALID_APPWIDGET_ID)
         FocusSessionRenderer.renderAll(context)
     }
 

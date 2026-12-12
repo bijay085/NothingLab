@@ -82,8 +82,8 @@ abstract class WidgetConfigActivity : ComponentActivity() {
                             widgetName = widgetName,
                             previewCircular = previewCircular,
                             customization = customization,
-                            onBack = ::finishWithOk,
-                            onApplied = ::finishWithOk,
+                            onBack = { finishWithOk() },
+                            onApplied = { finishWithOk(refresh = false) },
                         )
                     }
                 }
@@ -94,10 +94,12 @@ abstract class WidgetConfigActivity : ComponentActivity() {
     private fun resultIntent(): Intent =
         Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
 
-    private fun finishWithOk() {
-        // Ensure the (possibly just-added) widget renders with the saved style.
-        val app = applicationContext
-        launchWidgetWork("WidgetConfig") { customization.refresh(app) }
+    private fun finishWithOk(refresh: Boolean = true) {
+        if (refresh) {
+            // The launcher may have just created a widget using the existing style.
+            val app = applicationContext
+            launchWidgetWork("WidgetConfig") { customization.refresh(app) }
+        }
         setResult(RESULT_OK, resultIntent())
         finish()
     }

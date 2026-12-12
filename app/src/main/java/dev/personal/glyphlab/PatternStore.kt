@@ -8,7 +8,20 @@ import android.os.BatteryManager
 import android.os.Process
 import java.io.File
 import java.io.IOException
+import java.nio.ByteBuffer
+import java.security.MessageDigest
 import java.util.Calendar
+import java.util.UUID
+import org.json.JSONObject
+
+data class PersonalGlyphAnimation(
+    val id: String,
+    val name: String,
+    val phone3: Boolean,
+    internal val signature: String? = null,
+)
+
+data class PersonalGlyphImport(val entry: PersonalGlyphAnimation, val added: Boolean)
 
 /** Only private on-device preferences. No storage permission or network required. */
 class PatternStore(context: Context) {
@@ -58,60 +71,195 @@ class PatternStore(context: Context) {
     private val customAnimationFile: File
         get() = File(appContext.filesDir, CUSTOM_ANIMATION_FILE)
 
-    init {
-        // One-time migration for installs that stored the JSON in preferences.
-        if (preferences.contains(KEY_CUSTOM_ANIMATION_JSON)) migrateLegacyCustomAnimation()
+    /** In-memory check (no disk access), cheap enough for every Glyph tick. */
+    private val libraryPrefs by lazy {
+        appContext.getSharedPreferences("personal_glyph_library", Context.MODE_PRIVATE)
     }
 
-    /** In-memory check (no disk access), cheap enough for every Glyph tick. */
-    private fun hasCustomAnimation(): Boolean =
-        preferences.contains(KEY_CUSTOM_ANIMATION_REVISION) ||
-            preferences.contains(KEY_CUSTOM_ANIMATION_JSON)
+    val activePersonalAnimationId: String?
+        get() = preferences.getString(KEY_PERSONAL_ANIMATION, null)
+            ?: LEGACY_ANIMATION_ID.takeIf {
+                preferences.contains(KEY_CUSTOM_ANIMATION_REVISION) ||
+                    preferences.contains(KEY_CUSTOM_ANIMATION_JSON)
+            }
+
+    private fun hasCustomAnimation(): Boolean {
+        if (activePersonalAnimationId == null) return false
+        return !preferences.contains(KEY_PERSONAL_PHONE3) ||
+            preferences.getBoolean(KEY_PERSONAL_PHONE3, false) == phone3
+    }
 
     val customAnimationJson: String?
-        get() {
-            if (preferences.contains(KEY_CUSTOM_ANIMATION_JSON)) return migrateLegacyCustomAnimation()
-            if (!preferences.contains(KEY_CUSTOM_ANIMATION_REVISION)) return null
-            return try {
-                customAnimationFile.readText()
-            } catch (_: IOException) {
-                null
-            }
+        get() = synchronized(customAnimationLock) {
+            val id = activePersonalAnimationId ?: return@synchronized null
+            personalAnimationJson(id)
         }
 
-    fun saveCustomAnimation(json: String) {
-        writeCustomAnimationFile(json)
+    fun personalAnimationJson(id: String): String? = synchronized(customAnimationLock) {
+        if (id == LEGACY_ANIMATION_ID) readLegacyAnimation()
+        else readAnimationFile(personalAnimationFile(id))
+    }
+
+    fun personalAnimations(): List<PersonalGlyphAnimation> = synchronized(customAnimationLock) {
+        val saved = libraryPrefs.all.keys.mapNotNull(::readPersonalAnimation)
+        val legacy = if (saved.none { it.id == LEGACY_ANIMATION_ID }) {
+            readLegacyAnimation()?.let { json ->
+                runCatching { GlyphAnimationJson.parseImport(json) }.getOrNull()
+                    ?.let { personalEntry(LEGACY_ANIMATION_ID, it, contentSignature(it)).also(::writePersonalEntry) }
+            }
+        } else null
+        (saved + listOfNotNull(legacy)).sortedBy { it.name }
+    }
+
+    fun saveCustomAnimation(
+        json: String,
+        animation: GlyphAnimation,
+        selectIfCompatible: Boolean = true,
+    ): PersonalGlyphImport = synchronized(customAnimationLock) {
+        val signature = contentSignature(animation)
+        val existing = personalAnimations().firstNotNullOfOrNull { entry ->
+            if (entry.signature == signature && personalAnimationExists(entry.id)) return@firstNotNullOfOrNull entry
+            if (entry.signature != null) return@firstNotNullOfOrNull null
+            val saved = personalAnimationJson(entry.id)?.let { text ->
+                runCatching { GlyphAnimationJson.parseImport(text) }.getOrNull()
+            } ?: return@firstNotNullOfOrNull null
+            val updated = entry.copy(signature = contentSignature(saved))
+            writePersonalEntry(updated)
+            updated.takeIf { it.signature == signature }
+        }
+        val entry = existing ?: personalEntry(UUID.randomUUID().toString(), animation, signature).also {
+            writeCustomAnimationFile(personalAnimationFile(it.id), json)
+            writePersonalEntry(it)
+        }
+        if (selectIfCompatible && entry.phone3 == phone3) selectPersonalAnimation(entry.id)
+        PersonalGlyphImport(entry, added = existing == null)
+    }
+
+    private fun contentSignature(animation: GlyphAnimation): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        digest.update(animation.frames.first().side.toByte())
+        val duration = ByteBuffer.allocate(Long.SIZE_BYTES)
+        val pixels = ByteArray(animation.frames.first().pixels.size)
+        for (frame in animation.frames) {
+            duration.putLong(0, frame.durationMs)
+            digest.update(duration.array())
+            for (index in pixels.indices) pixels[index] = frame.pixels[index].toByte()
+            digest.update(pixels)
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    fun selectPersonalAnimation(id: String): PersonalGlyphAnimation = synchronized(customAnimationLock) {
+        val entry = requireNotNull(readPersonalAnimation(id)) { "Saved Glyph could not be found." }
+        require(entry.phone3 == phone3) { "This Glyph is for a different phone model." }
+        check(personalAnimationExists(id)) { "Saved Glyph file could not be found." }
         preferences.edit {
-            // A new revision value also tells the AOD service to reload when the same id is
-            // re-imported while already selected (the selected id itself doesn't change).
-            putLong(KEY_CUSTOM_ANIMATION_REVISION, System.currentTimeMillis())
+            putString(KEY_PERSONAL_ANIMATION, id)
+            putBoolean(KEY_PERSONAL_PHONE3, entry.phone3)
             putString(KEY_SELECTED, "custom_animation")
         }
+        entry
+    }
+
+    fun renamePersonalAnimation(id: String, name: String) = synchronized(customAnimationLock) {
+        val title = name.trim()
+        require(title.isNotEmpty() && title.length <= PERSONAL_ANIMATION_NAME_LIMIT) { "Enter a valid Glyph name." }
+        val entry = requireNotNull(readPersonalAnimation(id)) { "Saved Glyph could not be found." }
+        writePersonalEntry(entry.copy(name = title))
+    }
+
+    fun removePersonalAnimation(id: String) = synchronized(customAnimationLock) {
+        requireNotNull(readPersonalAnimation(id)) { "Saved Glyph could not be found." }
+        val active = activePersonalAnimationId == id
+        val file = if (id == LEGACY_ANIMATION_ID) customAnimationFile else personalAnimationFile(id)
+        if (file.exists() && !file.delete()) throw IOException("Could not remove the saved Glyph.")
+        preferences.edit {
+            if (id == LEGACY_ANIMATION_ID) {
+                remove(KEY_CUSTOM_ANIMATION_JSON)
+                remove(KEY_CUSTOM_ANIMATION_REVISION)
+            }
+            if (active) {
+                remove(KEY_PERSONAL_ANIMATION)
+                remove(KEY_PERSONAL_PHONE3)
+                if (preferences.getString(KEY_SELECTED, null) == "custom_animation") putString(KEY_SELECTED, "custom")
+            }
+        }
+        libraryPrefs.edit { remove(id) }
+    }
+
+    private fun personalAnimationExists(id: String): Boolean = if (id == LEGACY_ANIMATION_ID) {
+        preferences.contains(KEY_CUSTOM_ANIMATION_JSON) || customAnimationFile.isFile
+    } else personalAnimationFile(id).isFile
+
+    private fun personalEntry(id: String, animation: GlyphAnimation, signature: String): PersonalGlyphAnimation =
+        PersonalGlyphAnimation(
+            id,
+            animation.title.trim().take(PERSONAL_ANIMATION_NAME_LIMIT).ifBlank { "Imported Glyph" },
+            animation.frames.first().side == GlyphFrame.PHONE3_SIDE,
+            signature,
+        )
+
+    private fun readPersonalAnimation(id: String): PersonalGlyphAnimation? =
+        libraryPrefs.getString(id, null)?.let { metadata ->
+            runCatching {
+                val entry = JSONObject(metadata)
+                PersonalGlyphAnimation(
+                    id, entry.getString("name"), entry.getBoolean("phone3"),
+                    entry.optString("signature").takeIf { it.isNotEmpty() },
+                )
+            }.getOrNull()
+        }
+
+    private fun writePersonalEntry(entry: PersonalGlyphAnimation) {
+        libraryPrefs.edit {
+            putString(entry.id, JSONObject()
+                .put("name", entry.name)
+                .put("phone3", entry.phone3)
+                .put("signature", entry.signature)
+                .toString())
+        }
+    }
+
+    private fun personalAnimationFile(id: String): File {
+        require(UUID.fromString(id).toString() == id) { "Invalid saved Glyph ID." }
+        return File(appContext.filesDir, "glyph-$id.json")
+    }
+
+    private fun readLegacyAnimation(): String? {
+        if (preferences.contains(KEY_CUSTOM_ANIMATION_JSON)) {
+            migrateLegacyCustomAnimation()?.let { return it }
+        }
+        if (!preferences.contains(KEY_CUSTOM_ANIMATION_REVISION)) return null
+        return readAnimationFile(customAnimationFile)
+    }
+
+    private fun readAnimationFile(file: File): String? = try {
+        file.readText()
+    } catch (_: IOException) {
+        null
     }
 
     private fun migrateLegacyCustomAnimation(): String? {
-        val legacy = preferences.getString(KEY_CUSTOM_ANIMATION_JSON, null)
-        if (legacy != null) {
-            try {
-                writeCustomAnimationFile(legacy)
-            } catch (_: IOException) {
-                return legacy // keep the preference copy; try again next time
-            }
+        val legacy = preferences.getString(KEY_CUSTOM_ANIMATION_JSON, null) ?: return null
+        try {
+            writeCustomAnimationFile(customAnimationFile, legacy)
+        } catch (_: IOException) {
+            return legacy
         }
         preferences.edit {
             remove(KEY_CUSTOM_ANIMATION_JSON)
-            if (legacy != null) putLong(KEY_CUSTOM_ANIMATION_REVISION, System.currentTimeMillis())
+            putLong(KEY_CUSTOM_ANIMATION_REVISION, System.currentTimeMillis())
         }
         return legacy
     }
 
     /** Write to a temp file, then rename, so a reader never sees a half-written animation. */
-    private fun writeCustomAnimationFile(json: String) {
-        val target = customAnimationFile
-        val temp = File(appContext.filesDir, "$CUSTOM_ANIMATION_FILE.tmp")
-        temp.writeText(json)
-        if (!temp.renameTo(target)) {
-            temp.copyTo(target, overwrite = true)
+    private fun writeCustomAnimationFile(target: File, json: String) {
+        val temp = File.createTempFile("glyph-animation-", ".tmp", target.parentFile)
+        try {
+            temp.writeText(json)
+            if (!temp.renameTo(target)) throw IOException("Could not replace the Glyph animation")
+        } finally {
             temp.delete()
         }
     }
@@ -123,7 +271,13 @@ class PatternStore(context: Context) {
         id in GlyphPatterns.notificationIds && preferences.getBoolean(alertsKey(id), true)
 
     fun setNotificationAlertsEnabled(id: String, enabled: Boolean) {
-        if (id in GlyphPatterns.notificationIds) preferences.edit { putBoolean(alertsKey(id), enabled) }
+        if (id !in GlyphPatterns.notificationIds) return
+        preferences.edit {
+            putBoolean(alertsKey(id), enabled)
+            if (!enabled && preferences.getString(KEY_NOTIFICATION_ID, null) == id) {
+                putLong(KEY_NOTIFICATION_UNTIL, 0L)
+            }
+        }
     }
 
     /**
@@ -142,8 +296,8 @@ class PatternStore(context: Context) {
         }
     }
 
-    /** When notification Glyph [id] last started showing, or 0 if never. */
-    fun notificationLastShownAt(id: String): Long =
+    /** When the most recent eligible alert for [id] arrived, or 0 if never. */
+    fun notificationLastAlertAt(id: String): Long =
         preferences.getLong(KEY_NOTIFICATION_LAST_PREFIX + id, 0L)
 
     /** Stops notification Glyph [id] early (the user opened or cleared the message). */
@@ -151,10 +305,14 @@ class PatternStore(context: Context) {
         if (activeNotificationId() == id) preferences.edit { putLong(KEY_NOTIFICATION_UNTIL, 0L) }
     }
 
-    /** The notification Glyph showing right now, or null. */
-    fun activeNotificationId(now: Long = System.currentTimeMillis()): String? {
-        if (preferences.getLong(KEY_NOTIFICATION_UNTIL, 0L) <= now) return null
-        return preferences.getString(KEY_NOTIFICATION_ID, null)?.takeIf { notificationAlertsEnabled(it) }
+    val notificationUntil: Long get() = preferences.getLong(KEY_NOTIFICATION_UNTIL, 0L)
+
+    /** The newest eligible notification Glyph that still has playback time. */
+    fun activeNotificationId(now: Long = System.currentTimeMillis(), until: Long = notificationUntil): String? {
+        if (until <= now) return null
+        return preferences.getString(KEY_NOTIFICATION_ID, null)?.takeIf {
+            notificationAlertsEnabled(it) && GlyphAnimationCatalog.isAvailable(it, phone3)
+        }
     }
 
     // ---- Triggers -----------------------------------------------------------------------------
@@ -194,12 +352,15 @@ class PatternStore(context: Context) {
      * The scheduled trigger that should show now: the first, in priority order, that is on, in
      * one of its time windows today, and has a file for this phone's matrix. Null if none.
      */
-    fun activeTriggerId(): String? {
-        val now = Calendar.getInstance()
-        val minutes = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
-        val today = (now.get(Calendar.DAY_OF_WEEK) + 5) % 7 // Calendar: Sunday = 1 -> Monday = 0
+    fun activeTriggerId(
+        now: Long = System.currentTimeMillis(),
+        excluded: Set<String> = emptySet(),
+    ): String? {
+        val clock = Calendar.getInstance().apply { timeInMillis = now }
+        val minutes = clock.get(Calendar.HOUR_OF_DAY) * 60 + clock.get(Calendar.MINUTE)
+        val today = (clock.get(Calendar.DAY_OF_WEEK) + 5) % 7 // Calendar: Sunday = 1 -> Monday = 0
         return SCHEDULED_TRIGGERS.keys.firstOrNull { id ->
-            triggerEnabled(id) &&
+            id !in excluded && triggerEnabled(id) &&
                 windowsActive(triggerSetting(id), triggerDays(id), minutes, today) &&
                 GlyphAnimationCatalog.isAvailable(id, phone3)
         }
@@ -294,7 +455,12 @@ class PatternStore(context: Context) {
         /** Legacy: the JSON used to be stored here; migrated to [CUSTOM_ANIMATION_FILE]. */
         const val KEY_CUSTOM_ANIMATION_JSON = "custom_animation_json"
         const val KEY_CUSTOM_ANIMATION_REVISION = "custom_animation_revision"
+        const val KEY_PERSONAL_ANIMATION = "personal_animation"
+        const val KEY_PERSONAL_PHONE3 = "personal_animation_phone3"
+        const val PERSONAL_ANIMATION_NAME_LIMIT = 80
+        private const val LEGACY_ANIMATION_ID = "legacy"
         private const val CUSTOM_ANIMATION_FILE = "custom_animation.json"
+        private val customAnimationLock = Any()
         const val KEY_NOTIFICATION_ID = "notification_id"
         const val KEY_NOTIFICATION_UNTIL = "notification_until"
         const val KEY_NOTIFICATION_LAST_PREFIX = "notification_last_"

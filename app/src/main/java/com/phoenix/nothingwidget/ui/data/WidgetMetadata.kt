@@ -26,8 +26,6 @@ data class WidgetMetadata(
     val tags: List<String>,
 ) {
     companion object {
-        val Empty = WidgetMetadata(description = "", tags = emptyList())
-
         fun read(context: Context, @XmlRes xmlResId: Int): WidgetMetadata {
             var description = ""
             val tags = mutableListOf<String>()

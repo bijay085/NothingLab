@@ -138,6 +138,9 @@ object GlyphPatterns {
         Entry("gen_hero_web", "Spider Web", "Animations"),
         Entry("gen_hero_bat", "Bat", "Animations"),
         Entry("gen_hero_reactor", "Reactor", "Animations"),
+        Entry("gen_lighthouse", "Lighthouse", "Animations"),
+        Entry("gen_jellyfish", "Jellyfish", "Animations"),
+        Entry("gen_night_train", "Night Train", "Animations"),
     )
 
     /**

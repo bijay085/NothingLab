@@ -1,6 +1,7 @@
 package com.phoenix.nothingwidget.widgets.weather
 
 import org.json.JSONObject
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -28,6 +29,9 @@ object OpenMeteoWeatherClient {
             requestMethod = "GET"
         }
         try {
+            val status = connection.responseCode
+            if (status == 408 || status == 429 || status in 500..599) throw IOException("Weather server returned HTTP $status")
+            check(status in 200..299) { "Weather request failed with HTTP $status" }
             val body = connection.inputStream.bufferedReader().use { it.readText() }
             val current = JSONObject(body).getJSONObject("current")
             return CurrentWeather(

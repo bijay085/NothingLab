@@ -26,7 +26,7 @@ object CalendarCustomization : WidgetCustomization {
     override val elementSpecs: List<ElementSpec> = emptyList()
 
     override fun previewViews(context: Context, config: WidgetCustomizationConfig): RemoteViews =
-        CalendarRenderer.build(context, config)
+        CalendarRenderer.build(context, config, interactive = false)
 
     override fun refresh(context: Context) = CalendarRenderer.renderAll(context)
 }

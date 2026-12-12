@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,7 +27,6 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -54,7 +54,7 @@ fun ElementColorPicker(
     onColorChange: (Int) -> Unit,
 ) {
     var showAdvanced by remember { mutableStateOf(false) }
-    val customSelected = presets.none { sameRgb(it.color, color) }
+    val customSelected = presets.none { it.color == color }
 
     Row(
         modifier = Modifier
@@ -66,7 +66,7 @@ fun ElementColorPicker(
             ColorPresetChip(
                 label = choice.label,
                 swatch = choice.color,
-                selected = sameRgb(choice.color, color),
+                selected = choice.color == color,
                 onClick = { onColorChange(choice.color) },
             )
         }
@@ -96,43 +96,19 @@ private fun AdvancedColorPickerDialog(
 ) {
     val colors = AppTheme.colors
     val typography = AppTheme.typography
-    val hsv = remember { FloatArray(3) }
+    val hsv = remember(color) { FloatArray(3).also { AndroidColor.colorToHSV(color, it) } }
+    var hue by remember(color) { mutableFloatStateOf(hsv[0]) }
+    var saturation by remember(color) { mutableFloatStateOf(hsv[1]) }
+    var brightness by remember(color) { mutableFloatStateOf(hsv[2]) }
+    var alpha by remember(color) { mutableStateOf(AndroidColor.alpha(color)) }
+    var hexText by remember(color) { mutableStateOf(toHex(color)) }
 
-    // Seed once from the incoming color. Near-black / gray need a lift or Hue
-    // changes look like a no-op (HSV with V=0 is always black).
-    val initial = remember(color) {
-        AndroidColor.colorToHSV(color or 0xFF000000.toInt(), hsv)
-        var h = hsv[0]
-        var s = hsv[1]
-        var v = hsv[2]
-        if (v < 0.08f) {
-            // Opened from Black: start on a vivid hue so sliders do something.
-            h = if (h.isNaN()) 0f else h
-            s = 1f
-            v = 1f
-        } else if (s < 0.08f) {
-            // Opened from White / gray: give Saturation room to move.
-            s = 1f
-        }
-        Triple(h, s, v)
-    }
-    var hue by remember { mutableFloatStateOf(initial.first) }
-    var saturation by remember { mutableFloatStateOf(initial.second) }
-    var brightness by remember { mutableFloatStateOf(initial.third) }
-    var hexText by remember { mutableStateOf(toHex(AndroidColor.HSVToColor(floatArrayOf(hue, saturation, brightness)))) }
-
-    fun emit(h: Float = hue, s: Float = saturation, v: Float = brightness) {
-        val next = AndroidColor.HSVToColor(floatArrayOf(h, s, v)) or 0xFF000000.toInt()
-        hexText = toHex(next)
-        onColorChange(next)
+    fun updateHex() {
+        hexText = toHex(AndroidColor.HSVToColor(alpha, floatArrayOf(hue, saturation, brightness)))
     }
 
-    // Push the lifted starting color once so preview / widget match the sliders.
-    LaunchedEffect(Unit) {
-        emit()
-    }
-
-    val preview = Color(AndroidColor.HSVToColor(floatArrayOf(hue, saturation, brightness)))
+    val parsed = parseHex(hexText)
+    val preview = Color(parsed ?: AndroidColor.HSVToColor(alpha, floatArrayOf(hue, saturation, brightness)))
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -141,7 +117,7 @@ private fun AdvancedColorPickerDialog(
         },
         text = {
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Row(
@@ -158,21 +134,19 @@ private fun AdvancedColorPickerDialog(
                     HexField(
                         value = hexText,
                         onValueChange = { raw ->
-                            val cleaned = raw.filter { it.isLetterOrDigit() }.take(6).uppercase()
-                            hexText = cleaned
-                            if (cleaned.length == 6) {
-                                runCatching {
-                                    val parsed = AndroidColor.parseColor("#$cleaned")
-                                    AndroidColor.colorToHSV(parsed, hsv)
-                                    hue = hsv[0]
-                                    saturation = hsv[1]
-                                    brightness = hsv[2]
-                                    onColorChange(parsed)
-                                }
+                            hexText = raw.trim().removePrefix("#").take(8).uppercase()
+                            parseHex(hexText)?.let { value ->
+                                AndroidColor.colorToHSV(value, hsv)
+                                hue = hsv[0]
+                                saturation = hsv[1]
+                                brightness = hsv[2]
+                                alpha = AndroidColor.alpha(value)
                             }
                         },
                     )
                 }
+
+                Text("Enter 6 RGB or 8 ARGB hex digits.", style = typography.tag, color = colors.textMuted)
 
                 SliderRow(label = "Hue") {
                     Box(contentAlignment = Alignment.Center) {
@@ -188,10 +162,7 @@ private fun AdvancedColorPickerDialog(
                             value = hue,
                             onValueChange = {
                                 hue = it
-                                // Hue is invisible at V≈0 or S≈0: keep color lively.
-                                if (brightness < 0.15f) brightness = 1f
-                                if (saturation < 0.15f) saturation = 1f
-                                emit(h = it, s = saturation, v = brightness)
+                                updateHex()
                             },
                             valueRange = 0f..360f,
                             colors = SliderDefaults.colors(
@@ -208,7 +179,7 @@ private fun AdvancedColorPickerDialog(
                         value = saturation,
                         onValueChange = {
                             saturation = it
-                            emit(s = it)
+                            updateHex()
                         },
                         valueRange = 0f..1f,
                         colors = SliderDefaults.colors(
@@ -224,7 +195,7 @@ private fun AdvancedColorPickerDialog(
                         value = brightness,
                         onValueChange = {
                             brightness = it
-                            emit(v = it)
+                            updateHex()
                         },
                         valueRange = 0f..1f,
                         colors = SliderDefaults.colors(
@@ -237,10 +208,15 @@ private fun AdvancedColorPickerDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(text = "Done", color = colors.primary)
-            }
+            TextButton(
+                enabled = parsed != null,
+                onClick = {
+                    parsed?.let(onColorChange)
+                    onDismiss()
+                },
+            ) { Text("Done") }
         },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
         containerColor = colors.card,
     )
 }
@@ -272,7 +248,7 @@ private fun ColorPresetChip(
             modifier = Modifier
                 .size(16.dp)
                 .clip(CircleShape)
-                .background(Color(swatch or 0xFF000000.toInt()))
+                .background(Color(swatch))
                 .border(1.dp, colors.textMuted, CircleShape),
         )
         Spacer(modifier = Modifier.width(8.dp))
@@ -322,9 +298,13 @@ private fun SliderRow(label: String, content: @Composable () -> Unit) {
     }
 }
 
-private fun sameRgb(a: Int, b: Int): Boolean = (a and 0xFFFFFF) == (b and 0xFFFFFF)
+private fun parseHex(text: String): Int? {
+    if (text.length != 6 && text.length != 8) return null
+    return runCatching { AndroidColor.parseColor("#$text") }.getOrNull()
+}
 
-private fun toHex(color: Int): String = "%06X".format(color and 0xFFFFFF)
+private fun toHex(color: Int): String =
+    if (AndroidColor.alpha(color) == 255) "%06X".format(color and 0xFFFFFF) else "%08X".format(color)
 
 private val HUE_STOPS = listOf(
     Color(0xFFFF0000),

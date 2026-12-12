@@ -3,6 +3,7 @@ package dev.personal.glyphlab
 import android.content.Context
 import androidx.core.content.edit
 import java.io.File
+import java.io.IOException
 import java.io.OutputStream
 
 enum class WallpaperFitMode(val label: String) {
@@ -38,12 +39,10 @@ object WallpaperStore {
      */
     fun replaceAsset(context: Context, write: (OutputStream) -> Unit): File {
         val target = assetFile(context)
-        val temp = File(context.filesDir, "$ASSET_NAME.tmp")
+        val temp = File.createTempFile("wallpaper-", ".tmp", target.parentFile)
         try {
             temp.outputStream().buffered().use(write)
-            if (!temp.renameTo(target)) {
-                temp.copyTo(target, overwrite = true)
-            }
+            if (!temp.renameTo(target)) throw IOException("Could not replace the wallpaper")
         } finally {
             temp.delete()
         }

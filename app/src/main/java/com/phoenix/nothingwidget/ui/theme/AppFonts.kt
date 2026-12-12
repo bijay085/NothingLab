@@ -27,9 +27,3 @@ val SpaceGrotesk = FontFamily(
     groteskWeight(FontWeight.SemiBold),
     groteskWeight(FontWeight.Bold),
 )
-
-/** Monospace used for metadata tags and filter chips. */
-val SpaceMono = FontFamily(
-    Font(R.font.space_mono, FontWeight.Normal),
-    Font(R.font.space_mono_bold, FontWeight.Bold),
-)

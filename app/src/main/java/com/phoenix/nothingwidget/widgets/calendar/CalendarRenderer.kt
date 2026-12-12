@@ -28,7 +28,7 @@ object CalendarRenderer {
         render(context, manager, ids)
     }
 
-    fun build(context: Context, config: WidgetCustomizationConfig): RemoteViews {
+    fun build(context: Context, config: WidgetCustomizationConfig, interactive: Boolean = true): RemoteViews {
         val now = Calendar.getInstance()
         val month = now.get(Calendar.MONTH)
         val year = now.get(Calendar.YEAR)
@@ -108,7 +108,7 @@ object CalendarRenderer {
                 setTextViewText(viewId, calendarDays[index])
             }
             setTextColor(dayViewIds[firstDay + today - 1], 0xFFFF3B3B.toInt())
-            setOnClickPendingIntent(R.id.widget_calendar_root, openCalendarPendingIntent(context))
+            if (interactive) setOnClickPendingIntent(R.id.widget_calendar_root, openCalendarPendingIntent(context))
         }
     }
 

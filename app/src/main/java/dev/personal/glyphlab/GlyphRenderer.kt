@@ -25,25 +25,12 @@ object GlyphRenderer {
      * SDK frame data for a JSON animation frame, preserving its per-pixel brightness.
      * The user brightness setting acts as a global multiplier.
      */
-    fun animationFrame(frame: GlyphFrame, store: PatternStore): IntArray {
+    fun animationFrame(frame: GlyphFrame, store: PatternStore): IntArray? {
+        if (frame.side != GlyphDevice.frameSide(store)) return null
         val intensity = globalIntensity(store)
-        val scaled = IntArray(frame.pixels.size) { index ->
+        return IntArray(frame.pixels.size) { index ->
             (frame.pixels[index] * intensity / 255).coerceIn(0, MAX_INTENSITY)
         }
-        return when {
-            // Native Phone (3) frame on a Phone (3): send as is.
-            frame.side == GlyphFrame.PHONE3_SIDE && GlyphDevice.isPhone3(store) -> scaled
-            // A Phone (3) frame can only reach a 4a Pro if the model setting changed mid-play.
-            frame.side == GlyphFrame.PHONE3_SIDE -> IntArray(SDK_FRAME_PIXELS) { index ->
-                frame.brightnessAt(index % SDK_FRAME_SIDE, index / SDK_FRAME_SIDE) * intensity / 255
-            }
-            else -> forDevice(store, scaled)
-        }
-    }
-
-    /** In-app live preview of an animation frame. */
-    fun sendAnimationFrame(manager: GlyphMatrixManager, frame: GlyphFrame, store: PatternStore) {
-        manager.setAppMatrixFrame(animationFrame(frame, store))
     }
 
     /** [pattern] is whatever should actually be shown right now - the real selection, or an

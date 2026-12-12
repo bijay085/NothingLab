@@ -14,17 +14,27 @@ import android.service.notification.StatusBarNotification
 class GlyphNotificationService : NotificationListenerService() {
     private val patternStore by lazy(LazyThreadSafetyMode.NONE) { PatternStore(applicationContext) }
 
-    /** Last trigger time per app, to collapse bursts (message + group summary, quick edits). */
+    /** Last trigger time per Glyph, including when multiple packages map to it. */
     private val lastTriggerAt = HashMap<String, Long>()
+    private val postedKeys = HashSet<String>()
 
     /** Without this, a dropped listener stays dropped and notification Glyphs silently stop. */
     override fun onListenerDisconnected() {
+        postedKeys.clear()
+        lastTriggerAt.clear()
         runCatching { requestRebind(ComponentName(this, GlyphNotificationService::class.java)) }
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification, rankingMap: RankingMap?) {
         val glyphId = TARGETS[sbn.packageName] ?: return
-        if (isNewAlert(sbn, rankingMap)) patternStore.triggerNotification(glyphId)
+        val update = !postedKeys.add(sbn.key)
+        if (update && sbn.notification.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0) return
+        if (!canAlert(sbn, rankingMap)) return
+        val now = SystemClock.elapsedRealtime()
+        val last = lastTriggerAt[glyphId]
+        if (last != null && now - last < BURST_WINDOW_MS && patternStore.activeNotificationId() == glyphId) return
+        patternStore.triggerNotification(glyphId)
+        lastTriggerAt[glyphId] = now
     }
 
     /**
@@ -33,30 +43,30 @@ class GlyphNotificationService : NotificationListenerService() {
      */
     override fun onNotificationRemoved(sbn: StatusBarNotification, rankingMap: RankingMap?, reason: Int) {
         val glyphId = TARGETS[sbn.packageName] ?: return
+        postedKeys.remove(sbn.key)
         if (reason != REASON_CLICK && reason != REASON_CANCEL && reason != REASON_CANCEL_ALL) return
+        if (patternStore.activeNotificationId() != glyphId) return
         val stillShowing = runCatching {
-            activeNotifications.any { TARGETS[it.packageName] == glyphId && !it.isOngoing }
-        }.getOrDefault(false)
+            activeNotifications.any {
+                it.key != sbn.key && TARGETS[it.packageName] == glyphId && canAlert(it, rankingMap)
+            }
+        }.getOrNull() ?: return
         if (!stillShowing) patternStore.clearNotification(glyphId)
     }
 
-    /**
-     * Only real new alerts: skips notifications Do Not Disturb hides or that arrive silently (a
-     * low-importance channel), ongoing background notifications (sync, backups, media) except
-     * calls, and repeats from the same app within [BURST_WINDOW_MS] (a message usually posts
-     * both itself and its group summary; edits re-post the same notification).
-     */
-    private fun isNewAlert(sbn: StatusBarNotification, rankingMap: RankingMap?): Boolean {
-        if (sbn.isOngoing && sbn.notification.category != Notification.CATEGORY_CALL) return false
+    private fun canAlert(sbn: StatusBarNotification, rankingMap: RankingMap?): Boolean {
+        val notification = sbn.notification
+        if (sbn.isOngoing && notification.category != Notification.CATEGORY_CALL) return false
+        if (sbn.isGroup) {
+            val summary = notification.flags and Notification.FLAG_GROUP_SUMMARY != 0
+            if (summary && notification.groupAlertBehavior == Notification.GROUP_ALERT_CHILDREN) return false
+            if (!summary && notification.groupAlertBehavior == Notification.GROUP_ALERT_SUMMARY) return false
+        }
         val ranking = Ranking()
         if (rankingMap != null && rankingMap.getRanking(sbn.key, ranking)) {
             if (!ranking.matchesInterruptionFilter()) return false
             if (ranking.importance < NotificationManager.IMPORTANCE_DEFAULT) return false
         }
-        val now = SystemClock.elapsedRealtime()
-        val last = lastTriggerAt[sbn.packageName]
-        if (last != null && now - last < BURST_WINDOW_MS) return false
-        lastTriggerAt[sbn.packageName] = now
         return true
     }
 

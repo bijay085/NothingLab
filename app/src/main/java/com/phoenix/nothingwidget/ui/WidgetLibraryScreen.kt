@@ -16,32 +16,25 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.phoenix.nothingwidget.R
-import com.phoenix.nothingwidget.ui.components.CategoryFilter
-import com.phoenix.nothingwidget.ui.components.SectionEntry
-import com.phoenix.nothingwidget.ui.components.SectionGroupCard
 import com.phoenix.nothingwidget.ui.components.ThemeToggleIcon
-import com.phoenix.nothingwidget.ui.components.screenArc
+import com.phoenix.nothingwidget.ui.components.featureSurface
 import com.phoenix.nothingwidget.ui.components.widgetListItems
 import com.phoenix.nothingwidget.ui.model.LibraryFilter
 import com.phoenix.nothingwidget.ui.model.WidgetItem
@@ -59,7 +52,6 @@ fun WidgetLibraryScreen(
     onFavoriteClick: (String) -> Unit,
     onAddToHomeClick: (WidgetItem) -> Unit,
     onCustomizeClick: (WidgetItem) -> Unit,
-    installedTypeCount: Int,
     installedInstanceCount: Int,
     recentCount: Int,
     favoriteCount: Int,
@@ -137,12 +129,7 @@ fun WidgetLibraryScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                brush = Brush.verticalGradient(
-                    colors = listOf(colors.background, colors.backgroundMuted),
-                ),
-            )
-            .screenArc(),
+            .background(colors.background),
     ) {
         Column(
             modifier = Modifier
@@ -158,16 +145,12 @@ fun WidgetLibraryScreen(
                 Spacer(modifier = Modifier.height(dimensions.headerToTabs))
             }
 
-            Spacer(modifier = Modifier.height(dimensions.small + 4.dp))
-
-
-            Spacer(modifier = Modifier.height(dimensions.tabsToContent))
-
             androidx.compose.foundation.lazy.LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(
                     start = dimensions.large,
                     end = dimensions.large,
+                    top = dimensions.medium,
                     bottom = dimensions.large + dimensions.medium + FloatingBarInset.value,
                 ),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -188,34 +171,28 @@ fun WidgetLibraryScreen(
                 } else when (val filter = selectedFilter) {
                     LibraryFilter.All -> {
                         if (!isLoading) item(key = "my-widgets", contentType = "group") {
-                            SectionGroupCard(
-                                title = "My Widgets",
-                                summary = "$installedTypeCount installed · $recentCount new · $favoriteCount favorites",
-                                entries = listOf(
-                                    SectionEntry(
-                                        title = "Installed Widgets",
-                                        subtitle = installedSubtitle(installedTypeCount, installedInstanceCount),
-                                        muted = installedTypeCount == 0,
-                                        onClick = onOpenInstalled,
-                                    ),
-                                    SectionEntry(
-                                        title = "Newly Introduced",
-                                        subtitle = countLabel(recentCount, "No new widgets"),
-                                        muted = recentCount == 0,
-                                        onClick = onOpenNewlyIntroduced,
-                                    ),
-                                    SectionEntry(
-                                        title = "Favorites",
-                                        subtitle = countLabel(favoriteCount, "No favorites"),
-                                        muted = favoriteCount == 0,
-                                        onClick = onOpenFavorites,
-                                    ),
-                                ),
-                            )
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = dimensions.large)
+                                    .featureSurface()
+                                    .padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Text("My widgets", style = AppTheme.typography.section, color = colors.textPrimary)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    LibraryShortcut("Installed", installedInstanceCount, onOpenInstalled, Modifier.weight(1f))
+                                    LibraryShortcut("New", recentCount, onOpenNewlyIntroduced, Modifier.weight(1f))
+                                    LibraryShortcut("Favorites", favoriteCount, onOpenFavorites, Modifier.weight(1f))
+                                }
+                            }
                         }
 
                         widgetListItems(
-                            title = null,
+                            title = "All widgets",
                             widgets = categoryWidgets,
                             favoriteIds = favoriteIds,
                             emptyTitle = "No widgets",
@@ -248,15 +225,19 @@ fun WidgetLibraryScreen(
     }
 }
 
-private fun countLabel(count: Int, emptyLabel: String): String = when (count) {
-    0 -> emptyLabel
-    1 -> "1 widget"
-    else -> "$count widgets"
-}
-
-private fun installedSubtitle(types: Int, instances: Int): String {
-    if (types == 0) return "Nothing on your home screen"
-    return "${countLabel(types, "")} · $instances on home screen"
+@Composable
+private fun LibraryShortcut(label: String, count: Int, onClick: () -> Unit, modifier: Modifier) {
+    val colors = AppTheme.colors
+    TextButton(onClick = onClick, modifier = modifier) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                count.toString(),
+                style = AppTheme.typography.title.copy(fontSize = 27.sp, lineHeight = 32.sp),
+                color = colors.textPrimary,
+            )
+            Text(label, style = AppTheme.typography.category, color = colors.textSecondary)
+        }
+    }
 }
 
 @Composable

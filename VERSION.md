@@ -60,6 +60,20 @@ Always use `X.Y` in this template, never a real version number. Release automati
 
 ---
 
+## [0.3] - 2026-12-12
+
+### Newly Added
+- Three new original Glyphs for both phones: Jellyfish, Lighthouse and Night Train.
+- Feedback box in Settings, with a filter that blocks abusive language. Feedback is sent as a GitHub issue, so your email is never shown.
+- Long-press a widget or Glyph that has Edit to open its editor, and long-press a wallpaper to preview it. A normal tap still selects.
+- Glyph cards show small tags for Active, Animated, Static and the frame count.
+
+### Fixes
+- Widget, Glyph and Wallpaper lists now share one clean card design, with the favorite heart at the top right.
+- The widget Edit page has a clearer layout, headings and buttons.
+- Bottle Flip "No border" style now uses the slim bottle.
+- Glyph list is no longer cut off above the tab bar.
+
 ## [0.2] - 2026-12-12
 
 ### Newly Added

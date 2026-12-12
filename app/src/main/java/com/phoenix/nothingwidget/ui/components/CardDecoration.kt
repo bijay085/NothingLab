@@ -1,13 +1,18 @@
 package com.phoenix.nothingwidget.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
 import com.phoenix.nothingwidget.ui.theme.AppTheme
 
@@ -105,4 +110,15 @@ fun Modifier.screenArc(variant: Int = 0): Modifier {
             }
         }
     }
+}
+/** Raised surface for a screen's primary controls or current selection. */
+@Composable
+fun Modifier.featureSurface(shape: Shape = RoundedCornerShape(22.dp)): Modifier {
+    val colors = AppTheme.colors
+    val highlight = lerp(colors.card, colors.primary, if (colors.isDark) 0.24f else 0.13f)
+    return softShadow(shape)
+        .clip(shape)
+        .background(Brush.linearGradient(listOf(highlight, colors.card, colors.backgroundMuted)))
+        .cardDecoration()
+        .border(1.dp, colors.previewBorder, shape)
 }

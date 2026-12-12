@@ -115,6 +115,9 @@ object GlyphAnimationCatalog {
         GlyphAnimationEntry("gen_hero_web", "Spider Web", "glyph/gen_hero_web.json"),
         GlyphAnimationEntry("gen_hero_bat", "Bat", "glyph/gen_hero_bat.json"),
         GlyphAnimationEntry("gen_hero_reactor", "Reactor", "glyph/gen_hero_reactor.json"),
+        GlyphAnimationEntry("gen_lighthouse", "Lighthouse", "glyph/gen_lighthouse.json"),
+        GlyphAnimationEntry("gen_jellyfish", "Jellyfish", "glyph/gen_jellyfish.json"),
+        GlyphAnimationEntry("gen_night_train", "Night Train", "glyph/gen_night_train.json"),
         // Nothing Lab's own notification and trigger Glyphs (generic symbols, not app logos).
         GlyphAnimationEntry("whatsapp_notification", "WhatsApp notification", "glyph/whatsapp_notification.json", "Notifications"),
         GlyphAnimationEntry("gmail_notification", "Gmail notification", "glyph/gmail_notification.json", "Notifications"),
@@ -170,7 +173,7 @@ object GlyphAnimationCatalog {
     private val animationCache = LruCache<String, GlyphAnimation>(ANIMATION_CACHE_SIZE)
 
     /** Static thumbnails are tiny, so every bundled preview is kept once computed. */
-    private val previewCache = ConcurrentHashMap<String, Preview>()
+    private val previewCache = ConcurrentHashMap<Pair<String, Boolean>, Preview>()
 
     /**
      * Phone (3) file for [entry], or null when it has none (a 4a Pro-only design). For a slot with
@@ -195,7 +198,8 @@ object GlyphAnimationCatalog {
 
     /** Call after the chosen variant changed so thumbnails are recomputed. */
     fun invalidatePreview(id: String) {
-        previewCache.remove(id)
+        previewCache.remove(id to false)
+        previewCache.remove(id to true)
     }
 
     /**
@@ -312,6 +316,9 @@ object GlyphAnimationCatalog {
         "gen_hero_web",
         "gen_hero_bat",
         "gen_hero_reactor",
+        "gen_lighthouse",
+        "gen_jellyfish",
+        "gen_night_train",
         "whatsapp_notification",
         "gmail_notification",
         "instagram_notification",
@@ -356,7 +363,10 @@ object GlyphAnimationCatalog {
 
     fun load(context: Context, id: String): GlyphAnimation {
         val store = PatternStore(context.applicationContext)
-        val phone3 = GlyphDevice.isPhone3(store)
+        return load(context, store, id, GlyphDevice.isPhone3(store))
+    }
+
+    private fun load(context: Context, store: PatternStore, id: String, phone3: Boolean): GlyphAnimation {
         if (id == "custom_animation") {
             // User-imported and replaceable at any time, so never cached.
             val json = store.customAnimationJson
@@ -383,7 +393,7 @@ object GlyphAnimationCatalog {
     fun previewPattern(context: Context, id: String): PixelPattern = preview(context, id).pattern
 
     /** Already-computed preview, or null; never touches disk (safe on the main thread). */
-    fun cachedPreview(id: String): Preview? = previewCache[id]
+    fun cachedPreview(id: String, phone3: Boolean): Preview? = previewCache[id to phone3]
 
     /** Fills the preview cache for every design this phone can show, so thumbnails are ready before the Glyph tab opens. Call off the main thread. */
     fun warmPreviews(context: Context) {
@@ -394,13 +404,15 @@ object GlyphAnimationCatalog {
     }
 
     fun preview(context: Context, id: String): Preview {
-        if (id == "custom_animation") return computePreview(context, id)
-        previewCache[id]?.let { return it }
-        return computePreview(context, id).also { previewCache[id] = it }
+        val store = PatternStore(context.applicationContext)
+        val phone3 = GlyphDevice.isPhone3(store)
+        if (id == "custom_animation") return computePreview(load(context, store, id, phone3))
+        return previewCache.computeIfAbsent(id to phone3) {
+            computePreview(load(context, store, id, phone3))
+        }
     }
 
-    private fun computePreview(context: Context, id: String): Preview {
-        val animation = load(context, id)
+    private fun computePreview(animation: GlyphAnimation): Preview {
         val frame = animation.representativeFrame(PREVIEW_THRESHOLD)
         val cut = maxOf(PREVIEW_THRESHOLD, ((frame.pixels.maxOrNull() ?: 0) * 0.55).toInt())
         return Preview(

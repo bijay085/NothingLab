@@ -29,8 +29,8 @@ object GlyphDevice {
     }
 
     /** Device id to pass to `GlyphMatrixManager.register`. */
-    fun registerId(store: PatternStore): String =
-        if (isPhone3(store)) Glyph.DEVICE_23112 else Glyph.DEVICE_25111p
+    fun registerId(phone3: Boolean): String =
+        if (phone3) Glyph.DEVICE_23112 else Glyph.DEVICE_25111p
 
     /** Side of the SDK frame the phone expects. */
     fun frameSide(store: PatternStore): Int =

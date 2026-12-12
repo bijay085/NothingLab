@@ -68,12 +68,11 @@ object WeatherWidgetRenderer {
         context: Context,
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray,
-        cityOverride: String? = null,
         weatherOverride: WeatherModel? = null,
     ) {
         if (appWidgetIds.isEmpty()) return
         val appContext = context.applicationContext
-        val weather = resolveModel(appContext, cityOverride, weatherOverride)
+        val weather = resolveModel(appContext, weatherOverride)
         val config = WidgetCustomizationRepository.config(appContext, WeatherCustomization)
         appWidgetManager.updateAppWidget(
             appWidgetIds,
@@ -83,28 +82,24 @@ object WeatherWidgetRenderer {
 
     fun renderAll(
         context: Context,
-        cityOverride: String? = null,
         weatherOverride: WeatherModel? = null,
     ) {
         val manager = AppWidgetManager.getInstance(context)
         val ids = manager.getAppWidgetIds(ComponentName(context, WeatherWidgetReceiver::class.java))
-        render(context, manager, ids, cityOverride, weatherOverride)
+        render(context, manager, ids, weatherOverride)
     }
 
     fun preview(context: Context, config: WidgetCustomizationConfig): RemoteViews {
         val appContext = context.applicationContext
-        return build(appContext, resolveModel(appContext, null, null), config, interactive = false)
+        return build(appContext, resolveModel(appContext, null), config, interactive = false)
     }
 
     private fun resolveModel(
         context: Context,
-        cityOverride: String?,
         weatherOverride: WeatherModel?,
     ): WeatherModel {
-        val base = weatherOverride ?: WeatherCache.load(context) ?: WeatherCache.unavailable()
-        val city = cityOverride?.trim()?.takeIf { it.isNotBlank() }
-            ?: WeatherLocationStore.displayCity(context, fallback = base.location)
-        return base.copy(location = city)
+        if (!WeatherLocationHelper.hasLocationPermission(context)) return WeatherCache.unavailable()
+        return weatherOverride ?: WeatherCache.load(context) ?: WeatherCache.unavailable()
     }
 
     private fun build(

@@ -2,6 +2,7 @@ package dev.personal.glyphlab
 
 import com.phoenix.nothingwidget.ui.theme.FloatingBarInset
 import android.app.TimePickerDialog
+import android.widget.Toast
 import android.content.Intent
 import android.content.IntentFilter
 import android.text.format.DateUtils
@@ -11,12 +12,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,14 +26,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
+import com.phoenix.nothingwidget.ui.components.LibraryRow
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -42,9 +45,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -52,7 +58,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.phoenix.nothingwidget.ui.components.PrimaryActionButton
@@ -97,15 +102,15 @@ private fun triggerScheduleTags(store: PatternStore, id: String): List<String> {
     return listOf("${formatTriggerTime(start)}–${formatTriggerTime(end)}$more", days)
 }
 
-/** "Last shown 5 min. ago", or "Not shown yet" when this app's Glyph never fired. */
+/** Time of the last eligible alert, independent of whether playback completed. */
 private fun notificationStatus(lastShownAt: Long): String {
-    if (lastShownAt <= 0L) return "Not shown yet"
+    if (lastShownAt <= 0L) return "No alerts yet"
     val now = System.currentTimeMillis()
-    if (now - lastShownAt < DateUtils.MINUTE_IN_MILLIS) return "Last shown just now"
+    if (now - lastShownAt < DateUtils.MINUTE_IN_MILLIS) return "Last alert just now"
     val ago = DateUtils.getRelativeTimeSpanString(
         lastShownAt, now, DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE,
     )
-    return "Last shown $ago"
+    return "Last alert $ago"
 }
 
 private fun encodeTriggerWindows(windows: List<Pair<Int, Int>>): String =
@@ -133,7 +138,10 @@ fun GlyphLibraryScreen(
     onImportJson: () -> Unit,
     showImportSheet: Boolean,
     onImportSheetChange: (Boolean) -> Unit,
-    onImportJsonText: (String) -> Boolean,
+    onImportJsonText: suspend (String) -> Boolean,
+    personalAnimationRevision: Int,
+    onUsePersonalAnimation: suspend (String) -> Unit,
+    onRemovePersonalAnimation: suspend (String) -> Unit,
     searchQuery: String = "",
     onSearchQueryChange: (String) -> Unit = {},
     notificationAccessEnabled: Boolean = true,
@@ -141,12 +149,23 @@ fun GlyphLibraryScreen(
     val context = LocalContext.current
     val colors = AppTheme.colors
     val dimensions = AppTheme.dimensions
+    val preferenceStore = remember { PatternStore(context) }
+    var renameRevision by remember { mutableIntStateOf(0) }
+    var showPersonalAnimations by rememberSaveable { mutableStateOf(false) }
+    var renaming by remember { mutableStateOf<PersonalGlyphAnimation?>(null) }
+    var removing by remember { mutableStateOf<PersonalGlyphAnimation?>(null) }
+    val personalAnimations by produceState<List<PersonalGlyphAnimation>?>(
+        null, personalAnimationRevision, renameRevision,
+    ) {
+        value = withContext(Dispatchers.IO) { preferenceStore.personalAnimations() }
+    }
+    val activePersonalId = if (selectedId == "custom_animation") preferenceStore.activePersonalAnimationId else null
     val selected = GlyphPatterns.entries.firstOrNull { it.id == selectedId }
         ?: GlyphPatterns.entries.first()
     val activeTitle = if (selectedId == "custom" && pattern.encode().none { it == '1' }) {
         "No active glyph"
     } else {
-        selected.title
+        personalAnimations?.firstOrNull { it.id == activePersonalId }?.name ?: selected.title
     }
     var notificationEditorId by rememberSaveable { mutableStateOf<String?>(null) }
     var triggerEditorId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -154,7 +173,7 @@ fun GlyphLibraryScreen(
     var showJsonPaste by rememberSaveable { mutableStateOf(false) }
     var showFilterSheet by rememberSaveable { mutableStateOf(false) }
     var previewingId by rememberSaveable { mutableStateOf<String?>(null) }
-    var pastedJson by rememberSaveable { mutableStateOf("") }
+    var pastedJson by remember { mutableStateOf("") }
 
     // Only designs for this phone's matrix are listed (Settings > Glyph Matrix can override detection).
     val phone3 = remember { GlyphDevice.isPhone3(PatternStore(context)) }
@@ -171,7 +190,6 @@ fun GlyphLibraryScreen(
     val filterTabs = MAIN_FILTER_TABS + EXTRA_FILTER_TABS
     var selectedCategory by rememberSaveable { mutableStateOf("All") }
     val activeFilter = selectedCategory.takeIf { it in filterTabs } ?: "All"
-    val preferenceStore = remember { PatternStore(context) }
     var favoriteGlyphIds by remember { mutableStateOf(preferenceStore.favoriteGlyphIds()) }
     var summaryRevision by rememberSaveable { mutableIntStateOf(0) }
     var variantRevision by remember { mutableIntStateOf(0) }
@@ -206,10 +224,11 @@ fun GlyphLibraryScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
-            .padding(horizontal = dimensions.large)
-            .padding(top = dimensions.small, bottom = dimensions.large * 2 + FloatingBarInset.value),
-        verticalArrangement = Arrangement.spacedBy(dimensions.itemSpacing),
+            .padding(horizontal = dimensions.large),
+        contentPadding = PaddingValues(top = dimensions.small, bottom = dimensions.large * 2 + FloatingBarInset.value),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
+
         // No header item (and no empty gap) when there is nothing to show above the filters.
         val hasHeader = activeFilter == "Notification" || activeFilter == "Trigger" ||
             activeTitle != "No active glyph" || connected || glyphEnabled != true
@@ -284,7 +303,7 @@ fun GlyphLibraryScreen(
                             glyphEnabled == false -> "Check Glyph settings"
                             glyphEnabled == null -> "Check Glyph settings"
                             connected -> "Preview active"
-                            else -> "Preview active"
+                            else -> "Preview"
                         } to if (glyphEnabled == true) onShowPattern else onOpenGlyphSettings,
                     )
                     if (glyphEnabled != true) {
@@ -318,6 +337,12 @@ fun GlyphLibraryScreen(
                     modifier = Modifier.weight(1f),
                     contentPadding = PaddingValues(0.dp),
                 )
+                TextButton(
+                    onClick = { showPersonalAnimations = true },
+                    contentPadding = PaddingValues(horizontal = 4.dp),
+                ) {
+                    Text("My Glyphs", style = AppTheme.typography.category, color = colors.primary)
+                }
                 val ink = if (extraActive) colors.onPrimary else colors.textPrimary
                 Box(
                     contentAlignment = Alignment.Center,
@@ -379,133 +404,138 @@ fun GlyphLibraryScreen(
             }
         }
 
-        visibleEntries.forEach { entry ->
-            item(
-                key = entry.id,
-                contentType = "glyph-card",
+        items(visibleEntries, key = { it.id }, contentType = { "glyph-card" }) { entry ->
+            // Keep JSON parsing off the main thread. Large animation assets must not
+            // block Compose while the Glyph tab is opening or scrolling.
+            val animationEntry = remember(entry.id) { GlyphAnimationCatalog.find(entry.id) }
+            // Only the cached thumbnail + frame count is needed here, never all frames.
+            val preview = produceState(
+                initialValue = GlyphAnimationCatalog.cachedPreview(entry.id, phone3),
+                key1 = entry.id,
+                key2 = variantRevision,
             ) {
-                // Keep JSON parsing off the main thread. Large animation assets must not
-                // block Compose while the Glyph tab is opening or scrolling.
-                val animationEntry = remember(entry.id) { GlyphAnimationCatalog.find(entry.id) }
-                // Only the cached thumbnail + frame count is needed here, never all frames.
-                val preview = produceState(
-                    initialValue = GlyphAnimationCatalog.cachedPreview(entry.id),
-                    key1 = entry.id,
-                    key2 = variantRevision,
-                ) {
-                    if (animationEntry != null && value == null) {
-                        value = withContext(Dispatchers.Default) {
-                            runCatching { GlyphAnimationCatalog.preview(context, entry.id) }.getOrNull()
-                        }
+                value = GlyphAnimationCatalog.cachedPreview(entry.id, phone3)
+                if (animationEntry != null && value == null) {
+                    value = withContext(Dispatchers.Default) {
+                        runCatching { GlyphAnimationCatalog.preview(context, entry.id) }.getOrNull()
                     }
                 }
-                val itemPattern = remember(entry.id, preview.value) {
-                    preview.value?.pattern ?: if (animationEntry != null) {
-                        PixelPattern.blank()
-                    } else {
-                        GlyphPatterns.build(entry.id, context)
-                    }
+            }
+            val itemPattern = remember(entry.id, preview.value) {
+                preview.value?.pattern ?: if (animationEntry != null) {
+                    PixelPattern.blank()
+                } else {
+                    GlyphPatterns.build(entry.id, context)
                 }
-                var notificationActive by remember(entry.id, summaryRevision) {
-                    mutableStateOf(
-                        entry.id in NOTIFICATION_GLYPH_IDS && notificationEnabled(entry.id),
-                    )
-                }
-                var triggerActive by remember(entry.id, summaryRevision) {
-                    mutableStateOf(
-                        entry.id in TRIGGER_GLYPH_IDS && preferenceStore.triggerEnabled(entry.id),
-                    )
-                }
-                // Real state for notification/trigger cards, re-read when toggled or edited.
-                val statusTags = remember(entry.id, notificationActive, triggerActive, summaryRevision) {
-                    when (entry.id) {
-                        in NOTIFICATION_GLYPH_IDS -> listOf(
-                            if (notificationActive) {
-                                notificationStatus(preferenceStore.notificationLastShownAt(entry.id))
-                            } else {
-                                "Off"
-                            },
-                        )
-                        in TRIGGER_GLYPH_IDS -> {
-                            val onNow = triggerActive && if (entry.id == PatternStore.CHARGING_TRIGGER) {
-                                preferenceStore.chargingTriggerActive(
-                                    context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)),
-                                )
-                            } else {
-                                preferenceStore.activeTriggerId() == entry.id
-                            }
-                            listOfNotNull("On now".takeIf { onNow }) + triggerScheduleTags(preferenceStore, entry.id)
-                        }
-                        else -> null
-                    }
-                }
-                GlyphCatalogCard(
-                    title = entry.title,
-                    pattern = itemPattern,
-                    tags = when {
-                        statusTags != null -> statusTags
-                        animationEntry != null -> listOf(
-                            preview.value?.let { "${it.frameCount} frames" } ?: "Loading",
-                        )
-                        GlyphPatterns.isLive(entry.id) -> listOf("Live")
-                        else -> listOf("${itemPattern.encode().count { it == '1' }} pixels")
-                    },
-                    activeDot = entry.id == selectedId ||
-                        (entry.id in NOTIFICATION_GLYPH_IDS && notificationActive) ||
-                        (entry.id in TRIGGER_GLYPH_IDS && triggerActive),
-                    selected = entry.id == selectedId,
-                    secondaryAction = (if (connected && previewingId == entry.id) "Stop" else "Preview") to {
-                        if (connected && previewingId == entry.id) {
-                            previewingId = null
-                            onStopPreview()
-                        } else {
-                            previewingId = entry.id
-                            onPreviewDesign(entry.id)
-                        }
-                    },
-                    primaryAction = when (entry.id) {
-                        in NOTIFICATION_GLYPH_IDS -> {
-                            (if (notificationActive) "Deactivate" else "Activate") to {
-                                notificationActive = !notificationActive
-                                onNotificationEnabledChanged(entry.id, notificationActive)
-                            }
-                        }
-                        in TRIGGER_GLYPH_IDS -> {
-                            (if (triggerActive) "Deactivate" else "Activate") to {
-                                triggerActive = !triggerActive
-                                preferenceStore.setTriggerEnabled(entry.id, triggerActive)
-                            }
-                        }
-                        selectedId -> "Active" to { }
-                        else -> "Activate" to { onPatternSelected(entry.id) }
-                    },
-                    favoriteAction = if (entry.id in NOTIFICATION_GLYPH_IDS || entry.id in TRIGGER_GLYPH_IDS) {
-                        null
-                    } else {
-                        (entry.id in favoriteGlyphIds) to {
-                            val favorite = entry.id !in favoriteGlyphIds
-                            preferenceStore.setGlyphFavorite(entry.id, favorite)
-                            favoriteGlyphIds = preferenceStore.favoriteGlyphIds()
-                        }
-                    },
-                    primaryEnabled = entry.id in NOTIFICATION_GLYPH_IDS || entry.id in TRIGGER_GLYPH_IDS ||
-                        entry.id != selectedId,
-                    extraAction = when (entry.id) {
-                        in NOTIFICATION_GLYPH_IDS ->
-                            // Only slots with several animations have anything to edit.
-                            if (GlyphAnimationCatalog.variants(entry.id, phone3).size > 1) {
-                                "Edit" to { notificationEditorId = entry.id }
-                            } else {
-                                null
-                            }
-                        in TRIGGER_GLYPH_IDS -> "Edit" to {
-                            triggerEditorId = entry.id
-                            triggerEditorValue = preferenceStore.triggerSetting(entry.id)
-                        }
-                        else -> null
-                    },
+            }
+            var notificationActive by remember(entry.id, summaryRevision) {
+                mutableStateOf(
+                    entry.id in NOTIFICATION_GLYPH_IDS && notificationEnabled(entry.id),
                 )
             }
+            var triggerActive by remember(entry.id, summaryRevision) {
+                mutableStateOf(
+                    entry.id in TRIGGER_GLYPH_IDS && preferenceStore.triggerEnabled(entry.id),
+                )
+            }
+            // Real state for notification/trigger cards, re-read when toggled or edited.
+            val statusTags = remember(entry.id, notificationActive, triggerActive, summaryRevision) {
+                when (entry.id) {
+                    in NOTIFICATION_GLYPH_IDS -> listOf(
+                        if (notificationActive) {
+                            notificationStatus(preferenceStore.notificationLastAlertAt(entry.id))
+                        } else {
+                            "Off"
+                        },
+                    )
+                    in TRIGGER_GLYPH_IDS -> {
+                        val onNow = triggerActive && if (entry.id == PatternStore.CHARGING_TRIGGER) {
+                            preferenceStore.chargingTriggerActive(
+                                context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)),
+                            )
+                        } else {
+                            preferenceStore.activeTriggerId() == entry.id
+                        }
+                        listOfNotNull("Eligible now".takeIf { onNow }) + triggerScheduleTags(preferenceStore, entry.id)
+                    }
+                    else -> null
+                }
+            }
+            GlyphCatalogCard(
+                title = entry.title,
+                pattern = itemPattern,
+                description = when {
+                    activeFilter == "Animated" || activeFilter == "Static" -> ""
+                    entry.id in NOTIFICATION_GLYPH_IDS -> "Notification Glyph"
+                    entry.id in TRIGGER_GLYPH_IDS -> "Trigger Glyph"
+                    GlyphPatterns.isLive(entry.id) -> "Live pattern"
+                    animationEntry != null && (preview.value?.frameCount ?: 0) > 1 -> "Animated pattern"
+                    else -> "Static pattern"
+                },
+                tags = when {
+                    statusTags != null -> statusTags
+                    animationEntry != null -> listOfNotNull(
+                        preview.value?.let { if (it.frameCount > 1) "${it.frameCount} frames" else null }
+                            ?: "Loading".takeIf { preview.value == null },
+                    )
+                    GlyphPatterns.isLive(entry.id) -> listOf("Live")
+                    else -> listOf("${itemPattern.encode().count { it == '1' }} pixels")
+                },
+                activeDot = entry.id == selectedId ||
+                    (entry.id in NOTIFICATION_GLYPH_IDS && notificationActive) ||
+                    (entry.id in TRIGGER_GLYPH_IDS && triggerActive),
+                selected = entry.id == selectedId,
+                secondaryAction = (if (connected && previewingId == entry.id) "Stop" else "Preview") to {
+                    if (connected && previewingId == entry.id) {
+                        previewingId = null
+                        onStopPreview()
+                    } else {
+                        previewingId = entry.id
+                        onPreviewDesign(entry.id)
+                    }
+                },
+                primaryAction = when (entry.id) {
+                    in NOTIFICATION_GLYPH_IDS -> {
+                        (if (notificationActive) "Deactivate" else "Activate") to {
+                            notificationActive = !notificationActive
+                            onNotificationEnabledChanged(entry.id, notificationActive)
+                        }
+                    }
+                    in TRIGGER_GLYPH_IDS -> {
+                        (if (triggerActive) "Deactivate" else "Activate") to {
+                            triggerActive = !triggerActive
+                            preferenceStore.setTriggerEnabled(entry.id, triggerActive)
+                        }
+                    }
+                    selectedId -> "Active" to { }
+                    else -> "Activate" to { onPatternSelected(entry.id) }
+                },
+                favoriteAction = if (entry.id in NOTIFICATION_GLYPH_IDS || entry.id in TRIGGER_GLYPH_IDS) {
+                    null
+                } else {
+                    (entry.id in favoriteGlyphIds) to {
+                        val favorite = entry.id !in favoriteGlyphIds
+                        preferenceStore.setGlyphFavorite(entry.id, favorite)
+                        favoriteGlyphIds = preferenceStore.favoriteGlyphIds()
+                    }
+                },
+                primaryEnabled = entry.id in NOTIFICATION_GLYPH_IDS || entry.id in TRIGGER_GLYPH_IDS ||
+                    entry.id != selectedId,
+                extraAction = when (entry.id) {
+                    in NOTIFICATION_GLYPH_IDS ->
+                        // Only slots with several animations have anything to edit.
+                        if (GlyphAnimationCatalog.variants(entry.id, phone3).size > 1) {
+                            "Edit" to { notificationEditorId = entry.id }
+                        } else {
+                            null
+                        }
+                    in TRIGGER_GLYPH_IDS -> "Edit" to {
+                        triggerEditorId = entry.id
+                        triggerEditorValue = preferenceStore.triggerSetting(entry.id)
+                    }
+                    else -> null
+                },
+            )
         }
     }
 
@@ -695,6 +725,124 @@ fun GlyphLibraryScreen(
         }
     }
 
+    val importScope = rememberCoroutineScope()
+    if (showPersonalAnimations) {
+        androidx.compose.material3.ModalBottomSheet(
+            onDismissRequest = { showPersonalAnimations = false },
+            containerColor = colors.surface,
+        ) {
+            val entries = personalAnimations
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth().heightIn(max = 440.dp),
+                contentPadding = PaddingValues(horizontal = dimensions.large, vertical = dimensions.small),
+            ) {
+                item(key = "personal-title", contentType = "heading") {
+                    Text("My Glyphs", style = AppTheme.typography.section, color = colors.textPrimary)
+                    if (entries.isNullOrEmpty()) {
+                        Text(
+                            if (entries == null) "Loading saved Glyphs?" else "Your imported Glyphs will appear here.",
+                            color = colors.textSecondary,
+                        )
+                    }
+                }
+                items(entries.orEmpty(), key = { it.id }, contentType = { "personal-glyph" }) { entry ->
+                    val compatible = entry.phone3 == phone3
+                    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                        Text(entry.name, color = colors.textPrimary, style = AppTheme.typography.cardTitle)
+                        Text(
+                            if (entry.phone3) "Phone (3)" else "Phone (4a) Pro",
+                            color = colors.textSecondary,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(
+                                enabled = compatible && entry.id != activePersonalId,
+                                onClick = {
+                                    importScope.launch {
+                                        try {
+                                            onUsePersonalAnimation(entry.id)
+                                            showPersonalAnimations = false
+                                        } catch (e: CancellationException) {
+                                            throw e
+                                        } catch (e: Exception) {
+                                            Toast.makeText(context, e.message ?: "Could not select Glyph", Toast.LENGTH_SHORT).show()
+                                        }
+                                    }
+                                },
+                            ) { Text(if (entry.id == activePersonalId) "Selected" else "Select") }
+                            TextButton(onClick = { renaming = entry }) { Text("Rename") }
+                            TextButton(onClick = { removing = entry }) { Text("Remove") }
+                        }
+                    }
+                }
+                item(key = "personal-import", contentType = "action") {
+                    SheetRow("Import JSON file") {
+                        showPersonalAnimations = false
+                        onImportJson()
+                    }
+                    SheetRow("Paste JSON") {
+                        showPersonalAnimations = false
+                        showJsonPaste = true
+                    }
+                }
+            }
+        }
+    }
+    removing?.let { entry ->
+        AlertDialog(
+            onDismissRequest = { removing = null },
+            title = { Text("Remove saved Glyph?") },
+            text = { Text("Remove ${entry.name} from My Glyphs? This removes the copy saved in Nothing Lab.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    removing = null
+                    importScope.launch {
+                        try {
+                            onRemovePersonalAnimation(entry.id)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            Toast.makeText(context, e.message ?: "Could not remove Glyph", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }) { Text("Remove") }
+            },
+            dismissButton = { TextButton(onClick = { removing = null }) { Text("Cancel") } },
+        )
+    }
+    renaming?.let { entry ->
+        var name by remember(entry.id) { mutableStateOf(entry.name) }
+        AlertDialog(
+            onDismissRequest = { renaming = null },
+            title = { Text("Rename Glyph") },
+            text = {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it.take(PatternStore.PERSONAL_ANIMATION_NAME_LIMIT) },
+                    label = { Text("Name") },
+                    singleLine = true,
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = name.isNotBlank(),
+                    onClick = {
+                        importScope.launch {
+                            try {
+                                withContext(Dispatchers.IO) { preferenceStore.renamePersonalAnimation(entry.id, name) }
+                                renameRevision++
+                                renaming = null
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                Toast.makeText(context, e.message ?: "Could not rename Glyph", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    },
+                ) { Text("Save") }
+            },
+            dismissButton = { TextButton(onClick = { renaming = null }) { Text("Cancel") } },
+        )
+    }
     if (showJsonPaste) {
         Dialog(
             onDismissRequest = { showJsonPaste = false },
@@ -729,9 +877,11 @@ fun GlyphLibraryScreen(
                     PrimaryActionButton(
                         text = "Import",
                         onClick = {
-                            if (onImportJsonText(pastedJson)) {
-                                pastedJson = ""
-                                showJsonPaste = false
+                            importScope.launch {
+                                if (onImportJsonText(pastedJson)) {
+                                    pastedJson = ""
+                                    showJsonPaste = false
+                                }
                             }
                         },
                         modifier = Modifier.weight(1f),
@@ -793,6 +943,7 @@ private fun GlyphPatternPreview(
 private fun GlyphCatalogCard(
     title: String,
     pattern: PixelPattern,
+    description: String = "",
     tags: List<String>,
     selected: Boolean,
     secondaryAction: Pair<String, () -> Unit>?,
@@ -802,117 +953,20 @@ private fun GlyphCatalogCard(
     favoriteAction: Pair<Boolean, () -> Unit>? = null,
     activeDot: Boolean = false,
 ) {
-    val colors = AppTheme.colors
-
-    val cardShape = RoundedCornerShape(16.dp)
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 10.dp)
-            .clip(cardShape)
-            .background(colors.card)
-            .border(1.dp, colors.cardBorder, cardShape),
+    LibraryRow(
+        title = title,
+        eyebrow = listOfNotNull("Active".takeIf { activeDot || selected }, description.substringBefore(' ').takeIf { it.isNotEmpty() }) + tags,
+        detail = "",
+        onClick = if (primaryEnabled) primaryAction.second else ({}),
+        highlighted = activeDot || selected,
+        onLongClick = extraAction?.second,
+        favorite = favoriteAction,
+        pills = listOfNotNull(
+            extraAction?.let { "Edit" to it.second },
+            secondaryAction,
+        ),
     ) {
-        Row(
-            modifier = Modifier.padding(10.dp).height(androidx.compose.foundation.layout.IntrinsicSize.Min),
-            verticalAlignment = Alignment.Top,
-        ) {
-            GlyphPatternPreview(pattern = pattern, modifier = Modifier.fillMaxHeight().aspectRatio(1f))
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        title,
-                        style = AppTheme.typography.cardTitle.copy(
-                            fontSize = 16.sp,
-                            fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
-                        ),
-                        color = colors.textPrimary,
-                        maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (activeDot) {
-                        Box(
-                            modifier = Modifier
-                                .padding(horizontal = 6.dp)
-                                .size(10.dp)
-                                .clip(CircleShape)
-                                .background(androidx.compose.ui.graphics.Color(0xFF34C759)),
-                        )
-                    }
-                    if (extraAction != null) {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .padding(end = 4.dp)
-                                .size(32.dp)
-                                .clip(CircleShape)
-                                .border(1.dp, colors.cardBorder, CircleShape)
-                                .clickable(onClick = extraAction.second),
-                        ) {
-                            val pencil = colors.textSecondary
-                            androidx.compose.foundation.Canvas(Modifier.size(16.dp)) {
-                                val s = size.width
-                                val w = s * 0.12f
-                                drawLine(pencil, androidx.compose.ui.geometry.Offset(s * 0.2f, s * 0.8f), androidx.compose.ui.geometry.Offset(s * 0.75f, s * 0.25f), w * 2.2f, androidx.compose.ui.graphics.StrokeCap.Round)
-                                drawLine(pencil, androidx.compose.ui.geometry.Offset(s * 0.15f, s * 0.9f), androidx.compose.ui.geometry.Offset(s * 0.4f, s * 0.9f), w, androidx.compose.ui.graphics.StrokeCap.Round)
-                            }
-                        }
-                    }
-                    if (favoriteAction != null) {
-                        val (isFavorite, onFavoriteClick) = favoriteAction
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clip(CircleShape)
-                                .clickable(onClick = onFavoriteClick),
-                        ) {
-                            Icon(
-                                imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                                contentDescription = if (isFavorite) "Remove from favorites" else "Add to favorites",
-                                tint = if (isFavorite) colors.accent else colors.textMuted,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                    }
-                }
-                if (tags.isNotEmpty()) {
-                    Text(
-                        tags.joinToString(" · "),
-                        style = AppTheme.typography.subtitle,
-                        color = colors.textSecondary,
-                        maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    )
-                }
-                Spacer(Modifier.height(2.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (secondaryAction != null) {
-                        CompactButton(
-                            text = secondaryAction.first,
-                            onClick = secondaryAction.second,
-                            filled = false,
-                            icon = when (secondaryAction.first) {
-                                "Preview" -> Icons.Filled.PlayArrow
-                                "Stop" -> Icons.Filled.Close
-                                else -> null
-                            },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                    CompactButton(
-                        text = primaryAction.first,
-                        onClick = primaryAction.second,
-                        filled = true,
-                        enabled = primaryEnabled,
-                        icon = if (!primaryEnabled) Icons.Filled.Check else null,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-        }
+        GlyphPatternPreview(pattern = pattern, modifier = Modifier.size(56.dp))
     }
 }
 

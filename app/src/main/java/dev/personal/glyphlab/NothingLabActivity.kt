@@ -5,11 +5,14 @@ import android.app.NotificationManager
 import android.app.WallpaperManager
 import android.content.ComponentName
 import android.content.Intent
+import android.content.SharedPreferences
+import android.database.ContentObserver
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
 import android.widget.Toast
@@ -23,12 +26,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
+import androidx.lifecycle.lifecycleScope
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.phoenix.nothingwidget.ui.theme.FloatingBarInset
 import androidx.compose.foundation.layout.WindowInsets
@@ -43,6 +46,8 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.SideEffect
@@ -70,12 +75,19 @@ import com.phoenix.nothingwidget.widgets.screen_time.ScreenTimeWidgetReceiver
 import com.phoenix.nothingwidget.widgets.screen_time_large.ScreenTimeLargeWidgetReceiver
 import com.phoenix.nothingwidget.widgets.weather.WeatherLocationHelper
 import com.phoenix.nothingwidget.widgets.weather.WeatherWidgetReceiver
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class NothingLabActivity : ComponentActivity() {
     private val store by lazy { PatternStore(applicationContext) }
     private var manager: GlyphMatrixManager? = null
     private var connected by mutableStateOf(false)
+    private var registeredPhone3 = false
+    private var observingGlyphSetting = false
+    private var ownsForegroundPreview = false
     private var glyphEnabled by mutableStateOf<Boolean?>(null)
     private var alwaysOnActive by mutableStateOf<Boolean?>(null)
     private var notificationAccessEnabled by mutableStateOf(false)
@@ -104,6 +116,9 @@ class NothingLabActivity : ComponentActivity() {
     private var deviceVideoOptions by mutableStateOf<List<DeviceVideoOption>>(emptyList())
     private var deviceImageOptions by mutableStateOf<List<DeviceImageOption>>(emptyList())
     private var deviceGifOptions by mutableStateOf<List<DeviceImageOption>>(emptyList())
+    private var importingAnimation = false
+    private var customAnimationRevision by mutableIntStateOf(0)
+    private var animationLoad: Job? = null
     private var activeAnimationId: String? = null
     private var animationPlayer: GlyphAnimationPlayer? = null
     private val animationHandler = Handler(Looper.getMainLooper())
@@ -123,7 +138,21 @@ class NothingLabActivity : ComponentActivity() {
     // A fresh preview auto-reverts after PREVIEW_DURATION_MS; one already running just keeps going.
     private val previewAutoStopHandler = Handler(Looper.getMainLooper())
     private var previewAutoStopRunnable: Runnable? = null
-    private var nextConnectIsPreview = true
+    private val glyphSettingObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) {
+            refreshGlyphEnabled()
+        }
+    }
+
+    private val previewPreferences = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (manager != null &&
+            (key == PatternStore.KEY_NOTIFICATION_ID || key == PatternStore.KEY_NOTIFICATION_UNTIL) &&
+            alwaysOnActive == true && store.activeNotificationId() != null
+        ) {
+            stopLive(updateStatus = false)
+            updateStatus("Preview stopped for an incoming notification.")
+        }
+    }
 
     private fun schedulePreviewAutoStop() {
         cancelPreviewAutoStop()
@@ -137,23 +166,36 @@ class NothingLabActivity : ComponentActivity() {
         previewAutoStopRunnable = null
     }
 
-    private fun previewDesign(id: String, forceForeground: Boolean = false) {
-        val title = GlyphPatterns.entry(id).title
-        val wasConnected = connected
-        if (connected) stopLive(updateStatus = false)
-        previewPatternId = id
-        cancelPreviewAutoStop()
-        if (alwaysOnActive == true || wasConnected || forceForeground) {
-            updateStatus("Previewing \"$title\" for 10 seconds.")
-            toast("Preview started")
-            startDirectPreview()
-            schedulePreviewAutoStop()
-        } else {
-            previewPatternId = null
+    private fun previewDesign(id: String) {
+        if (!GlyphAnimationCatalog.isAvailable(id, GlyphDevice.isPhone3(store)) ||
+            (id == "custom_animation" && store.selectedId != id)
+        ) {
+            updateStatus("This Glyph is unavailable for the selected phone model.")
+            return
+        }
+        refreshGlyphEnabled()
+        if (glyphEnabled != true) {
+            updateStatus(glyphDisabledMessage())
+            return
+        }
+        if (alwaysOnActive == true && store.activeNotificationId() != null) {
+            updateStatus("A notification Glyph is active. Preview is available when it ends.")
+            return
+        }
+        if (alwaysOnActive != true && !connected) {
             updateStatus("Enable Nothing Lab in Always-on Glyph settings to preview this design.")
             toast("Open Glyph settings to enable preview")
             openToySettings()
+            return
         }
+        if (!ownsForegroundPreview && store.foregroundPreviewActive) {
+            updateStatus("Another Glyph preview is already open.")
+            return
+        }
+        previewPatternId = id
+        updateStatus("Preparing Glyph preview?")
+        schedulePreviewAutoStop()
+        startDirectPreview()
     }
 
     private fun clearGlyph() {
@@ -167,14 +209,18 @@ class NothingLabActivity : ComponentActivity() {
     }
 
     private fun startDirectPreview() {
-        store.foregroundPreviewActive = true
-        nextConnectIsPreview = false
+        if (!ownsForegroundPreview) {
+            ownsForegroundPreview = true
+            // This main-thread update gives Always-on a chance to unbind the shared SDK instance first.
+            store.foregroundPreviewActive = true
+        }
         if (manager == null) {
             try {
                 manager = GlyphMatrixManager.getInstance(applicationContext)
                 manager?.init(callback)
             } catch (e: Exception) {
                 Log.e(TAG, "Could not initialize foreground Glyph preview", e)
+                stopLive(updateStatus = false)
                 updateStatus("Could not start Glyph preview: ${e.javaClass.simpleName}")
                 toast("Could not start Glyph preview")
             }
@@ -188,17 +234,14 @@ class NothingLabActivity : ComponentActivity() {
 
     private val jsonPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@registerForActivityResult
-        try {
-            val json = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-                ?: throw IllegalArgumentException("The selected file could not be read")
-            if (json.length > MAX_CUSTOM_JSON_BYTES) {
-                throw IllegalArgumentException("The JSON file is too large")
+        lifecycleScope.launch {
+            importCustomAnimation {
+                contentResolver.openInputStream(uri)?.use {
+                    val bytes = it.readNBytes(GlyphAnimationJson.MAX_IMPORT_BYTES + 1)
+                    require(bytes.size <= GlyphAnimationJson.MAX_IMPORT_BYTES) { "The JSON file is too large" }
+                    bytes.toString(Charsets.UTF_8)
+                } ?: throw IllegalArgumentException("The selected file could not be read")
             }
-            importCustomAnimationJson(json)
-        } catch (e: Exception) {
-            Log.e(TAG, "Could not import custom Glyph JSON", e)
-            updateStatus("Invalid Glyph JSON: ${e.message ?: e.javaClass.simpleName}")
-            toast("Invalid Glyph JSON")
         }
     }
 
@@ -272,27 +315,56 @@ class NothingLabActivity : ComponentActivity() {
         jsonPicker.launch(arrayOf("application/json", "text/plain"))
     }
 
-    /** Returns true only after the complete file for this phone's matrix (v4/137 LEDs or v1/489) has parsed and was persisted. */
-    private fun importCustomAnimationJson(json: String): Boolean {
-        return try {
-            val normalized = json.trim()
-            require(normalized.isNotEmpty()) { "JSON is empty" }
-            require(normalized.length <= MAX_CUSTOM_JSON_BYTES) { "The JSON file is too large" }
-            val animation = GlyphAnimationJson.parseFor(normalized, GlyphDevice.isPhone3(store))
-            store.saveCustomAnimation(normalized)
-            selectedId = "custom_animation"
-            customPattern = PixelPattern.blank()
-            previewPatternId = null
-            cancelPreviewAutoStop()
-            updateStatus("Imported custom animation (${animation.frames.size} frames).")
-            toast("Custom Glyph animation imported")
-            true
+    private suspend fun importCustomAnimation(readJson: () -> String): Boolean {
+        if (importingAnimation) return false
+        importingAnimation = true
+        try {
+            val imported = withContext(Dispatchers.IO) {
+                val json = readJson()
+                store.saveCustomAnimation(json.trim(), GlyphAnimationJson.parseImport(json))
+            }
+            val entry = imported.entry
+            val selected = store.activePersonalAnimationId == entry.id && store.selectedId == "custom_animation"
+            if (selected) {
+                stopLive(updateStatus = false)
+                selectedId = "custom_animation"
+            }
+            customAnimationRevision++
+            val message = when {
+                !imported.added && selected -> "Selected ${entry.name}, already in My Glyphs."
+                !imported.added -> "${entry.name} is already in My Glyphs."
+                selected -> "Imported and selected ${entry.name}."
+                else -> "Saved ${entry.name} for ${if (entry.phone3) "Phone (3)" else "Phone (4a) Pro"}."
+            }
+            updateStatus(message)
+            toast(message)
+            return true
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.e(TAG, "Invalid custom Glyph JSON", e)
-            updateStatus("Invalid Glyph JSON: ${e.message ?: e.javaClass.simpleName}")
-            toast("Invalid Glyph JSON: ${e.message ?: "unsupported format"}")
-            false
+            updateStatus("Invalid Glyph JSON: " + (e.message ?: e.javaClass.simpleName))
+            toast("Invalid Glyph JSON: " + (e.message ?: "unsupported format"))
+            return false
+        } finally {
+            importingAnimation = false
         }
+    }
+
+    private suspend fun usePersonalAnimation(id: String) {
+        val entry = withContext(Dispatchers.IO) { store.selectPersonalAnimation(id) }
+        stopLive(updateStatus = false)
+        selectedId = "custom_animation"
+        customAnimationRevision++
+        updateStatus("Selected ${entry.name}.")
+    }
+
+    private suspend fun removePersonalAnimation(id: String) {
+        val wasSelected = selectedId == "custom_animation" && store.activePersonalAnimationId == id
+        withContext(Dispatchers.IO) { store.removePersonalAnimation(id) }
+        if (wasSelected) stopLive(updateStatus = false)
+        selectedId = store.selectedId
+        customAnimationRevision++
     }
 
     private fun loadDeviceVideos() {
@@ -699,25 +771,26 @@ class NothingLabActivity : ComponentActivity() {
         override fun onServiceConnected(name: ComponentName?) {
             val current = manager ?: return
             try {
-                if (!current.register(GlyphDevice.registerId(store))) {
-                    connected = false
+                registeredPhone3 = GlyphDevice.isPhone3(store)
+                if (!current.register(GlyphDevice.registerId(registeredPhone3))) {
+                    stopLive(updateStatus = false)
                     updateStatus("Glyph Matrix access was rejected by the phone")
                     toast("Glyph Matrix access was rejected by the phone")
                     return
                 }
                 connected = true
                 displayOnPhone()
-                if (nextConnectIsPreview) schedulePreviewAutoStop()
-                nextConnectIsPreview = true
             } catch (e: Exception) {
                 Log.e(TAG, "Cannot register live Glyph display", e)
+                stopLive(updateStatus = false)
                 updateStatus("Glyph connection failed: ${e.javaClass.simpleName}")
                 toast("Glyph connection failed: ${e.javaClass.simpleName}")
             }
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
-            connected = false
+            if (manager == null) return
+            stopLive(updateStatus = false)
             updateStatus("Glyph Matrix disconnected")
             toast("Glyph Matrix disconnected")
         }
@@ -849,7 +922,7 @@ class NothingLabActivity : ComponentActivity() {
                             GlyphLibraryScreen(
                                 notificationAccessEnabled = notificationAccessEnabled,
                                 selectedId = selectedId,
-                                pattern = currentPattern(),
+                                pattern = selectedPattern(),
                                 connected = connected,
                                 glyphEnabled = glyphEnabled,
                                 alwaysOnActive = alwaysOnActive,
@@ -863,7 +936,10 @@ class NothingLabActivity : ComponentActivity() {
                                 onImportJson = ::openGlyphJsonPicker,
                                 showImportSheet = glyphImportSheet,
                                 onImportSheetChange = { glyphImportSheet = it },
-                                onImportJsonText = ::importCustomAnimationJson,
+                                onImportJsonText = { json -> importCustomAnimation { json } },
+                                personalAnimationRevision = customAnimationRevision,
+                                onUsePersonalAnimation = ::usePersonalAnimation,
+                                onRemovePersonalAnimation = ::removePersonalAnimation,
                                 searchQuery = searchQuery,
                                 onSearchQueryChange = { searchQuery = it },
                                 notificationEnabled = ::notificationEnabled,
@@ -945,9 +1021,17 @@ class NothingLabActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        store.preferences.registerOnSharedPreferenceChangeListener(previewPreferences)
+        observingGlyphSetting = runCatching {
+            contentResolver.registerContentObserver(
+                Settings.Global.getUriFor(GLYPH_ENABLED_SETTING),
+                false,
+                glyphSettingObserver,
+            )
+        }.onFailure { Log.w(TAG, "Could not observe Glyph Interface state", it) }.isSuccess
         val app = applicationContext
         // Cached once; the Glyph tab then shows finished thumbnails instead of filling them in.
-        launchWidgetWork(TAG) { GlyphAnimationCatalog.warmPreviews(app) }
+        lifecycleScope.launch(Dispatchers.IO) { GlyphAnimationCatalog.warmPreviews(app) }
         launchWidgetWork(TAG) {
             CalendarRenderer.renderAll(app)
             CalendarAgendaRenderer.renderAll(app)
@@ -965,7 +1049,7 @@ class NothingLabActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        glyphEnabled = isGlyphEnabled()
+        refreshGlyphEnabled()
         alwaysOnActive = readAlwaysOnActive()
         notificationAccessEnabled = hasNotificationAccess()
         wallpaperApplied = isOurWallpaperActive()
@@ -985,32 +1069,40 @@ class NothingLabActivity : ComponentActivity() {
         }
     }
 
-    private fun currentPattern(): PixelPattern =
-        when {
-            selectedId == "custom" -> customPattern
-            GlyphAnimationCatalog.find(selectedId) != null ->
-                GlyphAnimationCatalog.previewPattern(this, selectedId)
-            else -> GlyphPatterns.build(selectedId, this)
+    @androidx.compose.runtime.Composable
+    private fun selectedPattern(): PixelPattern {
+        val id = selectedId
+        if (id == "custom") return customPattern
+        if (GlyphAnimationCatalog.find(id) == null) return GlyphPatterns.build(id)
+        val phone3 = GlyphDevice.isPhone3(store)
+        return key(id, phone3, customAnimationRevision) {
+            val cached = remember { GlyphAnimationCatalog.cachedPreview(id, phone3)?.pattern }
+            val pattern by produceState(cached ?: PixelPattern.blank()) {
+                if (cached == null) {
+                    value = withContext(Dispatchers.IO) {
+                        runCatching { GlyphAnimationCatalog.previewPattern(applicationContext, id) }
+                            .getOrDefault(PixelPattern.blank())
+                    }
+                }
+            }
+            pattern
         }
+    }
 
-    // Select saves the choice. It only shows on the back of the phone while the Always-on Glyph
-    // Toy is enabled in system settings, so the message must say which of the two is true.
     private fun selectPattern(id: String) {
+        if (!GlyphAnimationCatalog.isAvailable(id, GlyphDevice.isPhone3(store))) {
+            updateStatus("This Glyph is unavailable for the selected phone model.")
+            return
+        }
         val title = GlyphPatterns.entry(id).title
-        toast(
-            if (alwaysOnActive == true) "\"$title\" is now your Always-on design"
-            else "\"$title\" saved. Turn on the Always-on Glyph Toy to show it.",
-        )
         store.selectedId = id
         selectedId = id
         refreshGlyphPreviewWidgets()
-        previewPatternId = null
-        cancelPreviewAutoStop()
-        if (connected) {
-            displayOnPhone()
-        } else {
-            updateStatus("\"$title\" is ready for Always-on Glyph.")
-        }
+        stopLive(updateStatus = false)
+        val message = if (alwaysOnActive == true) "\"$title\" selected as your default Glyph."
+            else "\"$title\" saved. Turn on the Always-on Glyph Toy to show it."
+        updateStatus(message)
+        toast(message)
     }
 
     private fun refreshGlyphPreviewWidgets() {
@@ -1023,15 +1115,9 @@ class NothingLabActivity : ComponentActivity() {
     private fun displayOnPhone() {
         val current = manager ?: return
         if (!connected) return
-        glyphEnabled = isGlyphEnabled()
-        if (glyphEnabled != true) {
-            updateStatus(
-                if (glyphEnabled == false) {
-                    "Glyph Interface is off. Enable it in system settings first."
-                } else {
-                    "Could not verify Glyph Interface status. Check system settings first."
-                },
-            )
+        if (glyphEnabled != true || registeredPhone3 != GlyphDevice.isPhone3(store)) {
+            stopLive(updateStatus = false)
+            updateStatus(if (glyphEnabled != true) glyphDisabledMessage() else "Phone model changed. Start the preview again.")
             return
         }
         try {
@@ -1040,16 +1126,46 @@ class NothingLabActivity : ComponentActivity() {
             val title = GlyphPatterns.entry(activeId).title
             if (animation != null) {
                 if (activeAnimationId != activeId) {
+                    animationLoad?.cancel()
+                    animationHandler.removeCallbacks(animationTick)
                     activeAnimationId = activeId
-                    animationPlayer = GlyphAnimationPlayer(GlyphAnimationCatalog.load(this, activeId))
-                    animationPlayer?.reset(System.currentTimeMillis())
+                    animationPlayer = null
+                    animationLoad = lifecycleScope.launch {
+                        try {
+                            val loaded = withContext(Dispatchers.IO) {
+                                GlyphAnimationCatalog.load(applicationContext, activeId)
+                            }
+                            if (!connected || (previewPatternId ?: selectedId) != activeId) {
+                                activeAnimationId = null
+                                return@launch
+                            }
+                            animationPlayer = GlyphAnimationPlayer(loaded)
+                            displayOnPhone()
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            stopLive(updateStatus = false)
+                            Log.e(TAG, "Cannot load Glyph animation", e)
+                            updateStatus("Failed to load '$title': " + (e.message ?: e.javaClass.simpleName))
+                        }
+                    }
+                    return
                 }
                 val player = animationPlayer ?: return
-                val frame = player.frameAt(System.currentTimeMillis())
-                GlyphRenderer.sendAnimationFrame(current, frame, store)
+                val frame = player.frameAt(SystemClock.elapsedRealtime())
+                val sdkFrame = GlyphRenderer.animationFrame(frame, store)
+                if (sdkFrame == null) {
+                    stopLive(updateStatus = false)
+                    updateStatus("This animation is unavailable for the active phone model.")
+                    return
+                }
+                current.setAppMatrixFrame(sdkFrame)
                 animationHandler.removeCallbacks(animationTick)
-                animationHandler.postDelayed(animationTick, frame.durationMs)
+                if (!player.isStatic) {
+                    animationHandler.postDelayed(animationTick, player.millisUntilNextFrame(SystemClock.elapsedRealtime()))
+                }
             } else {
+                animationLoad?.cancel()
                 animationHandler.removeCallbacks(animationTick)
                 activeAnimationId = null
                 animationPlayer = null
@@ -1065,6 +1181,7 @@ class NothingLabActivity : ComponentActivity() {
             )
         } catch (e: Exception) {
             Log.e(TAG, "Cannot send live frame", e)
+            stopLive(updateStatus = false)
             updateStatus("Failed to send pattern: ${e.javaClass.simpleName}")
             toast("Failed to send pattern: ${e.javaClass.simpleName}")
         }
@@ -1072,19 +1189,23 @@ class NothingLabActivity : ComponentActivity() {
 
     private fun stopLive(updateStatus: Boolean = true) {
         cancelPreviewAutoStop()
-        store.foregroundPreviewActive = false
         previewPatternId = null
+        animationLoad?.cancel()
         animationHandler.removeCallbacks(animationTick)
         activeAnimationId = null
         animationPlayer = null
         val current = manager
         manager = null
         connected = false
-        if (current != null) try {
-            current.closeAppMatrix()
-            current.unInit()
-        } catch (e: Exception) {
-            Log.w(TAG, "Failed to release live preview", e)
+        if (current != null) {
+            runCatching { current.closeAppMatrix() }
+                .onFailure { Log.w(TAG, "Failed to close live preview", it) }
+            runCatching { current.unInit() }
+                .onFailure { Log.w(TAG, "Failed to disconnect live preview", it) }
+        }
+        if (ownsForegroundPreview) {
+            ownsForegroundPreview = false
+            store.foregroundPreviewActive = false
         }
         if (updateStatus) {
             updateStatus("Preview stopped")
@@ -1122,6 +1243,20 @@ class NothingLabActivity : ComponentActivity() {
     } catch (e: Exception) {
         Log.w(TAG, "Could not read active wallpaper state", e)
         false
+    }
+
+    private fun refreshGlyphEnabled() {
+        glyphEnabled = isGlyphEnabled()
+        if (glyphEnabled != true && manager != null) {
+            stopLive(updateStatus = false)
+            updateStatus(glyphDisabledMessage())
+        }
+    }
+
+    private fun glyphDisabledMessage(): String = if (glyphEnabled == false) {
+        "Glyph Interface is off. Enable it in system settings first."
+    } else {
+        "Could not verify Glyph Interface status. Check system settings first."
     }
 
     private fun isGlyphEnabled(): Boolean? = try {
@@ -1231,6 +1366,11 @@ class NothingLabActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        store.preferences.unregisterOnSharedPreferenceChangeListener(previewPreferences)
+        if (observingGlyphSetting) {
+            contentResolver.unregisterContentObserver(glyphSettingObserver)
+            observingGlyphSetting = false
+        }
         stopLive(updateStatus = false)
         super.onStop()
     }
@@ -1241,7 +1381,6 @@ class NothingLabActivity : ComponentActivity() {
         const val STALE_UPDATE_APK_MS = 60L * 60L * 1000L
         const val PREVIEW_DURATION_MS = 10_000L
         const val GLYPH_ENABLED_SETTING = "led_effect_enable"
-        const val MAX_CUSTOM_JSON_BYTES = 2 * 1024 * 1024
     }
 }
 

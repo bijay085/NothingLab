@@ -74,39 +74,41 @@ data class GlyphAnimation(
  * Each stores only the real LEDs, row by row, centred; the parser puts them back on the grid.
  */
 object GlyphAnimationJson {
-    fun parse(json: String, targetSide: Int = PixelPattern.SIDE): GlyphAnimation {
-        require(targetSide == PixelPattern.SIDE) { "The 4a Pro matrix is 13×13" }
-        return parseFrames(
-            json = json,
-            version = 4,
-            device = "Phone (4a) Pro",
-            ledCount = LED_COUNT,
-            expand = ::expand4aProFrame,
-        )
+    const val MAX_IMPORT_BYTES = 2 * 1024 * 1024
+
+    fun parseImport(json: String, phone3: Boolean? = null): GlyphAnimation {
+        require(json.isNotBlank()) { "JSON is empty" }
+        require(json.length <= MAX_IMPORT_BYTES && json.toByteArray(Charsets.UTF_8).size <= MAX_IMPORT_BYTES) {
+            "The JSON file is too large"
+        }
+        val root = JSONObject(json.trim())
+        return parse(root, phone3 ?: (root.opt("v") == 1))
     }
 
-    /** Phone (3): format v1, 489 LEDs per frame, expanded onto the 25×25 grid. */
-    fun parsePhone3(json: String): GlyphAnimation = parseFrames(
-        json = json,
-        version = 1,
-        device = "Phone (3)",
-        ledCount = PHONE3_LED_COUNT,
-        expand = ::expandPhone3Frame,
-    )
+    fun parse(json: String, targetSide: Int = PixelPattern.SIDE): GlyphAnimation {
+        require(targetSide == PixelPattern.SIDE) { "The 4a Pro matrix is 13?13" }
+        return parse(JSONObject(json), phone3 = false)
+    }
 
-    /** Parses [json] in the format of the matrix the phone has. */
+    fun parsePhone3(json: String): GlyphAnimation = parse(JSONObject(json), phone3 = true)
+
     fun parseFor(json: String, phone3: Boolean): GlyphAnimation =
         if (phone3) parsePhone3(json) else parse(json)
 
+    private fun parse(root: JSONObject, phone3: Boolean): GlyphAnimation = if (phone3) {
+        parseFrames(root, version = 1, device = "Phone (3)", ledCount = PHONE3_LED_COUNT, expand = ::expandPhone3Frame)
+    } else {
+        parseFrames(root, version = 4, device = "Phone (4a) Pro", ledCount = LED_COUNT, expand = ::expand4aProFrame)
+    }
+
     private fun parseFrames(
-        json: String,
+        root: JSONObject,
         version: Int,
         device: String,
         ledCount: Int,
         expand: (IntArray) -> IntArray,
     ): GlyphAnimation {
-        val root = JSONObject(json)
-        require(root.optInt("v", -1) == version) {
+        require(root.opt("v") == version) {
             "Unsupported Glyph format: expected $device format v$version"
         }
         val meta = root.optJSONObject("meta")
@@ -123,19 +125,19 @@ object GlyphAnimationJson {
                     "Frame $index is not a $device frame: expected $ledCount LEDs"
                 }
                 val sourcePixels = IntArray(ledCount) { pixelIndex ->
-                    val value = pixels.optInt(pixelIndex, Int.MIN_VALUE)
-                    require(value in 0..255) {
+                    val value = pixels.opt(pixelIndex)
+                    require(value is Int && value in 0..255) {
                         "Frame $index pixel $pixelIndex must be an integer from 0 to 255"
                     }
                     value
                 }
                 val targetPixels = expand(sourcePixels)
                 val durationMs = if (sourceFrame.has("d")) {
-                    val value = sourceFrame.optLong("d", Long.MIN_VALUE)
-                    require(value in MIN_FRAME_DURATION_MS..MAX_FRAME_DURATION_MS) {
+                    val value = sourceFrame.opt("d")
+                    require(value is Int && value.toLong() in MIN_FRAME_DURATION_MS..MAX_FRAME_DURATION_MS) {
                         "Frame $index duration must be between $MIN_FRAME_DURATION_MS and $MAX_FRAME_DURATION_MS ms"
                     }
-                    value
+                    value.toLong()
                 } else {
                     DEFAULT_FRAME_DURATION_MS
                 }
@@ -191,9 +193,6 @@ object GlyphAnimationJson {
 }
 /** Small state holder for duration-aware playback on a Handler or coroutine. */
 class GlyphAnimationPlayer(private val animation: GlyphAnimation) {
-    var frameIndex: Int = 0
-        private set
-
     private var animationStartedAtMs: Long = Long.MIN_VALUE
 
     /** Cumulative end time of each frame within one cycle, for O(log n) frame lookup. */
@@ -210,15 +209,12 @@ class GlyphAnimationPlayer(private val animation: GlyphAnimation) {
     val isStatic: Boolean get() = animation.frames.size == 1
 
     fun reset(nowMs: Long) {
-        frameIndex = 0
         animationStartedAtMs = nowMs
     }
 
     fun frameAt(nowMs: Long): GlyphFrame {
         if (animationStartedAtMs == Long.MIN_VALUE || nowMs < animationStartedAtMs) reset(nowMs)
-        val index = indexAt(cycleElapsed(nowMs))
-        frameIndex = index
-        return animation.frames[index]
+        return animation.frames[indexAt(cycleElapsed(nowMs))]
     }
 
     /**

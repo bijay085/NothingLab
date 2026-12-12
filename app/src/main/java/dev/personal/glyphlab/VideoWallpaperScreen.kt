@@ -1,5 +1,7 @@
 package dev.personal.glyphlab
 
+import com.phoenix.nothingwidget.ui.components.LibraryRow
+import androidx.compose.material.icons.filled.Close
 import com.phoenix.nothingwidget.ui.theme.FloatingBarInset
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
@@ -158,28 +160,21 @@ fun VideoWallpaperScreen(
             top = dimensions.medium,
             bottom = dimensions.large * 2 + FloatingBarInset.value,
         ),
-        verticalArrangement = Arrangement.spacedBy(dimensions.medium),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         if (wallpaperApplied) item(key = "active") {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(shape)
-                .background(colors.card)
-                .cardDecoration()
-                .border(1.dp, if (hasVideo) colors.primary else colors.cardBorder, shape)
-                .padding(dimensions.cardPadding),
-            verticalArrangement = Arrangement.spacedBy(dimensions.medium),
-        ) {
-            Row(
-                verticalAlignment = Alignment.Top,
-                horizontalArrangement = Arrangement.spacedBy(dimensions.medium),
+            LibraryRow(
+                title = "Active wallpaper",
+                detail = activeWallpaperLabel ?: "Wallpaper",
+                onClick = {},
+                highlighted = true,
+                pills = listOf("Clear" to { onClearWallpaper(WallpaperClearTarget.BOTH) }),
             ) {
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .size(dimensions.previewSize)
-                        .clip(RoundedCornerShape(12.dp))
+                        .size(width = 56.dp, height = 60.dp)
+                        .clip(RoundedCornerShape(8.dp))
                         .background(colors.surfaceVariant),
                 ) {
                     if (selectedAssetUri != null) {
@@ -191,37 +186,9 @@ fun VideoWallpaperScreen(
                             cacheRevision = wallpaperAssetRevision,
                         )
                     } else {
-                        Text(
-                            "ON",
-                            style = AppTheme.typography.cardTitle,
-                            color = colors.primary,
-                        )
+                        Text("ON", style = AppTheme.typography.cardTitle, color = colors.primary)
                     }
                 }
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Text(
-                        "Active wallpaper",
-                        style = AppTheme.typography.cardTitle,
-                        color = colors.textPrimary,
-                    )
-                    WidgetTagRow(listOf("Activated"))
-                    Text(
-                        "Active: " + (activeWallpaperLabel ?: "Wallpaper"),
-                        style = AppTheme.typography.subtitle,
-                        color = colors.primary,
-                    )
-                    Text(statusText, style = AppTheme.typography.subtitle, color = colors.textSecondary)
-                }
-            }
-            SecondaryActionButton(
-                text = "Clear",
-                onClick = { onClearWallpaper(WallpaperClearTarget.BOTH) },
-                modifier = Modifier.fillMaxWidth(),
-                accent = false,
-            )
         }
         }
 
@@ -541,55 +508,20 @@ private fun androidx.compose.foundation.lazy.LazyListScope.deviceVideoItems(
             contentType = { "video" },
         ) { option ->
             val colors = AppTheme.colors
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(colors.card)
-                    .border(
-                        1.dp,
-                        if (option.good) colors.primary.copy(alpha = 0.65f) else colors.cardBorder,
-                        RoundedCornerShape(12.dp),
-                    )
-                    .padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            LibraryRow(
+                title = option.video.displayName,
+                detail = mediaTags(option.video.widthPx, option.video.heightPx, option.tag)
+                    .let { if (option.good) it else it.take(2) }.joinToString(" \u00B7 "),
+                onClick = { onSelect(option.video) },
+                onLongClick = { onPreview(option.video) },
+                pills = listOf("Preview" to { onPreview(option.video) }),
             ) {
                 VideoThumbnail(
                     uri = option.video.uri,
                     isVideo = true,
-                    modifier = Modifier.size(
-                        width = THUMBNAIL_WIDTH.dp,
-                        height = thumbnailHeight(option.video.widthPx, option.video.heightPx).dp,
-                    ),
+                    modifier = Modifier.size(width = 56.dp, height = 60.dp),
+                    fitMode = WallpaperFitMode.FILL,
                 )
-                Spacer(Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        option.video.displayName,
-                        style = AppTheme.typography.cardTitle,
-                        color = colors.textPrimary,
-                        maxLines = 2,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    WidgetTagRow(mediaTags(option.video.widthPx, option.video.heightPx, option.tag))
-                    Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        CompactButton(
-                            text = "Preview",
-                            onClick = { onPreview(option.video) },
-                            filled = false,
-                            icon = androidx.compose.material.icons.Icons.Filled.PlayArrow,
-                            modifier = Modifier.weight(1f),
-                        )
-                        CompactButton(
-                            text = "Select",
-                            onClick = { onSelect(option.video) },
-                            filled = true,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
             }
         }
     }
@@ -607,57 +539,20 @@ private fun androidx.compose.foundation.lazy.LazyListScope.deviceImageItems(
             contentType = { "image" },
         ) { option ->
             val colors = AppTheme.colors
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(colors.card)
-                    .border(
-                        1.dp,
-                        if (option.good) colors.primary.copy(alpha = 0.65f) else colors.cardBorder,
-                        RoundedCornerShape(12.dp),
-                    )
-                    .padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            LibraryRow(
+                title = option.image.displayName,
+                detail = mediaTags(option.image.widthPx, option.image.heightPx, option.tag)
+                    .let { if (option.good) it else it.take(2) }.joinToString(" \u00B7 "),
+                onClick = { onSelect(option) },
+                onLongClick = { onPreview(option) },
+                pills = listOf("Preview" to { onPreview(option) }),
             ) {
                 VideoThumbnail(
                     uri = option.image.uri,
                     isVideo = false,
-                    modifier = Modifier.size(
-                        width = THUMBNAIL_WIDTH.dp,
-                        height = thumbnailHeight(option.image.widthPx, option.image.heightPx).dp,
-                    ),
+                    modifier = Modifier.size(width = 56.dp, height = 60.dp),
+                    fitMode = WallpaperFitMode.FILL,
                 )
-                Spacer(Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        option.image.displayName,
-                        style = AppTheme.typography.cardTitle,
-                        color = colors.textPrimary,
-                        maxLines = 2,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    WidgetTagRow(
-                        mediaTags(option.image.widthPx, option.image.heightPx, option.tag),
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        CompactButton(
-                            text = "Preview",
-                            onClick = { onPreview(option) },
-                            filled = false,
-                            icon = androidx.compose.material.icons.Icons.Filled.PlayArrow,
-                            modifier = Modifier.weight(1f),
-                        )
-                        CompactButton(
-                            text = "Select",
-                            onClick = { onSelect(option) },
-                            filled = true,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
             }
         }
     }
@@ -776,17 +671,6 @@ private fun WallpaperPreviewMedia(
     )
 }
 
-private const val THUMBNAIL_WIDTH = 78
-
-private fun thumbnailHeight(widthPx: Int, heightPx: Int): Int {
-    val aspectRatio = if (widthPx > 0 && heightPx > 0) {
-        widthPx.toFloat() / heightPx.toFloat()
-    } else {
-        1.5f
-    }
-    return (THUMBNAIL_WIDTH / aspectRatio).toInt().coerceIn(48, 88)
-}
-
 private fun mediaTags(widthPx: Int, heightPx: Int, verdict: String): List<String> {
     val ratio = if (widthPx > 0 && heightPx > 0) {
         var a = widthPx
@@ -846,12 +730,7 @@ private fun VideoThumbnail(
         }
     }
 
-    val colors = AppTheme.colors
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(colors.surfaceVariant),
-    ) {
+    Box(modifier = modifier.clip(RoundedCornerShape(8.dp))) {
         // Same focus rule as the real wallpaper, so the preview shows what will be kept.
         val focus by produceState<Pair<Float, Float>?>(null, bitmap, fitMode, isVideo) {
             val shown = bitmap

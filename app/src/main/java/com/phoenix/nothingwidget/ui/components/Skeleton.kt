@@ -26,7 +26,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
@@ -88,94 +87,6 @@ fun WidgetPreviewSkeleton(
         modifier = modifier.size(displaySize),
         shape = shape,
     )
-}
-
-/** Card-shaped placeholder matching [WidgetCard] layout. */
-@Composable
-fun WidgetCardSkeleton(
-    modifier: Modifier = Modifier,
-    circularPreview: Boolean = false,
-) {
-    val colors = AppTheme.colors
-    val dimensions = AppTheme.dimensions
-    val cardShape = RoundedCornerShape(dimensions.cornerRadius)
-    val elevation = if (colors.isDark) 5.dp else 8.dp
-
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .shadow(
-                elevation = elevation,
-                shape = cardShape,
-                ambientColor = colors.shadow.copy(alpha = if (colors.isDark) 0.20f else 0.10f),
-                spotColor = colors.shadow.copy(alpha = if (colors.isDark) 0.26f else 0.12f),
-            )
-            .clip(cardShape)
-            .background(colors.card)
-            .cardDecoration()
-            .border(1.dp, colors.cardBorder, cardShape)
-            .padding(dimensions.cardPadding),
-    ) {
-        Row(verticalAlignment = Alignment.Top) {
-            WidgetPreviewSkeleton(
-                size = dimensions.previewSize,
-                circular = circularPreview,
-            )
-            Spacer(modifier = Modifier.width(dimensions.medium))
-            Column(modifier = Modifier.weight(1f)) {
-                SkeletonBox(
-                    modifier = Modifier
-                        .fillMaxWidth(0.62f)
-                        .height(18.dp),
-                    shape = RoundedCornerShape(6.dp),
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                SkeletonBox(
-                    modifier = Modifier
-                        .fillMaxWidth(0.92f)
-                        .height(12.dp),
-                    shape = RoundedCornerShape(6.dp),
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                SkeletonBox(
-                    modifier = Modifier
-                        .fillMaxWidth(0.72f)
-                        .height(12.dp),
-                    shape = RoundedCornerShape(6.dp),
-                )
-                Spacer(modifier = Modifier.height(14.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SkeletonBox(
-                        modifier = Modifier
-                            .width(56.dp)
-                            .height(22.dp),
-                        shape = RoundedCornerShape(999.dp),
-                    )
-                    SkeletonBox(
-                        modifier = Modifier
-                            .width(48.dp)
-                            .height(22.dp),
-                        shape = RoundedCornerShape(999.dp),
-                    )
-                }
-            }
-        }
-        Spacer(modifier = Modifier.height(16.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SkeletonBox(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(dimensions.buttonHeight),
-                shape = RoundedCornerShape(12.dp),
-            )
-            SkeletonBox(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(dimensions.buttonHeight),
-                shape = RoundedCornerShape(12.dp),
-            )
-        }
-    }
 }
 
 /** Row-card placeholder matching the widget list rows. */

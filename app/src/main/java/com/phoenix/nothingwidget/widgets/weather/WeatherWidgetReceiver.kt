@@ -58,8 +58,8 @@ class WeatherWidgetReceiver : AppWidgetProvider() {
 
         fun captureLocationThenRefresh(context: Context) {
             val appContext = context.applicationContext
-            WeatherLocationHelper.captureAndPersist(appContext) { city ->
-                launchWidgetWork(TAG) { WeatherWidgetRenderer.renderAll(appContext, cityOverride = city) }
+            WeatherLocationHelper.captureAndPersist(appContext) {
+                launchWidgetWork(TAG) { WeatherWidgetRenderer.renderAll(appContext) }
                 WeatherRefreshWorker.enqueueNow(appContext)
             }
         }

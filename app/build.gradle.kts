@@ -16,8 +16,8 @@ android {
         applicationId = "dev.personal.glyphlab"
         minSdk = 34
         targetSdk = 37
-        versionCode = 11
-        versionName = "0.2"
+        versionCode = 12
+        versionName = "0.3"
     }
 
     compileOptions {
@@ -57,7 +57,6 @@ dependencies {
     implementation(files("libs/glyph-matrix-sdk-2.0.aar"))
     implementation(platform("androidx.compose:compose-bom:2026.12.00"))
     implementation("androidx.activity:activity-compose:1.13.0")
-    implementation("androidx.fragment:fragment-ktx:1.9.1")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-core")
     implementation("androidx.compose.ui:ui")

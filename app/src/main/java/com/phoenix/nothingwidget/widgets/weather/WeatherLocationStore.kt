@@ -8,7 +8,6 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 
 private val Context.weatherLocationDataStore: DataStore<Preferences> by preferencesDataStore(
     name = "weather_location",
@@ -58,16 +57,6 @@ object WeatherLocationStore {
         val latitude = prefs[KEY_LATITUDE] ?: return null
         val longitude = prefs[KEY_LONGITUDE] ?: return null
         return WeatherCoordinates(latitude = latitude, longitude = longitude)
-    }
-
-    /** Blocking, never-blank city for synchronous RemoteViews paths. */
-    fun displayCity(context: Context, fallback: String? = null): String {
-        val saved = runBlocking {
-            context.applicationContext.weatherLocationDataStore.data.first().city()
-        }
-        return saved
-            ?: fallback?.trim()?.takeIf { it.isNotBlank() }
-            ?: WeatherConfig.LOCATION_UNKNOWN
     }
 
     private fun Preferences.city(): String? =

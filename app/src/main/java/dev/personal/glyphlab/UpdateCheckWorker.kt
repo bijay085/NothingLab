@@ -16,6 +16,9 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.phoenix.nothingwidget.R
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.TimeUnit
@@ -58,7 +61,9 @@ class UpdateCheckWorker(
     override suspend fun doWork(): Result {
         val context = applicationContext
         val latest = try {
-            fetchLatestVersion()
+            withContext(Dispatchers.IO) { fetchLatestVersion() }
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: Exception) {
             return Result.retry()
         } ?: return Result.success()

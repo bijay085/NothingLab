@@ -10,15 +10,15 @@ import com.phoenix.nothingwidget.core.widget_config.IconStyleChoice
 import com.phoenix.nothingwidget.core.widget_config.StylePresets
 import com.phoenix.nothingwidget.core.widget_config.WidgetCustomization
 import com.phoenix.nothingwidget.core.widget_config.WidgetCustomizationConfig
-import com.phoenix.nothingwidget.core.widget_config.WidgetCustomizationRepository
 
 object FocusSessionCustomization : WidgetCustomization {
     const val ELEMENT_TIMER = "timer"
+    private const val DEFAULT_BACKGROUND = 0xFF101010.toInt()
 
     override val widgetId: String = FocusSessionConfig.WIDGET_ID
     override val defaults = WidgetCustomizationConfig(
         widgetId = widgetId,
-        backgroundColor = StylePresets.BLACK,
+        backgroundColor = DEFAULT_BACKGROUND,
         elements = mapOf(
             ELEMENT_TIMER to ElementStyleConfig(
                 elementId = ELEMENT_TIMER,
@@ -29,12 +29,15 @@ object FocusSessionCustomization : WidgetCustomization {
             ),
         ),
     )
-    override val backgroundChoices: List<ColorChoice> = emptyList()
+    override val backgroundChoices = listOf(
+        ColorChoice("Original", DEFAULT_BACKGROUND),
+        ColorChoice("Navy", StylePresets.DARK_NAVY),
+    )
     override val elementSpecs = listOf(
         ElementSpec(
             elementId = ELEMENT_TIMER,
             title = "Timer length",
-            properties = setOf(ElementProperty.ICON_STYLE),
+            properties = setOf(ElementProperty.ICON_STYLE, ElementProperty.COLOR),
             iconStyleChoices = listOf(
                 IconStyleChoice("5 min", FocusSessionConfig.MINUTES_5),
                 IconStyleChoice("15 min", FocusSessionConfig.MINUTES_15),
@@ -56,19 +59,5 @@ object FocusSessionCustomization : WidgetCustomization {
     override fun previewViews(context: Context, config: WidgetCustomizationConfig): RemoteViews =
         FocusSessionRenderer.build(context, config, preview = true)
 
-    override fun refresh(context: Context) {
-        val durationMs = durationMs(
-            WidgetCustomizationRepository.config(context, this),
-        )
-        val id = android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID
-        val state = FocusSessionStateStore.read(context, id, durationMs)
-        if (!state.running) {
-            FocusSessionStateStore.save(
-                context,
-                id,
-                FocusSessionStateStore.State(durationMs, 0L, false),
-            )
-        }
-        FocusSessionRenderer.renderAll(context)
-    }
+    override fun refresh(context: Context) = FocusSessionRenderer.renderAll(context)
 }

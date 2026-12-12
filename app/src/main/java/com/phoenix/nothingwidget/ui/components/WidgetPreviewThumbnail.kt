@@ -34,7 +34,7 @@ import com.phoenix.nothingwidget.ui.theme.AppTheme
 fun WidgetPreviewThumbnail(
     @DrawableRes previewResId: Int,
     contentDescription: String,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     size: Dp = 96.dp,
     circular: Boolean = false,
@@ -59,7 +59,7 @@ fun WidgetPreviewThumbnail(
         modifier = modifier
             .size(displaySize)
             .clip(shape)
-            .clickable(onClick = onClick),
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
     )
 }
 

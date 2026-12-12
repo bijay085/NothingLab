@@ -1,6 +1,10 @@
 package com.phoenix.nothingwidget.ui.customization
 
+import android.os.Bundle
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
@@ -18,6 +22,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,19 +31,23 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
 import com.phoenix.nothingwidget.core.widget_config.ColorChoice
 import com.phoenix.nothingwidget.core.widget_config.ElementProperty
 import com.phoenix.nothingwidget.core.widget_config.ElementSpec
@@ -49,16 +58,18 @@ import com.phoenix.nothingwidget.core.widget_config.StylePresets
 import com.phoenix.nothingwidget.core.widget_config.WidgetCustomization
 import com.phoenix.nothingwidget.core.widget_config.WidgetCustomizationConfig
 import com.phoenix.nothingwidget.core.widget_config.WidgetCustomizationRepository
+import com.phoenix.nothingwidget.core.widget_config.WidgetStylePresetFile
 import com.phoenix.nothingwidget.ui.components.BackButton
 import com.phoenix.nothingwidget.ui.components.CustomizationScreenSkeleton
-import com.phoenix.nothingwidget.ui.components.PrimaryActionButton
 import com.phoenix.nothingwidget.ui.components.cardDecoration
-import com.phoenix.nothingwidget.ui.components.SecondaryActionButton
 import com.phoenix.nothingwidget.core.widget_config.isSelected
 import com.phoenix.nothingwidget.core.widget_config.isTransparent
 import com.phoenix.nothingwidget.core.widget_config.with
 import com.phoenix.nothingwidget.ui.theme.AppTheme
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Shared screen: preview → background → per-element options (colors live here only). */
 @Composable
@@ -81,11 +92,10 @@ fun WidgetCustomizationScreen(
         WidgetCustomizationRepository.configFlow(context, customization)
     }
     val saved by savedFlow.collectAsState(initial = null)
-    var draft by remember(customization) { mutableStateOf<WidgetCustomizationConfig?>(null) }
-    LaunchedEffect(saved) {
-        if (draft == null) draft = saved
+    var draft by rememberSaveable(customization.widgetId, stateSaver = WidgetDraftSaver) {
+        mutableStateOf<WidgetCustomizationConfig?>(null)
     }
-    val config = draft
+    val config = draft ?: saved
     if (config == null) {
         CustomizationScreenSkeleton(
             widgetName = widgetName,
@@ -94,21 +104,159 @@ fun WidgetCustomizationScreen(
         return
     }
 
+    var presetBusy by remember(customization) { mutableStateOf(false) }
+    var saving by remember(customization) { mutableStateOf(false) }
+    var refreshFailed by remember(customization) { mutableStateOf(false) }
+    var discardChanges by rememberSaveable { mutableStateOf(false) }
+    val changed = draft != null && config != saved
+    val busy = saving || presetBusy
+
+    fun closeEditor() {
+        if (saving) return
+        if (changed) discardChanges = true else onBack()
+    }
+    BackHandler(onBack = ::closeEditor)
+
+    fun applyChanges(addWidget: Boolean = false) {
+        if (saving || presetBusy) return
+        saving = true
+        scope.launch {
+            try {
+                val refreshed = if (changed || refreshFailed) {
+                    WidgetCustomizationRepository.apply(context, customization, config)
+                } else true
+                draft = null
+                refreshFailed = !refreshed
+                when {
+                    !refreshed -> Toast.makeText(context, "Style saved. Home-screen refresh failed.", Toast.LENGTH_LONG).show()
+                    addWidget -> onAddToHome?.invoke()
+                    else -> {
+                        Toast.makeText(context, "$widgetName style saved", Toast.LENGTH_SHORT).show()
+                        onApplied?.invoke()
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Toast.makeText(context, e.message ?: "Could not save widget style", Toast.LENGTH_LONG).show()
+            } finally {
+                saving = false
+            }
+        }
+    }
+
+    if (discardChanges) {
+        AlertDialog(
+            onDismissRequest = { discardChanges = false },
+            title = { Text("Discard widget edits?") },
+            text = { Text("Your saved home-screen style will stay as it is.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    draft = null
+                    discardChanges = false
+                    onBack()
+                }) { Text("Discard") }
+            },
+            dismissButton = {
+                TextButton(onClick = { discardChanges = false }) { Text("Keep editing") }
+            },
+        )
+    }
+
+    var pendingPreset by remember(customization) { mutableStateOf<WidgetStylePresetFile.Loaded?>(null) }
+    val savePreset = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) scope.launch {
+            presetBusy = true
+            try {
+                withContext(Dispatchers.IO) {
+                    val output = context.contentResolver.openOutputStream(uri, "wt")
+                        ?: error("Could not open the preset file.")
+                    output.use { WidgetStylePresetFile.write(it, config) }
+                }
+                Toast.makeText(context, "Widget preset saved", Toast.LENGTH_SHORT).show()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Toast.makeText(context, e.message ?: "Could not save widget preset", Toast.LENGTH_SHORT).show()
+            } finally {
+                presetBusy = false
+            }
+        }
+    }
+    val loadPreset = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            presetBusy = true
+            try {
+                val loaded = withContext(Dispatchers.IO) {
+                    val input = context.contentResolver.openInputStream(uri)
+                        ?: error("Could not open the preset file.")
+                    input.use { WidgetStylePresetFile.read(it, customization) }
+                }
+                if (loaded.defaultsUsed.isEmpty()) {
+                    draft = loaded.config
+                    Toast.makeText(context, "Preset loaded into preview", Toast.LENGTH_SHORT).show()
+                } else {
+                    pendingPreset = loaded
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Toast.makeText(context, e.message ?: "Could not load widget preset", Toast.LENGTH_SHORT).show()
+            } finally {
+                presetBusy = false
+            }
+        }
+    }
+
+    pendingPreset?.let { preset ->
+        AlertDialog(
+            onDismissRequest = { pendingPreset = null },
+            title = { Text("Some preset options changed") },
+            text = {
+                Column(Modifier.heightIn(max = 280.dp).verticalScroll(rememberScrollState())) {
+                    Text("This widget will use its current defaults for these options:")
+                    Spacer(Modifier.height(8.dp))
+                    preset.defaultsUsed.forEach { Text(it) }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    draft = preset.config
+                    pendingPreset = null
+                }) { Text("Load preview") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingPreset = null }) { Text("Cancel") }
+            },
+        )
+    }
+
     // Header and preview stay pinned; only the options below scroll.
     Column(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(dimensions.medium),
     ) {
-        BackButton(onClick = onBack)
-        Text(
-            text = "Customize $widgetName",
-            style = typography.title,
-            color = colors.textPrimary,
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(dimensions.medium),
+        ) {
+            BackButton(onClick = ::closeEditor)
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = "CUSTOMIZE", style = typography.chip, color = colors.textMuted)
+                Text(
+                    text = widgetName,
+                    style = typography.title.copy(fontSize = 22.sp, fontWeight = FontWeight.Bold),
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
 
         WidgetCustomizationPreview(
             customization = customization,
             config = config,
+            modifier = Modifier.height(230.dp),
         )
 
         Column(
@@ -122,7 +270,7 @@ fun WidgetCustomizationScreen(
                 BackgroundSection(
                     presets = customization.backgroundChoices,
                     color = config.backgroundColor,
-                    onColorChange = { draft = config.withBackground(it) },
+                    onColorChange = { if (!busy) draft = config.withBackground(it) },
                 )
             }
 
@@ -141,66 +289,128 @@ fun WidgetCustomizationScreen(
                     spec = spec,
                     style = element,
                     onChange = { property, choice ->
-                        draft = config.withElement(element.with(property, choice))
+                        if (!busy) draft = config.withElement(element.with(property, choice))
                     },
                     onColorChange = { argb ->
-                        draft = config.withElement(element.copy(textColor = argb))
+                        if (!busy) draft = config.withElement(element.copy(textColor = argb))
+                    },
+                    onReset = customization.defaults.element(spec.elementId).takeIf { it != element }?.let { default ->
+                        { if (!busy) draft = config.withElement(default) }
                     },
                 )
             }
 
-            val changed = config != saved
             Row(horizontalArrangement = Arrangement.spacedBy(dimensions.small)) {
-                // Green only when there is something to apply; grey "No changes" otherwise.
                 ActionButton(
-                    text = if (changed) "Apply new" else "No changes",
-                    enabled = changed,
-                    container = if (changed) APPLY_GREEN else colors.surfaceVariant,
-                    content = if (changed) Color(0xFF0B3D26) else colors.textMuted,
+                    text = "Save preset",
+                    container = colors.card,
+                    content = colors.textPrimary,                    border = colors.cardBorder,
+                    height = 40.dp,
+                    enabled = !busy,
                     modifier = Modifier.weight(1f),
-                    onClick = {
-                        scope.launch {
-                            WidgetCustomizationRepository.apply(context, customization, config)
-                            Toast.makeText(context, "$widgetName updated", Toast.LENGTH_SHORT).show()
-                            onApplied?.invoke()
-                        }
-                    },
+                    onClick = { savePreset.launch("nothing-lab-${customization.widgetId}.json") },
                 )
                 ActionButton(
-                    text = "Reset to default",
-                    container = Color.Transparent,
-                    content = colors.alert,
-                    border = colors.alert,
+                    text = "Load preset",
+                    container = colors.card,
+                    content = colors.textPrimary,                    border = colors.cardBorder,
+                    height = 40.dp,
+                    enabled = !busy,
                     modifier = Modifier.weight(1f),
-                    onClick = {
-                        draft = customization.defaults
-                        scope.launch {
-                            WidgetCustomizationRepository.reset(context, customization)
-                        }
-                    },
+                    onClick = { loadPreset.launch(arrayOf("application/json", "text/plain")) },
+                )
+                if (changed) ActionButton(
+                    text = "Undo",
+                    container = colors.card,
+                    content = colors.textPrimary,                    border = colors.cardBorder,
+                    height = 40.dp,
+                    enabled = !busy,
+                    modifier = Modifier.weight(1f),
+                    onClick = { draft = null },
                 )
             }
+        }
 
+        if (changed) {
+            Text(
+                text = "Applies to all widgets of this type.",
+                color = colors.textSecondary,
+                style = typography.subtitle,
+            )
+        }
+        Row(
+            modifier = Modifier.padding(bottom = dimensions.small),
+            horizontalArrangement = Arrangement.spacedBy(dimensions.small),
+        ) {
+            ActionButton(
+                text = when {
+                    saving -> "Saving"
+                    refreshFailed -> "Retry refresh"
+                    else -> "Apply"
+                },
+                enabled = !busy && (changed || refreshFailed),
+                container = colors.primary.copy(alpha = if (changed || refreshFailed) 1f else 0.45f),
+                content = colors.onPrimary,
+                modifier = Modifier.weight(1f),
+                onClick = { applyChanges() },
+            )
             if (onAddToHome != null) {
                 ActionButton(
-                    text = "Add to home screen",
-                    container = colors.primary,
-                    content = colors.onPrimary,
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = {
-                        scope.launch {
-                            // The new widget uses the saved look, so save pending changes first.
-                            if (changed) WidgetCustomizationRepository.apply(context, customization, config)
-                            onAddToHome()
-                        }
-                    },
+                    text = if (changed) "Apply & add" else "Add widget",
+                    container = colors.card,
+                    content = colors.textPrimary,
+                    border = colors.cardBorder,
+                    modifier = Modifier.weight(1f),
+                    enabled = !busy,
+                    onClick = { applyChanges(addWidget = true) },
                 )
             }
-
-            Spacer(modifier = Modifier.height(dimensions.large))
         }
     }
 }
+
+private val WidgetDraftSaver = Saver<WidgetCustomizationConfig?, Bundle>(
+    save = { config ->
+        config?.let { draft ->
+            Bundle().apply {
+                putString("widget", draft.widgetId)
+                putInt("background", draft.backgroundColor)
+                putBundle("elements", Bundle().apply {
+                    for ((id, style) in draft.elements) {
+                        putBundle(id, Bundle().apply {
+                            putInt("color", style.textColor)
+                            putString("font", style.fontFamily)
+                            putInt("size", style.fontSize)
+                            putString("weight", style.fontWeight)
+                            putBoolean("enabled", style.enabled)
+                            putString("icon", style.iconStyle)
+                        })
+                    }
+                })
+            }
+        }
+    },
+    restore = { bundle ->
+        val widgetId = bundle.getString("widget") ?: return@Saver null
+        val elements = bundle.getBundle("elements") ?: return@Saver null
+        WidgetCustomizationConfig(
+            widgetId = widgetId,
+            backgroundColor = bundle.getInt("background"),
+            elements = elements.keySet().associateWith { id ->
+                val style = requireNotNull(elements.getBundle(id))
+                ElementStyleConfig(
+                    elementId = id,
+                    textColor = style.getInt("color"),
+                    fontFamily = style.getString("font").orEmpty(),
+                    fontSize = style.getInt("size"),
+                    fontWeight = style.getString("weight") ?: ElementStyleConfig.FONT_WEIGHT_NORMAL,
+                    enabled = style.getBoolean("enabled"),
+                    iconStyle = style.getString("icon"),
+                )
+            },
+        )
+    },
+)
 
 @Composable
 private fun ElementSectionCard(
@@ -208,6 +418,7 @@ private fun ElementSectionCard(
     style: ElementStyleConfig,
     onChange: (ElementProperty, StyleChoice) -> Unit,
     onColorChange: (Int) -> Unit,
+    onReset: (() -> Unit)?,
 ) {
     val colors = AppTheme.colors
     val typography = AppTheme.typography
@@ -220,10 +431,28 @@ private fun ElementSectionCard(
             .background(colors.card)
             .cardDecoration()
             .border(1.dp, colors.cardBorder, shape)
-            .padding(16.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(text = spec.title, style = typography.cardTitle, color = colors.textPrimary)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = spec.title,
+                style = typography.cardTitle.copy(fontSize = 17.sp, fontWeight = FontWeight.Bold),
+                color = colors.textPrimary,
+                modifier = Modifier.weight(1f),
+            )
+            if (onReset != null) {
+                Text(
+                    text = "Reset",
+                    style = typography.chip,
+                    color = colors.textSecondary,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .clickable(onClick = onReset)
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                )
+            }
+        }
 
         val fontsVisible = spec.fontChoices.withoutDefaultLabel()
         val sizesVisible = spec.sizeChoices.withoutDefaultLabel()
@@ -239,7 +468,7 @@ private fun ElementSectionCard(
         var customInputError by remember { mutableStateOf(false) }
 
         if (ElementProperty.COLOR in spec.properties) {
-            PropertyRow("Color") {
+            PropertyRow("Color", showLabel = spec.properties.size > 1) {
                 ElementColorPicker(
                     color = style.textColor,
                     presets = spec.colorChoices.ifEmpty { StylePresets.textColors },
@@ -248,7 +477,7 @@ private fun ElementSectionCard(
             }
         }
         if (ElementProperty.FONT in spec.properties && fontsVisible.isNotEmpty()) {
-            PropertyRow("Font") {
+            PropertyRow("Font", showLabel = spec.properties.size > 1) {
                 ChoiceChips(
                     choices = fontsVisible,
                     selected = { style.isSelected(ElementProperty.FONT, it) },
@@ -257,7 +486,7 @@ private fun ElementSectionCard(
             }
         }
         if (ElementProperty.SIZE in spec.properties && sizesVisible.isNotEmpty()) {
-            PropertyRow("Size") {
+            PropertyRow("Size", showLabel = spec.properties.size > 1) {
                 ChoiceChips(
                     choices = sizesVisible,
                     selected = { style.isSelected(ElementProperty.SIZE, it) },
@@ -266,7 +495,7 @@ private fun ElementSectionCard(
             }
         }
         if (ElementProperty.ENABLED in spec.properties && togglesVisible.isNotEmpty()) {
-            PropertyRow("Enable") {
+            PropertyRow("Enable", showLabel = spec.properties.size > 1) {
                 ChoiceChips(
                     choices = togglesVisible,
                     selected = { style.isSelected(ElementProperty.ENABLED, it) },
@@ -275,7 +504,7 @@ private fun ElementSectionCard(
             }
         }
         if (ElementProperty.ICON_STYLE in spec.properties && iconStylesVisible.isNotEmpty()) {
-            PropertyRow("Style") {
+            PropertyRow("Style", showLabel = spec.properties.size > 1) {
                 ChoiceChips(
                     choices = iconStylesVisible + if (spec.customInputLabel != null) {
                         listOf(IconStyleChoice(spec.customInputLabel, customChoiceKey))
@@ -350,11 +579,11 @@ private fun List<StyleChoice>.withoutDefaultLabel(): List<StyleChoice> =
     filterNot { it.label.equals("Default", ignoreCase = true) }
 
 @Composable
-private fun PropertyRow(label: String, content: @Composable () -> Unit) {
+private fun PropertyRow(label: String, showLabel: Boolean = true, content: @Composable () -> Unit) {
     val colors = AppTheme.colors
     val typography = AppTheme.typography
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(text = label, style = typography.subtitle, color = colors.textSecondary)
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (showLabel) Text(text = label.uppercase(), style = typography.chip, color = colors.textMuted)
         content()
     }
 }
@@ -376,10 +605,14 @@ private fun BackgroundSection(
             .background(colors.card)
             .cardDecoration()
             .border(1.dp, colors.cardBorder, shape)
-            .padding(16.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
-        Text(text = "Background", style = typography.cardTitle, color = colors.textPrimary)
-        Spacer(modifier = Modifier.height(12.dp))
+        Text(
+            text = "Background",
+            style = typography.cardTitle.copy(fontSize = 17.sp, fontWeight = FontWeight.Bold),
+            color = colors.textPrimary,
+        )
+        Spacer(modifier = Modifier.height(10.dp))
         ElementColorPicker(
             color = color,
             presets = presets,
@@ -451,8 +684,6 @@ private fun StyleChip(
     }
 }
 
-private val APPLY_GREEN = Color(0xFF7ADBA8)
-
 /** Flat button with its own colors: filled, or outlined when [border] is set. */
 @Composable
 private fun ActionButton(
@@ -463,12 +694,13 @@ private fun ActionButton(
     modifier: Modifier = Modifier,
     border: Color? = null,
     enabled: Boolean = true,
+    height: Dp = AppTheme.dimensions.buttonHeight,
 ) {
     val shape = RoundedCornerShape(AppTheme.dimensions.controlRadius)
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .height(AppTheme.dimensions.buttonHeight)
+            .height(height)
             .clip(shape)
             .background(container)
             .then(if (border != null) Modifier.border(1.dp, border, shape) else Modifier)
