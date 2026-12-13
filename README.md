@@ -74,15 +74,7 @@ Nothing Lab's Glyph features support only the Glyph Matrix on Phone (3) and Phon
 
 The app automatically detects your phone and loads animations for its matrix. You can override the model in **Settings**.
 
-### Help test your phone
-
-Only Phone (4a) Pro has been tested on a real device so far. If you use any other Nothing phone, share a testing report with:
-
-- Your phone model and Nothing OS version
-- Which widgets, wallpapers or Glyph features work, and which fail
-- Screenshots or a screen recording of any problem
-
-[Share your testing results](https://github.com/bijay085/NothingLab/issues/new/choose)
+Only Phone (4a) Pro has been tested on a real device so far. Have another Nothing phone? [Share your results](CONTRIBUTING.md#device-testing).
 
 ## Features
 
@@ -272,41 +264,11 @@ Export your Glyph and wallpaper settings in **Settings** and restore them after 
 
 Due to issues with previous releases, all earlier Glyph animations, notification Glyphs and trigger features were permanently removed and will not return. Nothing Lab now ships only its own original Glyphs, drawn by the generator scripts in `tools/glyph_generator`, plus any that community creators contribute with permission.
 
-Anyone can use Nothing Lab's original Glyphs, as long as they give clear credit to Nothing Lab and link to this repository. If a Glyph is later removed from this repository for any reason, anyone who already uses it is responsible for that use, including any copyright claim it leads to.
-
 Older releases have already been removed from this repository, and version numbers were reset, so current releases show lower version numbers than the old ones. Please uninstall any older version of Nothing Lab and install the [latest release](https://github.com/bijay085/NothingLab/releases/latest).
 
 ## Contributing
 
-Nothing Lab is an independent, one-person project developed in spare time. Testing, bug reports, and contributions are welcome, but fixes may take time.
-
-| Contribution | How to help |
-|---|---|
-| Bugs and feature requests | [Open an issue](https://github.com/bijay085/NothingLab/issues/new/choose). |
-| Widget ideas | Share a reference image, expected behavior, and optional code through an issue, pull request, or email. |
-| Code, widgets, and animations | Read [CONTRIBUTING.md](CONTRIBUTING.md) and submit a pull request. Every pull request is reviewed. |
-| Security issues | Report privately as described in [SECURITY.md](SECURITY.md). |
-
-### Contributor credits
-
-Contributions are welcome from anyone, including developers, widget designers, and Glyph animation creators. Submit your work with the name or username you want credited and any website, profile, or project links you would like included.
-
-Accepted contributions are credited on GitHub, in this README. An in-app **Credits** section will be added later, once more people contribute Glyphs or help fix major bugs. Credits will be centralized rather than displayed on every Glyph animation to keep the interface clean.
-
-Submit only original work or designs you have written permission to share, and retain the original creator's credit.
-
-### Glyph website integrations
-
-If you run or know of an established website for creating or sharing Glyph animations, suggestions for direct integration are welcome. Integration with a website requires agreement with its owner and the following:
-
-- Official, documented, stable endpoints or direct links for retrieving compatible Glyph animations.
-- Secure HTTPS access, permission to use the content, and safe, validated animation data.
-- A simple browsing and import experience without unnecessary steps or complicated setup for users.
-- Nothing Lab must be featured on the partner website as an app that supports its Glyph content.
-
-Integration partners will be credited in this README now, and in the in-app **Credits** section once it is added.
-
-If the integration cannot provide a safe, straightforward experience, it will not be added. Website owners can propose an integration through an [issue](https://github.com/bijay085/NothingLab/issues/new/choose) or by email at [bijaykoirala003@gmail.com](mailto:bijaykoirala003@gmail.com).
+Bug reports, device testing, widget ideas, Glyph animations and code are all welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to help and how contributors are credited. To report a security problem privately, see [SECURITY.md](SECURITY.md).
 
 ## Build from source
 
@@ -381,9 +343,7 @@ Then copy an existing `gen_` entry in `GlyphAnimationCatalog.kt` and `GlyphPatte
 
 ## License
 
-Nothing Lab's source code and original bundled Glyph animations (`gen_*.json`, `*_notification.json` and `*_trigger.json`) are available under the [MIT License](./LICENSE). Any future third-party contributions must be included with permission and appropriate credit and remain subject to their applicable licenses. Nothing's SDK is subject to its own license.
-
-You can use, copy and share Nothing Lab's code and original Glyphs under the MIT License. Keep the copyright notice and give clear credit to Nothing Lab with a link to this repository. If any content is later removed from this repository, you are responsible for any copy you already use, including any copyright claim it leads to.
+Nothing Lab is free and open source under the [MIT License](LICENSE), which also explains how you can reuse its code and Glyphs.
 
 Nothing Lab is not affiliated with Nothing Technology Limited. "Nothing Phone" and "Nothing OS" are trademarks of their respective owner.
 
