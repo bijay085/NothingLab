@@ -2,25 +2,38 @@
 
 ## Supported versions
 
-Only the latest release of Nothing Lab receives security fixes. Older versions are no longer supported. Please uninstall previous versions and install the latest release. Older releases will be removed from this repository.
+Only the latest release of Nothing Lab gets security fixes.
+
+The version history was reset in December 2026. Older releases were removed from this repository, and numbering restarted at `0.1`. If you have a version from before the reset, uninstall it and install the [latest release](https://github.com/bijay085/NothingLab/releases/latest).
 
 ## Safe downloads
 
-Download Nothing Lab APKs only from the official [GitHub Releases page](https://github.com/bijay085/NothingLab/releases). Compare the SHA-256 checksum of the downloaded APK with the checksum published in the release notes. Do not install the APK if the checksums do not match.
+- Download Nothing Lab only from the official [Releases page](https://github.com/bijay085/NothingLab/releases).
+- Each release includes the APK and a matching `.sha256` file. Before installing, check that the APK's SHA-256 checksum matches the one in that file. If they do not match, do not install it.
+- Do not install modified APKs or copies from other websites, and only import Glyph files from people you trust.
 
-Avoid modified APKs, unofficial mirrors, and untrusted Glyph animation files.
+To get the APK's checksum, run one of these in the folder where you saved it:
+
+```text
+Windows (PowerShell):  Get-FileHash NothingLab-vX.Y.apk -Algorithm SHA256
+macOS:                 shasum -a 256 NothingLab-vX.Y.apk
+Linux:                 sha256sum NothingLab-vX.Y.apk
+```
 
 ## Reporting a vulnerability
 
-Do not report security vulnerabilities through public issues, discussions, or pull requests.
+Please report security problems privately. Do not post them in public issues, discussions or pull requests.
 
-Open the repository's Security tab and select **Report a vulnerability**. If private reporting is unavailable, contact the maintainer through their GitHub profile.
+1. Open the [Security tab](https://github.com/bijay085/NothingLab/security/advisories/new) and select **Report a vulnerability**.
+2. If that does not work for you, email [bijaykoirala003@gmail.com](mailto:bijaykoirala003@gmail.com).
 
 Include:
 
-- The affected app version, phone model, and Nothing OS version.
-- A description of the vulnerability and its potential impact.
-- Steps to reproduce the issue.
-- Relevant logs or screenshots, with sensitive information removed.
+- Your app version, phone model and Nothing OS version.
+- What the problem is and what harm it could cause.
+- Steps to reproduce it.
+- Logs or screenshots, with personal or sensitive information removed.
 
-Report any security concerns involving Glyph imports or third-party integrations through the same private channel. Do not include passwords, signing keys, access tokens, or other sensitive information in your report.
+Use the same private channel for security problems with Glyph imports or third-party integrations. Never include passwords, signing keys, access tokens or other secrets in your report.
+
+Nothing Lab is a one-person project maintained in spare time, so replies and fixes may take some time.
