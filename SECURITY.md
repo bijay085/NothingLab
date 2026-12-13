@@ -2,9 +2,7 @@
 
 ## Supported versions
 
-Only the latest release of Nothing Lab gets security fixes.
-
-The version history was reset in December 2026. Older releases were removed from this repository, and numbering restarted at `0.1`. If you have a version from before the reset, uninstall it and install the [latest release](https://github.com/bijay085/NothingLab/releases/latest).
+Only the latest release of Nothing Lab gets security fixes. Versions from before the December 2026 reset are not supported; see the README's [Important update](README.md#important-update) to upgrade.
 
 ## Safe downloads
 
@@ -35,5 +33,3 @@ Include:
 - Logs or screenshots, with personal or sensitive information removed.
 
 Use the same private channel for security problems with Glyph imports or third-party integrations. Never include passwords, signing keys, access tokens or other secrets in your report.
-
-Nothing Lab is a one-person project maintained in spare time, so replies and fixes may take some time.
