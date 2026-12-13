@@ -215,8 +215,6 @@ Row 13:  5 LEDs          ● ● ● ● ●
 - Check for updates, view release notes, and install new versions.
 - Export and restore Glyph and wallpaper settings.
 
-Backups do not include widget settings or the wallpaper media itself.
-
 ## Privacy and permissions
 
 Nothing Lab has no account or server. Settings, Glyph selections, and wallpapers remain on your device. Internet access is used only for optional weather data and GitHub update checks. Android's automatic app backup is disabled.
@@ -239,26 +237,14 @@ Permissions are requested only when you enable a feature that needs them.
 
 ## FAQ
 
-**Is Nothing Lab free?**
-Yes. It is free and open source under the MIT License, with no ads and no account.
-
 **Will it work on my Nothing phone?**
 Widgets and live wallpapers work on any Nothing phone with Android 14 or newer. Glyph features work only on Phone (3) and Phone (4a) Pro. See [Compatibility](#compatibility).
-
-**Is it safe to install the APK?**
-Download it only from this repository's [Releases page](https://github.com/bijay085/NothingLab/releases). [SECURITY.md](SECURITY.md) explains how to verify the download, and all source code is public.
 
 **Will live wallpapers drain my battery?**
 Not much. Like any live wallpaper, a video or GIF uses some extra battery while it plays, but Nothing Lab pauses playback whenever the wallpaper is not visible, so nothing runs while your screen is off or an app is open. For the lowest battery use, choose a still image.
 
-**How do I update the app?**
-Open **Settings** in the app to check for updates, read the release notes and install the new version.
-
 **How do I keep my settings when reinstalling?**
 Export your Glyph and wallpaper settings in **Settings** and restore them after installing. Backups do not include widget settings or the wallpaper media itself.
-
-**Something does not work on my phone. What should I do?**
-[Open an issue](https://github.com/bijay085/NothingLab/issues/new/choose) with your phone model, Nothing OS version and what happened.
 
 ## Important update
 
@@ -285,7 +271,7 @@ cd NothingLab
 ./gradlew.bat :app:testDebugUnitTest
 ```
 
-Alternatively, open the project in Android Studio and use **Build > Build APK(s)**.
+On macOS or Linux, use `./gradlew` instead of `./gradlew.bat`. Alternatively, open the project in Android Studio and use **Build > Build APK(s)**.
 
 APK output: `app/build/outputs/apk/debug/app-debug.apk`
 
@@ -303,7 +289,6 @@ app/src/widgets/                               Widget resources and previews
 app/src/test/                                  Unit tests
 tools/glyph_generator/                         Python scripts that generate the Glyph animations
 docs/PROJECT-REPORT.md                         Technical project report
-SETUP-WINDOWS.md                               Windows setup notes
 VERSION.md                                     Version history and versioning rules
 ```
 
