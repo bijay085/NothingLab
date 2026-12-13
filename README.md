@@ -257,7 +257,7 @@ Widgets and live wallpapers work on any Nothing phone with Android 14 or newer. 
 Download it only from this repository's [Releases page](https://github.com/bijay085/NothingLab/releases). [SECURITY.md](SECURITY.md) explains how to verify the download, and all source code is public.
 
 **Will live wallpapers drain my battery?**
-Playback pauses whenever the wallpaper is not visible.
+Not much. Like any live wallpaper, a video or GIF uses some extra battery while it plays, but Nothing Lab pauses playback whenever the wallpaper is not visible, so nothing runs while your screen is off or an app is open. For the lowest battery use, choose a still image.
 
 **How do I update the app?**
 Open **Settings** in the app to check for updates, read the release notes and install the new version.
@@ -272,7 +272,9 @@ Export your Glyph and wallpaper settings in **Settings** and restore them after 
 
 Due to issues with previous releases, all earlier Glyph animations, notification Glyphs and trigger features were permanently removed and will not return. Nothing Lab now ships only its own original Glyphs, drawn by the generator scripts in `tools/glyph_generator`, plus any that community creators contribute with permission.
 
-Please uninstall older versions of Nothing Lab and install the [latest release](https://github.com/bijay085/NothingLab/releases/latest). Older releases will also be removed from this repository. Back up any settings you want to keep before uninstalling.
+Anyone can use Nothing Lab's original Glyphs, as long as they give clear credit to Nothing Lab and link to this repository. If a Glyph is later removed from this repository for any reason, anyone who already uses it is responsible for that use, including any copyright claim it leads to.
+
+Older releases have already been removed from this repository, and version numbers were reset, so current releases show lower version numbers than the old ones. Please uninstall any older version of Nothing Lab and install the [latest release](https://github.com/bijay085/NothingLab/releases/latest).
 
 ## Contributing
 
@@ -289,7 +291,7 @@ Nothing Lab is an independent, one-person project developed in spare time. Testi
 
 Contributions are welcome from anyone, including developers, widget designers, and Glyph animation creators. Submit your work with the name or username you want credited and any website, profile, or project links you would like included.
 
-Accepted contributions will be credited on GitHub. A dedicated **Credits** section is also planned for the app. Credits will be centralized rather than displayed on every Glyph animation to keep the interface clean.
+Accepted contributions are credited on GitHub, in this README. An in-app **Credits** section will be added later, once more people contribute Glyphs or help fix major bugs. Credits will be centralized rather than displayed on every Glyph animation to keep the interface clean.
 
 Submit only original work or designs you have written permission to share, and retain the original creator's credit.
 
@@ -301,6 +303,8 @@ If you run or know of an established website for creating or sharing Glyph anima
 - Secure HTTPS access, permission to use the content, and safe, validated animation data.
 - A simple browsing and import experience without unnecessary steps or complicated setup for users.
 - Nothing Lab must be featured on the partner website as an app that supports its Glyph content.
+
+Integration partners will be credited in this README now, and in the in-app **Credits** section once it is added.
 
 If the integration cannot provide a safe, straightforward experience, it will not be added. Website owners can propose an integration through an [issue](https://github.com/bijay085/NothingLab/issues/new/choose) or by email at [bijaykoirala003@gmail.com](mailto:bijaykoirala003@gmail.com).
 
@@ -378,6 +382,8 @@ Then copy an existing `gen_` entry in `GlyphAnimationCatalog.kt` and `GlyphPatte
 ## License
 
 Nothing Lab's source code and original bundled Glyph animations (`gen_*.json`, `*_notification.json` and `*_trigger.json`) are available under the [MIT License](./LICENSE). Any future third-party contributions must be included with permission and appropriate credit and remain subject to their applicable licenses. Nothing's SDK is subject to its own license.
+
+You can use, copy and share Nothing Lab's code and original Glyphs under the MIT License. Keep the copyright notice and give clear credit to Nothing Lab with a link to this repository. If any content is later removed from this repository, you are responsible for any copy you already use, including any copyright claim it leads to.
 
 Nothing Lab is not affiliated with Nothing Technology Limited. "Nothing Phone" and "Nothing OS" are trademarks of their respective owner.
 
