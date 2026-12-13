@@ -1,4 +1,4 @@
-﻿# Nothing Lab
+# Nothing Lab
 
 **Customize your Nothing phone with home screen widgets, live wallpapers, and Glyph Matrix animations.**
 
@@ -11,6 +11,10 @@ Free and open source. No ads, no account, no tracking.
 
 **[Download the latest APK](https://github.com/bijay085/NothingLab/releases/latest)** · [Report a bug or request a feature](https://github.com/bijay085/NothingLab/issues/new/choose)
 
+
+> [!IMPORTANT]
+> **Upgrading from an older version?** Uninstall it first, then install the latest release. Earlier Glyph animations were removed. [Read the update](#important-update).
+
 <p align="center">
   <img src="docs/screenshots/widgets.png" alt="Widget library" width="250">
   &nbsp;
@@ -18,25 +22,19 @@ Free and open source. No ads, no account, no tracking.
 </p>
 <p align="center"><sub>Nothing Lab on Phone (4a) Pro</sub></p>
 
-## Important update
+## Contents
 
-Due to issues with previous releases, all earlier Glyph animations, notification Glyphs and trigger features were permanently removed and will not return. Nothing Lab now ships only its own original Glyphs, drawn by the generator scripts in `tools/glyph_generator`, plus any that community creators contribute with permission.
+[At a glance](#at-a-glance) · [Installation](#installation) · [Compatibility](#compatibility) · [Features](#features) · [Privacy](#privacy-and-permissions) · [FAQ](#faq) · [Contributing](#contributing) · [Build from source](#build-from-source)
 
-Please uninstall older versions of Nothing Lab and install the [latest release](https://github.com/bijay085/NothingLab/releases/latest). Older releases will also be removed from this repository. Back up any settings you want to keep before uninstalling.
+## At a glance
 
-## Compatibility
-
-Requires Android 14 or newer.
-
-| Device | Widgets & wallpapers | Glyph Matrix | Testing status |
-|---|---|---|---|
-| Nothing Phone (4a) Pro | Supported | 13×13 (137 LEDs) | Tested |
-| Nothing Phone (3) | Supported | 25×25 (489 LEDs) | Not yet tested on a real device |
-| Other Nothing phones | Supported | Not supported by Nothing Lab | Testing status not specified |
-
-The app automatically detects your phone and loads animations for its matrix. You can override the model in **Settings**.
-
-If you use a Phone (3) or another Nothing phone, [share your testing results](https://github.com/bijay085/NothingLab/issues/new/choose).
+- **39 home screen widgets** in the Nothing dot style: clocks, calendars, weather, battery, progress trackers, notes and 7 mini games.
+- **Live wallpapers** from your own photos, videos and GIFs, for the home and lock screen, with Smart crop and battery-saving playback.
+- **About 90 Glyph Matrix animations** for Phone (3) and Phone (4a) Pro, plus a live Glyph clock, notification Glyphs for 34 apps, a charging Glyph and Always-on Glyph.
+- **Your own Glyph animations**, imported as JSON files.
+- **Backup and restore** for your Glyph and wallpaper settings.
+- **In-app updates** with release notes.
+- **Private by design**: no account, no ads, no tracking. Your data stays on your phone.
 
 ## Installation
 
@@ -48,6 +46,43 @@ If you use a Phone (3) or another Nothing phone, [share your testing results](ht
 For future updates, open **Settings** in the app to check for new releases, read the changelog, and install updates.
 
 Only download APKs from this repository's [Releases page](https://github.com/bijay085/NothingLab/releases). See [SECURITY.md](SECURITY.md) for download verification. Newly published releases may take a few minutes to include the APK.
+
+### First steps
+
+- **Add a widget:** long-press your home screen, open **Widgets**, find **Nothing Lab** and drag a widget onto the screen. Long-press it later to change its settings.
+- **Set a live wallpaper:** open Nothing Lab, choose a photo, video or GIF, preview it and apply it to your home or lock screen.
+- **Play a Glyph (Phone (3) and Phone (4a) Pro):** open the **Glyph** screen, preview an animation and allow Glyph Matrix access when asked.
+
+## Compatibility
+
+Requires Android 14 or newer.
+
+| Device | Widgets & wallpapers | Glyph Matrix | Testing status |
+|---|---|---|---|
+| Nothing Phone (4a) Pro | Supported | 13×13 (137 LEDs) | Tested |
+| Nothing Phone (3) | Supported | 25×25 (489 LEDs) | Not yet tested on a real device |
+| Other Nothing phones | Supported | Not supported by Nothing Lab | Not yet tested on a real device |
+
+Widgets and live wallpapers should work on every Nothing phone running Android 14 or newer, including:
+
+- Nothing Phone (1), Phone (2), Phone (2a) and Phone (2a) Plus
+- Nothing Phone (3a), Phone (3a) Pro and Phone (3a) Lite
+- Nothing Phone (4a) and Phone (4b)
+- CMF Phone 1 and CMF Phone 2 Pro
+
+Nothing Lab's Glyph features support only the Glyph Matrix on Phone (3) and Phone (4a) Pro.
+
+The app automatically detects your phone and loads animations for its matrix. You can override the model in **Settings**.
+
+### Help test your phone
+
+Only Phone (4a) Pro has been tested on a real device so far. If you use any other Nothing phone, share a testing report with:
+
+- Your phone model and Nothing OS version
+- Which widgets, wallpapers or Glyph features work, and which fail
+- Screenshots or a screen recording of any problem
+
+[Share your testing results](https://github.com/bijay085/NothingLab/issues/new/choose)
 
 ## Features
 
@@ -209,6 +244,35 @@ Permissions are requested only when you enable a feature that needs them.
 | Quick Actions widget | Camera and flashlight |
 
 </details>
+
+## FAQ
+
+**Is Nothing Lab free?**
+Yes. It is free and open source under the MIT License, with no ads and no account.
+
+**Will it work on my Nothing phone?**
+Widgets and live wallpapers work on any Nothing phone with Android 14 or newer. Glyph features work only on Phone (3) and Phone (4a) Pro. See [Compatibility](#compatibility).
+
+**Is it safe to install the APK?**
+Download it only from this repository's [Releases page](https://github.com/bijay085/NothingLab/releases). [SECURITY.md](SECURITY.md) explains how to verify the download, and all source code is public.
+
+**Will live wallpapers drain my battery?**
+Playback pauses whenever the wallpaper is not visible.
+
+**How do I update the app?**
+Open **Settings** in the app to check for updates, read the release notes and install the new version.
+
+**How do I keep my settings when reinstalling?**
+Export your Glyph and wallpaper settings in **Settings** and restore them after installing. Backups do not include widget settings or the wallpaper media itself.
+
+**Something does not work on my phone. What should I do?**
+[Open an issue](https://github.com/bijay085/NothingLab/issues/new/choose) with your phone model, Nothing OS version and what happened.
+
+## Important update
+
+Due to issues with previous releases, all earlier Glyph animations, notification Glyphs and trigger features were permanently removed and will not return. Nothing Lab now ships only its own original Glyphs, drawn by the generator scripts in `tools/glyph_generator`, plus any that community creators contribute with permission.
+
+Please uninstall older versions of Nothing Lab and install the [latest release](https://github.com/bijay085/NothingLab/releases/latest). Older releases will also be removed from this repository. Back up any settings you want to keep before uninstalling.
 
 ## Contributing
 
