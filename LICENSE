@@ -22,12 +22,11 @@ SOFTWARE.
 
 ---
 
-# Licensing and attribution
+## In simple words
 
-Nothing Lab's source code, documentation, original Glyph animations, and community contributions expressly licensed under the MIT License are covered by the MIT License above. Contributors retain copyright in their original work, and their credits are recorded in the project. Applicable copyright and license notices must be preserved when redistributing MIT-licensed work.
-
-Third-party Glyph designs, user-imported animations, and content accessed through external integrations are not automatically covered by the project's MIT License. They remain subject to their respective creators' licenses and permissions.
-
-The Nothing Glyph Matrix SDK is governed by its own license and is not covered by Nothing Lab's MIT License.
-
-Anyone can use, copy and share Nothing Lab's code and original Glyphs under the MIT License above. Give clear credit to Nothing Lab with a link to https://github.com/bijay085/NothingLab. If any content is later removed from this repository, anyone who already uses it is responsible for that use, including any copyright claim it leads to.
+- You can use, copy, change and share Nothing Lab's code and original Glyphs for free.
+- When you do, keep the copyright notice above and credit Nothing Lab with a link to https://github.com/bijay085/NothingLab.
+- If something is later removed from this repository, you are responsible for any copy you already use, including any copyright claim.
+- Contributors keep the copyright to their own work and are credited in this project.
+- Glyphs made by other people, animations you import yourself and content from other websites are not covered by this license. Their creators' own terms apply.
+- Nothing's Glyph Matrix SDK has its own license and is not covered by this license.
