@@ -60,16 +60,12 @@ Always use `X.Y` in this template, never a real version number. Release automati
 
 ---
 
-### Changes to `master` after 0.4
-
-- Removed the Astronaut, Caped Hero, and Hot Air Balloon Glyphs from both phone formats.
-
 ## [0.4] - 2026-12-17
 
 ### Newly Added
 - Four appearance options in Settings: System, Dark, Light, and OLED Black, with a full-screen Settings screen.
 - Transparent background option for customizable widgets.
-- Nine new original Glyph animations for both phones: Kite, Fireflies, Hot Air Balloon, Snail, Compass, Astronaut, Caped Hero, Potion, and Flamingo.
+- Six new original Glyph animations for both phones: Kite, Fireflies, Snail, Compass, Potion, and Flamingo.
 - Refined interface with compact cards, Space Grotesk headings and buttons, haptic feedback, tab transitions, Undo snackbars for favorites and Glyph activation, and accessibility improvements.
 - Three new Glyph animations for both phones: Aurora, Constellation, and Meteor Shower.
 - A reusable Reminder trigger with configurable schedule windows.

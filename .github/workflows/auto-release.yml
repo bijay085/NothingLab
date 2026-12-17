@@ -1,5 +1,6 @@
 name: Auto Tag and Release
 on:
+  workflow_dispatch:
   push:
     branches: [master]
     paths:
@@ -11,6 +12,7 @@ permissions:
 
 jobs:
   release:
+    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
