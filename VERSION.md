@@ -60,6 +60,10 @@ Always use `X.Y` in this template, never a real version number. Release automati
 
 ---
 
+### Changes to `master` after 0.4
+
+- Removed the Astronaut, Caped Hero, and Hot Air Balloon Glyphs from both phone formats.
+
 ## [0.4] - 2026-12-17
 
 ### Newly Added
