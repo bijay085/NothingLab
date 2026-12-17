@@ -60,6 +60,14 @@ object WeatherCache {
         )
     }
 
+    fun permissionRequired(): WeatherModel = WeatherModel(
+        temperatureCelsius = null,
+        condition = "Allow location",
+        location = "Tap to fix",
+        weatherType = WeatherType.Cloudy,
+        iconResId = WeatherVisuals.icon(WeatherType.Cloudy),
+    )
+
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(WeatherConfig.PREFS_NAME, Context.MODE_PRIVATE)
 }

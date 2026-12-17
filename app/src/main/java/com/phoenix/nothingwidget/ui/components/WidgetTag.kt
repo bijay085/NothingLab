@@ -2,10 +2,7 @@ package com.phoenix.nothingwidget.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -66,32 +63,5 @@ fun WidgetTag(
             style = typography.tag,
             color = content,
         )
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun WidgetTagRow(
-    tags: List<String>,
-    modifier: Modifier = Modifier,
-) {
-    FlowRow(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
-        verticalArrangement = Arrangement.spacedBy(5.dp),
-    ) {
-        val gameColor = gameTagColor()
-        tags.forEach { tag ->
-            WidgetTag(
-                label = tag,
-                tint = if (tag.equals("Game", ignoreCase = true)) gameColor else null,
-                accent = tag.equals("New", ignoreCase = true) ||
-                    tag.equals("Selected", ignoreCase = true) ||
-                    tag.equals("Selected design", ignoreCase = true) ||
-                    tag.equals("Active", ignoreCase = true) ||
-                    tag.equals("Showing now", ignoreCase = true) ||
-                    tag.equals("Enabled", ignoreCase = true),
-            )
-        }
     }
 }

@@ -66,7 +66,7 @@ Send proposals through an [issue](https://github.com/bijay085/NothingLab/issues/
 
 1. Fork the repository and create a branch from `master`. See [Build from source](README.md#build-from-source) to set up the project.
 2. Keep each pull request to one feature or fix, and follow the existing code style and folder structure.
-3. Run the unit tests, as shown in [Build from source](README.md#build-from-source).
+3. Build the debug APK as shown in [Build from source](README.md#build-from-source).
 4. If your change affects Glyphs, widgets or wallpapers, test it on a compatible Nothing phone. Say which phones and features you tested, and what is still untested.
 5. Open the pull request against `master`. Describe what changed and why, add screenshots for visual changes, and include credit details for any designs.
 6. Do not change `versionCode` or `versionName`. The maintainer handles releases.

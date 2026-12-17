@@ -34,6 +34,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -231,17 +234,19 @@ private fun ColorPresetChip(
     val colors = AppTheme.colors
     val typography = AppTheme.typography
     val shape = RoundedCornerShape(999.dp)
+    val isSelected = selected
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .clip(shape)
-            .background(if (selected) colors.primary.copy(alpha = 0.16f) else colors.chipUnselected)
+            .background(if (isSelected) colors.primary.copy(alpha = 0.16f) else colors.chipUnselected)
             .border(
-                width = if (selected) 1.5.dp else 1.dp,
-                color = if (selected) colors.primary else colors.cardBorder,
+                width = if (isSelected) 1.5.dp else 1.dp,
+                color = if (isSelected) colors.primary else colors.cardBorder,
                 shape = shape,
             )
-            .clickable(onClick = onClick)
+            .semantics { this.selected = isSelected }
+            .clickable(role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         Box(

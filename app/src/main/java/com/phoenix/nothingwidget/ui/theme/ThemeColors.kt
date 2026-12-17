@@ -22,7 +22,6 @@ data class ThemeColors(
     val card: Color,
     val surfaceVariant: Color,
     val primary: Color,
-    val primaryEnd: Color,
     val secondary: Color,
     val accent: Color,
     val alert: Color,
@@ -38,7 +37,6 @@ data class ThemeColors(
     val previewBorder: Color,
     val shadow: Color,
     val patternPrimary: Color,
-    val patternSecondary: Color,
     val isDark: Boolean,
 ) {
     companion object {
@@ -50,7 +48,6 @@ data class ThemeColors(
             card = Color(0xFF312F48),
             surfaceVariant = Color(0xFF3C3959),
             primary = Color(0xFF8478FF),
-            primaryEnd = Color(0xFF8478FF),
             secondary = Color(0xFFA196FF),
             accent = Color(0xFF5B8CFF),
             alert = Color(0xFFD71920),
@@ -66,7 +63,6 @@ data class ThemeColors(
             previewBorder = Color(0xFF55527A),
             shadow = Color(0xFF000000),
             patternPrimary = Color(0xFF8478FF),
-            patternSecondary = Color(0xFF5B8CFF),
             isDark = true,
         )
         /** Warm paper with the same violet accent (never pure white). */
@@ -77,7 +73,6 @@ data class ThemeColors(
             card = Color(0xFFFBF9FE),
             surfaceVariant = Color(0xFFE9E3F4),
             primary = Color(0xFF6E63FF),
-            primaryEnd = Color(0xFF6E63FF),
             secondary = Color(0xFF8B7DFF),
             accent = Color(0xFF5B8CFF),
             alert = Color(0xFFD71920),
@@ -93,12 +88,38 @@ data class ThemeColors(
             previewBorder = Color(0xFFE3DCF1),
             shadow = Color(0xFF7466C8),
             patternPrimary = Color(0xFF6E63FF),
-            patternSecondary = Color(0xFF94A3B8),
             isDark = false,
         )
+        /** True black, monochrome surfaces for OLED screens. */
+        val OledBlack = ThemeColors(
+            background = Color(0xFF000000),
+            backgroundMuted = Color(0xFF070709),
+            surface = Color(0xFF0A0A0D),
+            card = Color(0xFF101014),
+            surfaceVariant = Color(0xFF1C1C22),
+            primary = Color(0xFFF4F4F7),
+            secondary = Color(0xFFC9C9D2),
+            accent = Color(0xFF8AB4FF),
+            alert = Color(0xFFE53940),
+            textPrimary = Color(0xFFF5F5F7),
+            textSecondary = Color(0xFFC7C7D0),
+            textMuted = Color(0xFF8E8E99),
+            divider = Color(0xFF26262D),
+            onPrimary = Color(0xFF09090B),
+            chipUnselected = Color(0xFF18181D),
+            chipUnselectedText = Color(0xFFCFCFD8),
+            previewSurface = Color(0xFF050507),
+            cardBorder = Color(0xFF2C2C34),
+            previewBorder = Color(0xFF34343D),
+            shadow = Color(0xFF000000),
+            patternPrimary = Color(0xFFFFFFFF),
+            isDark = true,
+        )
         fun forMode(mode: AppThemeMode): ThemeColors = when (mode) {
+            AppThemeMode.FOLLOW_SYSTEM -> NothingPremium
             AppThemeMode.NOTHING_PREMIUM -> NothingPremium
             AppThemeMode.STUDIO_CLEAN -> StudioClean
+            AppThemeMode.OLED_BLACK -> OledBlack
         }
     }
 }

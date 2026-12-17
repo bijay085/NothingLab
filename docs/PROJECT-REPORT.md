@@ -28,11 +28,13 @@ This report covers how Nothing Lab is built. For what the app does, which phones
 | Storage | Local preferences, DataStore, and private files |
 | Background work | AndroidX WorkManager for scheduled refreshes and update checks |
 | Glyph hardware | Nothing Glyph Matrix SDK 2.0 |
-| Release builds | Signed APKs, R8 shrinking, GitHub Actions |
+| Release builds | Signed APKs, R8 shrinking, Baseline Profile, GitHub Actions |
 
 ## Design notes
 
 - **Widgets** render off the main thread and avoid wake-up alarms. Per-widget resources live in `app/src/widgets/<name>/res/` and are added to the main source set by Gradle.
+- **Startup and updates** use pre-generated Baseline Profiles (`app/src/main/generated/baselineProfiles/baseline-prof.txt` and `startup-prof.txt`) with `profileinstaller`. Update APKs download through an application-scoped manager with SHA-256 verification.
+- **App state** keeps wallpaper and Glyph preview logic in `WallpaperController` and `GlyphPreviewController`, leaving `NothingLabActivity` responsible for lifecycle and widget refresh wiring.
 - **Glyph animations** use separate files for each phone. The app shows only animations made for the selected phone and never scales an animation from one matrix to the other. Imported files are validated before they are accepted.
 - **Glyph Carousel** can be added only once, because every instance would control the same rear Glyph Matrix.
 - **Backups** are local JSON files. They leave out widget settings because those are tied to Android widget IDs, which can change when a widget is added again.
@@ -45,4 +47,4 @@ GitHub Actions builds and publishes a signed release APK when `versionName` chan
 
 ## Verification limits
 
-Compilation and unit tests cannot confirm physical Glyph output, widget behavior or wallpaper playback. Changes to these features need testing on a compatible Nothing phone before they can be called verified. Current device testing status is in the README under [Compatibility](../README.md#compatibility).
+Building the app cannot confirm physical Glyph output, widget behavior or wallpaper playback. Changes to these features need testing on a compatible Nothing phone before they can be called verified. Current device testing status is in the README under [Compatibility](../README.md#compatibility).

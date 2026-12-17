@@ -24,6 +24,44 @@ import java.net.URL
 import java.util.concurrent.TimeUnit
 import org.json.JSONObject
 
+internal const val RELEASE_URL = "https://api.github.com/repos/bijay085/NothingLab/releases/latest"
+
+/** The newest published release that has an APK attached. */
+internal data class LatestRelease(
+    val version: String,
+    val notes: String,
+    val apkUrl: String,
+)
+
+/** Blocking GitHub API call; run on a background dispatcher. Throws on failure or when no APK exists. */
+internal fun fetchLatestRelease(): LatestRelease {
+    val connection = URL(RELEASE_URL).openConnection() as HttpURLConnection
+    try {
+        connection.connectTimeout = 10_000
+        connection.readTimeout = 10_000
+        connection.setRequestProperty("Accept", "application/vnd.github+json")
+        if (connection.responseCode !in 200..299) error("Release check failed: ${connection.responseCode}")
+        val release = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+        val version = release.getString("tag_name").removePrefix("v")
+        val notes = release.optString("body", "")
+        val assets = release.getJSONArray("assets")
+        val apk = (0 until assets.length())
+            .map { assets.getJSONObject(it) }
+            .firstOrNull { asset ->
+                val name = asset.getString("name")
+                name.startsWith("NothingLab-") && name.endsWith(".apk")
+            }
+            ?: error("Release APK is not available")
+        return LatestRelease(
+            version = version,
+            notes = notes,
+            apkUrl = apk.getString("browser_download_url"),
+        )
+    } finally {
+        connection.disconnect()
+    }
+}
+
 /** True when [latest] (e.g. "0.5.1") is a higher version than [current]. */
 internal fun isVersionNewer(current: String, latest: String): Boolean {
     val currentParts = current.split(".").map { it.toIntOrNull() ?: 0 }
@@ -61,43 +99,23 @@ class UpdateCheckWorker(
     override suspend fun doWork(): Result {
         val context = applicationContext
         val latest = try {
-            withContext(Dispatchers.IO) { fetchLatestVersion() }
+            withContext(Dispatchers.IO) { fetchLatestRelease() }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
             return Result.retry()
-        } ?: return Result.success()
+        }
 
         val installed = context.packageManager
             .getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(0))
             .versionName.orEmpty()
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        if (isVersionNewer(installed, latest) && prefs.getString(KEY_NOTIFIED, null) != latest) {
+        if (isVersionNewer(installed, latest.version) && prefs.getString(KEY_NOTIFIED, null) != latest.version) {
             // Only remember the version once the notification really went out, so a missing
             // notification permission does not swallow it.
-            if (notify(context, latest)) prefs.edit { putString(KEY_NOTIFIED, latest) }
+            if (notify(context, latest.version)) prefs.edit { putString(KEY_NOTIFIED, latest.version) }
         }
         return Result.success()
-    }
-
-    private fun fetchLatestVersion(): String? {
-        val connection = URL(RELEASE_URL).openConnection() as HttpURLConnection
-        try {
-            connection.connectTimeout = 10_000
-            connection.readTimeout = 10_000
-            connection.setRequestProperty("Accept", "application/vnd.github+json")
-            if (connection.responseCode !in 200..299) error("Release check failed: ${connection.responseCode}")
-            val release = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
-            val assets = release.getJSONArray("assets")
-            // Same rule as the in-app updater: a release only counts once its APK is attached.
-            val hasApk = (0 until assets.length()).any {
-                val name = assets.getJSONObject(it).getString("name")
-                name.startsWith("NothingLab-") && name.endsWith(".apk")
-            }
-            return if (hasApk) release.getString("tag_name").removePrefix("v") else null
-        } finally {
-            connection.disconnect()
-        }
     }
 
     /** Returns true when the notification was posted. */
@@ -124,7 +142,6 @@ class UpdateCheckWorker(
     }
 
     companion object {
-        private const val RELEASE_URL = "https://api.github.com/repos/bijay085/NothingLab/releases/latest"
         private const val UNIQUE = "update_check"
         private const val CHANNEL_ID = "app_updates"
         private const val NOTIFICATION_ID = 4001

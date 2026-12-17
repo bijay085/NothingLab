@@ -59,6 +59,7 @@ object QuickActionsCustomization : WidgetCustomization {
 
     override val backgroundChoices = listOf(
         ColorChoice("Dark", COLOR_BACKGROUND),
+        ColorChoice("Transparent", StylePresets.TRANSPARENT),
     )
 
     private val actionChoices = QuickActionType.choices()

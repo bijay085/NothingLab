@@ -1,6 +1,7 @@
 package com.phoenix.nothingwidget.ui.theme
 
 import android.app.Activity
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -11,25 +12,36 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
-enum class AppThemeMode {
-    NOTHING_PREMIUM,
-    STUDIO_CLEAN,
+enum class AppThemeMode(val label: String, val description: String) {
+    FOLLOW_SYSTEM("System", "Follow your phone"),
+    NOTHING_PREMIUM("Dark", "Soft charcoal violet"),
+    STUDIO_CLEAN("Light", "Warm paper lavender"),
+    OLED_BLACK("OLED Black", "True black monochrome"),
     ;
+
+    fun resolve(systemDark: Boolean): AppThemeMode = when (this) {
+        FOLLOW_SYSTEM -> if (systemDark) NOTHING_PREMIUM else STUDIO_CLEAN
+        else -> this
+    }
 
     companion object {
         fun fromStorage(value: String?): AppThemeMode {
-            return entries.firstOrNull { it.name == value } ?: NOTHING_PREMIUM
+            return entries.firstOrNull { it.name == value } ?: FOLLOW_SYSTEM
         }
     }
 }
 
 @Composable
 fun NothingWidgetTheme(
-    themeMode: AppThemeMode = AppThemeMode.NOTHING_PREMIUM,
+    themeMode: AppThemeMode = AppThemeMode.FOLLOW_SYSTEM,
     content: @Composable () -> Unit,
 ) {
-    val colors = remember(themeMode) { ThemeColors.forMode(themeMode) }
-    val typography = remember(themeMode) { ThemeTypography.forMode(themeMode) }
+    val systemDark = isSystemInDarkTheme()
+    val resolvedMode = remember(themeMode, systemDark) { themeMode.resolve(systemDark) }
+    // Switch the palette in one pass. Animating the whole theme through CompositionLocals
+    // recomposes every screen (including kept-alive tabs) on every frame and visibly stutters.
+    val colors = remember(resolvedMode) { ThemeColors.forMode(resolvedMode) }
+    val typography = ThemeTypography.Default
     val dimensions = ThemeDimensions.Default
 
     // Every Material role is mapped explicitly, including the surface containers used by dialogs,

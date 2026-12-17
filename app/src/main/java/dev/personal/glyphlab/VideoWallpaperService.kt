@@ -215,6 +215,21 @@ class VideoWallpaperService : WallpaperService() {
             videoLoading = true
             videoPrepared = false
             try {
+                if (WallpaperStore.fitMode(this@VideoWallpaperService) == WallpaperFitMode.SMART_CROP) {
+                    val retriever = android.media.MediaMetadataRetriever()
+                    val firstFrame = try {
+                        retriever.setDataSource(file.absolutePath)
+                        retriever.getFrameAtTime(0)
+                    } catch (_: Exception) {
+                        null
+                    } finally {
+                        retriever.release()
+                    }
+                    updateFocus(firstFrame)
+                    firstFrame?.recycle()
+                } else {
+                    updateFocus(null)
+                }
                 player = MediaPlayer().apply {
                     setDataSource(file.absolutePath)
                     isLooping = true

@@ -5,15 +5,13 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 
 /**
  * Type scale:
- * - System sans (Roboto on stock Android) for everything except the app title, which keeps
- *   Space Grotesk as branding.
- * - Space Mono for small technical labels (tags, chips, tabs), with wide tracking. Call sites
- *   show chip/tag labels in UPPERCASE ([String.uppercase]) for the Nothing "instrument" feel.
+ * - Space Grotesk for titles, section headings, card titles and buttons.
+ * - System sans for compact body, metadata, chips and tags.
+ * - Call sites show chip and tag labels in uppercase where needed.
  */
 @Immutable
 data class ThemeTypography(
@@ -27,14 +25,11 @@ data class ThemeTypography(
     val button: TextStyle,
 ) {
     companion object {
-        private fun base(
-            titleSize: TextUnit = 28.sp,
-            titleWeight: FontWeight = FontWeight.SemiBold,
-        ) = ThemeTypography(
+        val Default = ThemeTypography(
             title = TextStyle(
                 fontFamily = SpaceGrotesk,
-                fontWeight = titleWeight,
-                fontSize = titleSize,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 28.sp,
                 lineHeight = 30.sp,
                 letterSpacing = (-0.5).sp,
             ),
@@ -46,14 +41,14 @@ data class ThemeTypography(
                 letterSpacing = 0.sp,
             ),
             section = TextStyle(
-                fontFamily = FontFamily.Default,
+                fontFamily = SpaceGrotesk,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 18.sp,
                 lineHeight = 23.sp,
                 letterSpacing = 0.sp,
             ),
             cardTitle = TextStyle(
-                fontFamily = FontFamily.Default,
+                fontFamily = SpaceGrotesk,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 16.sp,
                 lineHeight = 21.sp,
@@ -81,23 +76,14 @@ data class ThemeTypography(
                 letterSpacing = 0.1.sp,
             ),
             button = TextStyle(
-                fontFamily = FontFamily.Default,
+                fontFamily = SpaceGrotesk,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 13.5.sp,
                 lineHeight = 17.sp,
                 letterSpacing = 0.1.sp,
             ),
         )
-
-        val NothingPremium = base()
-
-        val StudioClean = base()
-
-        fun forMode(mode: AppThemeMode): ThemeTypography = when (mode) {
-            AppThemeMode.NOTHING_PREMIUM -> NothingPremium
-            AppThemeMode.STUDIO_CLEAN -> StudioClean
-        }
     }
 }
 
-val LocalAppThemeTypography = staticCompositionLocalOf { ThemeTypography.NothingPremium }
+val LocalAppThemeTypography = staticCompositionLocalOf { ThemeTypography.Default }

@@ -20,6 +20,7 @@ import android.service.notification.NotificationListenerService
 import android.util.Log
 import com.nothing.ketchum.GlyphMatrixManager
 import com.nothing.ketchum.GlyphToy
+import com.phoenix.nothingwidget.widgets.utility.GlyphStatusWidget
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -104,7 +105,8 @@ class GlyphToyService : Service() {
             val notificationUntil = store.notificationUntil
             val notification = store.activeNotificationId(now, notificationUntil)?.takeIf { it !in brokenAnimations }
             val trigger = if (notification == null) activeTrigger(now) else null
-            val charging = notification == null && (trigger == null || !PatternStore.triggerBlocksCharging(trigger)) &&
+            val charging = notification == null &&
+                (trigger == null || !PatternStore.triggerBlocksCharging(trigger)) &&
                 store.chargingTriggerActive(batteryState)
             val override = notification ?: trigger
             val player = if (charging) {
@@ -204,7 +206,7 @@ class GlyphToyService : Service() {
                         restartTick(forceFrame = false)
                     }
                 }
-                Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT -> restartTick()
+                Intent.ACTION_SCREEN_ON -> restartTick()
                 ACTION_TRIGGER_EDGE, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> {
                     triggerCheckedAt = 0L
                     scheduleTriggerAlarm()
@@ -235,13 +237,17 @@ class GlyphToyService : Service() {
             }
             PatternStore.KEY_NOTIFICATION_ID, PatternStore.KEY_NOTIFICATION_UNTIL -> {
                 syncNotification()
+                GlyphStatusWidget.refresh(applicationContext)
             }
-            PatternStore.KEY_BRIGHTNESS, PatternStore.KEY_SELECTED, PatternStore.KEY_CUSTOM -> {
+            PatternStore.KEY_BRIGHTNESS -> restartTick(forceFrame = false)
+            PatternStore.KEY_SELECTED, PatternStore.KEY_CUSTOM -> {
                 restartTick(forceFrame = false)
+                GlyphStatusWidget.refresh(applicationContext)
             }
             PatternStore.KEY_PERSONAL_ANIMATION, PatternStore.KEY_CUSTOM_ANIMATION_REVISION -> {
                 reloadAnimation("custom_animation")
                 restartTick(forceFrame = false)
+                GlyphStatusWidget.refresh(applicationContext)
             }
             else -> when {
                 key?.startsWith(PatternStore.KEY_NOTIFICATION_LAST_PREFIX) == true -> Unit
@@ -255,6 +261,7 @@ class GlyphToyService : Service() {
                     brokenAnimations.clear()
                     scheduleTriggerAlarm()
                     restartTick(forceFrame = false)
+                    GlyphStatusWidget.refresh(applicationContext)
                 }
             }
         }
@@ -338,7 +345,6 @@ class GlyphToyService : Service() {
         if (!receiverRegistered) {
             val filter = IntentFilter(Intent.ACTION_BATTERY_CHANGED).apply {
                 addAction(Intent.ACTION_SCREEN_ON)
-                addAction(Intent.ACTION_USER_PRESENT)
                 addAction(Intent.ACTION_TIME_CHANGED)
                 addAction(Intent.ACTION_TIMEZONE_CHANGED)
                 addAction(ACTION_TRIGGER_EDGE)

@@ -2,8 +2,7 @@
 <resources>
     <string name="app_name">Nothing Lab</string>
     <string name="toy_name">Personal Glyph Lab</string>
-    <string name="toy_summary">Shows the selected preset or custom 13x13 image on your Glyph Matrix.</string>
+    <string name="toy_summary">Shows the Glyph you pick in Nothing Lab on the rear Glyph Matrix.</string>
     <string name="widget_customization_label">Widget Customization</string>
     <string name="video_wallpaper_description">Plays your chosen video behind the home and lock screen.</string>
-    <string name="editor_pixels_lit">%1$d of 169 pixels lit</string>
 </resources>

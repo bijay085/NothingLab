@@ -68,6 +68,7 @@ object StylePresets {
     const val ALARM_DEFAULT = 0xFFF2F2F2.toInt()
     const val WEATHER_SECONDARY = 0xFFD0D6E5.toInt()
     const val WEATHER_MUTED = 0xFFA5B0C5.toInt()
+    const val TRANSPARENT = 0x00000000
 
     val textColors = listOf(
         ColorChoice("White", WHITE),

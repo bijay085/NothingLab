@@ -32,6 +32,7 @@ object FocusSessionCustomization : WidgetCustomization {
     override val backgroundChoices = listOf(
         ColorChoice("Original", DEFAULT_BACKGROUND),
         ColorChoice("Navy", StylePresets.DARK_NAVY),
+        ColorChoice("Transparent", StylePresets.TRANSPARENT),
     )
     override val elementSpecs = listOf(
         ElementSpec(

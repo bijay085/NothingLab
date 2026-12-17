@@ -26,10 +26,21 @@ object FavoritesStore {
             prefs[favoritesKey].orEmpty()
         }
 
-    suspend fun toggle(context: Context, id: String) {
+    /** Toggles [id] and returns true when it was added, false when it was removed. */
+    suspend fun toggle(context: Context, id: String): Boolean {
+        var added = false
         context.applicationContext.favoritesDataStore.edit { prefs ->
             val current = prefs[favoritesKey].orEmpty()
-            prefs[favoritesKey] = if (id in current) current - id else current + id
+            added = id !in current
+            prefs[favoritesKey] = if (added) current + id else current - id
+        }
+        return added
+    }
+
+    suspend fun setFavorite(context: Context, id: String, favorite: Boolean) {
+        context.applicationContext.favoritesDataStore.edit { prefs ->
+            val current = prefs[favoritesKey].orEmpty()
+            prefs[favoritesKey] = if (favorite) current + id else current - id
         }
     }
 }

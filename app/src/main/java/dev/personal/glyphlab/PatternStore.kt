@@ -280,6 +280,17 @@ class PatternStore(context: Context) {
         }
     }
 
+    /** Bulk toggle for "Turn on all" / "Turn off all" with a single preference write. */
+    fun setNotificationAlertsEnabled(ids: Collection<String>, enabled: Boolean) {
+        val valid = ids.filter { it in GlyphPatterns.notificationIds }
+        if (valid.isEmpty()) return
+        val activeId = preferences.getString(KEY_NOTIFICATION_ID, null)
+        preferences.edit {
+            valid.forEach { id -> putBoolean(alertsKey(id), enabled) }
+            if (!enabled && activeId in valid) putLong(KEY_NOTIFICATION_UNTIL, 0L)
+        }
+    }
+
     /**
      * Shows notification Glyph [id] for [NOTIFICATION_DURATION_MS], replacing any one already
      * showing. Only the newest notification matters, so it is stored as a single id + end time.
@@ -322,6 +333,13 @@ class PatternStore(context: Context) {
 
     fun setTriggerEnabled(id: String, enabled: Boolean) {
         enabledKey(id)?.let { key -> preferences.edit { putBoolean(key, enabled) } }
+    }
+
+    /** Bulk toggle for "Turn on all" / "Turn off all" with a single preference write. */
+    fun setTriggersEnabled(ids: Collection<String>, enabled: Boolean) {
+        val keys = ids.mapNotNull(::enabledKey)
+        if (keys.isEmpty()) return
+        preferences.edit { keys.forEach { key -> putBoolean(key, enabled) } }
     }
 
     /** Charging: the stop percentage. Others: comma-separated "HH:mm-HH:mm" windows. */
@@ -420,9 +438,6 @@ class PatternStore(context: Context) {
             }
         }
 
-    fun current(id: String): PixelPattern = if (id == "custom") custom()
-        else GlyphPatterns.build(id, appContext)
-
     fun favoriteGlyphIds(): Set<String> =
         preferences.getStringSet(KEY_FAVORITE_GLYPHS, emptySet()).orEmpty()
 
@@ -480,6 +495,7 @@ class PatternStore(context: Context) {
             "weight_training_trigger" to ScheduledTrigger("weight_training_trigger_enabled", "weight_training_schedule", "06:00-07:00", false),
             "night_night_trigger" to ScheduledTrigger("night_night_trigger_enabled", "night_night_schedule", "21:00-05:00", false),
             "water_reminder_trigger" to ScheduledTrigger("water_trigger_enabled", "water_schedule", "10:00-10:30", false),
+            "reminder_trigger" to ScheduledTrigger("reminder_trigger_enabled", "reminder_schedule", "12:00-12:15", false),
         )
 
         /** Whether scheduled trigger [id] also hides the charging view while it shows. */

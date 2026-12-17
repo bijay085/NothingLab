@@ -12,13 +12,25 @@ import com.phoenix.nothingwidget.widgets.screen_time_large.ScreenTimeLargeWidget
 import com.phoenix.nothingwidget.widgets.weather.WeatherLocationHelper
 import com.phoenix.nothingwidget.widgets.weather.WeatherWidgetReceiver
 
-/** Number of placed home-screen instances per widget id (only ids with at least one). */
-fun installedWidgetCounts(context: Context, catalog: List<WidgetItem>): Map<String, Int> {
+/** Placed home-screen instances per widget id, plus the first placed id for edit actions. */
+data class InstalledWidgetSnapshot(
+    val counts: Map<String, Int>,
+    val firstIds: Map<String, Int>,
+)
+
+fun installedWidgetSnapshot(context: Context, catalog: List<WidgetItem>): InstalledWidgetSnapshot {
     val manager = AppWidgetManager.getInstance(context)
-    return catalog.associate { widget ->
+    val counts = mutableMapOf<String, Int>()
+    val firstIds = mutableMapOf<String, Int>()
+    for (widget in catalog) {
         val provider = ComponentName(context.packageName, widget.providerClassName)
-        widget.id to manager.getAppWidgetIds(provider).size
-    }.filterValues { it > 0 }
+        val ids = manager.getAppWidgetIds(provider)
+        if (ids.isNotEmpty()) {
+            counts[widget.id] = ids.size
+            firstIds[widget.id] = ids.first()
+        }
+    }
+    return InstalledWidgetSnapshot(counts, firstIds)
 }
 
 /**
@@ -34,22 +46,29 @@ fun requestAddWidgetToHome(
         requestLocationPermission?.invoke()
         Toast.makeText(
             context,
-            "Location permission helps show your city on Weather.",
-            Toast.LENGTH_SHORT,
+            "Allow location first, then add Weather again.",
+            Toast.LENGTH_LONG,
         ).show()
+        return
     }
 
     val needsUsageAccess = widget.id == WidgetCatalog.ID_SCREEN_TIME ||
         widget.id == WidgetCatalog.ID_SCREEN_TIME_LARGE
     if (needsUsageAccess && !ScreenTimeRepository.hasUsageAccess(context)) {
         requestUsageAccess?.invoke()
+        Toast.makeText(
+            context,
+            "Allow usage access first, then add Screen Time again.",
+            Toast.LENGTH_LONG,
+        ).show()
+        return
     }
 
     val manager = AppWidgetManager.getInstance(context)
     if (!manager.isRequestPinAppWidgetSupported) {
         Toast.makeText(
             context,
-            "Pinning isn’t supported here. Long-press the home screen → Widgets → Nothing Widget.",
+            "Pinning isn’t supported here. Long-press the home screen → Widgets → Nothing Lab.",
             Toast.LENGTH_LONG,
         ).show()
         return

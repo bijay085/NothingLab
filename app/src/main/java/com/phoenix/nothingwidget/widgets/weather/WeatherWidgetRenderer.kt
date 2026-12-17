@@ -98,7 +98,7 @@ object WeatherWidgetRenderer {
         context: Context,
         weatherOverride: WeatherModel?,
     ): WeatherModel {
-        if (!WeatherLocationHelper.hasLocationPermission(context)) return WeatherCache.unavailable()
+        if (!WeatherLocationHelper.hasLocationPermission(context)) return WeatherCache.permissionRequired()
         return weatherOverride ?: WeatherCache.load(context) ?: WeatherCache.unavailable()
     }
 

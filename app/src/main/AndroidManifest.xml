@@ -163,6 +163,7 @@
                 android:value="1" />
         </service>
 
+
         <!-- AppWidget configure screens (launcher must be able to start them). -->
         <activity
             android:name="com.phoenix.nothingwidget.widgets.round_clock.RoundClockConfigActivity"
@@ -909,6 +910,35 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_calendar_agenda_info" />
+        </receiver>
+
+        <receiver
+            android:name="com.phoenix.nothingwidget.widgets.utility.GlyphStatusReceiver"
+            android:exported="true"
+            android:label="@string/widget_glyph_status_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_glyph_status_info" />
+        </receiver>
+        <receiver
+            android:name="com.phoenix.nothingwidget.widgets.utility.MediaReceiver"
+            android:exported="true"
+            android:label="@string/widget_media_status_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_media_status_info" />
         </receiver>
         <provider
             android:name="androidx.core.content.FileProvider"

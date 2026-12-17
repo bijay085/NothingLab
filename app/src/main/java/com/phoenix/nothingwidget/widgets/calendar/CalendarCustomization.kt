@@ -21,6 +21,7 @@ object CalendarCustomization : WidgetCustomization {
         ColorChoice("Black", StylePresets.BLACK),
         ColorChoice("Dark Navy", StylePresets.DARK_NAVY),
         ColorChoice("Light", StylePresets.LIGHT),
+        ColorChoice("Transparent", StylePresets.TRANSPARENT),
     )
 
     override val elementSpecs: List<ElementSpec> = emptyList()

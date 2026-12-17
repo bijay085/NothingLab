@@ -18,6 +18,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.phoenix.nothingwidget.ui.theme.AppTheme
@@ -45,9 +47,13 @@ fun PrimaryActionButton(
     val dimensions = AppTheme.dimensions
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
+    val haptic = LocalHapticFeedback.current
 
     Button(
-        onClick = onClick,
+        onClick = {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onClick()
+        },
         enabled = enabled,
         interactionSource = interactionSource,
         modifier = modifier
@@ -89,12 +95,16 @@ fun SecondaryActionButton(
     val dimensions = AppTheme.dimensions
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
+    val haptic = LocalHapticFeedback.current
     // Quiet hairline outline; "accent" just raises the text/border contrast.
     val contentColor = if (accent) colors.textPrimary else colors.textSecondary
     val borderColor = if (accent) colors.primary.copy(alpha = if (colors.isDark) 0.28f else 0.22f) else colors.divider
 
     OutlinedButton(
-        onClick = onClick,
+        onClick = {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onClick()
+        },
         interactionSource = interactionSource,
         modifier = modifier
             .height(dimensions.buttonHeight)

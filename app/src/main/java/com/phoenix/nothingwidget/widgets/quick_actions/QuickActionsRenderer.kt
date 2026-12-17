@@ -4,9 +4,12 @@ import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.view.View
 import android.widget.RemoteViews
+import androidx.core.content.ContextCompat
 import com.phoenix.nothingwidget.R
 import com.phoenix.nothingwidget.core.widget_config.WidgetCustomizationConfig
 import com.phoenix.nothingwidget.core.widget_config.WidgetCustomizationRepository
@@ -90,10 +93,13 @@ object QuickActionsRenderer {
 
             views.setViewVisibility(slotUi.rootId, View.VISIBLE)
             val action = slot.action
-            val label = if (action == QuickActionType.FLASHLIGHT && QuickActionsFlashlight.isOn(context)) {
-                context.getString(R.string.widget_quick_actions_flash_on)
-            } else {
-                action.label
+            val cameraPermissionMissing = action == QuickActionType.FLASHLIGHT &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED
+            val label = when {
+                cameraPermissionMissing -> "ALLOW CAMERA"
+                action == QuickActionType.FLASHLIGHT && QuickActionsFlashlight.isOn(context) ->
+                    context.getString(R.string.widget_quick_actions_flash_on)
+                else -> action.label
             }
             val icon = if (action == QuickActionType.FLASHLIGHT && QuickActionsFlashlight.isOn(context)) {
                 R.drawable.quick_actions_ic_flashlight_on

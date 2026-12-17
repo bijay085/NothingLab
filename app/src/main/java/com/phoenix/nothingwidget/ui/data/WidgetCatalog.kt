@@ -49,6 +49,8 @@ import com.phoenix.nothingwidget.widgets.utility.HiLoReceiver
 import com.phoenix.nothingwidget.widgets.utility.RpsReceiver
 import com.phoenix.nothingwidget.widgets.utility.TicTacToeReceiver
 import com.phoenix.nothingwidget.widgets.utility.GlyphListReceiver
+import com.phoenix.nothingwidget.widgets.utility.GlyphStatusReceiver
+import com.phoenix.nothingwidget.widgets.utility.MediaReceiver
 import com.phoenix.nothingwidget.widgets.utility.MoonReceiver
 import com.phoenix.nothingwidget.widgets.utility.NextEventReceiver
 import com.phoenix.nothingwidget.widgets.utility.NoteReceiver
@@ -396,6 +398,26 @@ object WidgetCatalog {
                 previewResId = R.drawable.glyph_list_widget_preview,
                 previewCircular = false,
                 editActivityClassName = "com.phoenix.nothingwidget.widgets.utility.GlyphListEditActivity",
+            ),
+            WidgetItem(
+                id = "glyph_status_widget",
+                name = "Glyph Status",
+                category = WidgetCategory.System,
+                metadata = WidgetMetadata.read(context, R.xml.glyph_status_meta),
+                addedAtMillis = monthProgressAddedAtMillis,
+                providerClassName = GlyphStatusReceiver::class.java.name,
+                previewResId = R.drawable.glyph_list_widget_preview,
+                previewCircular = false,
+            ),
+            WidgetItem(
+                id = "media_status_widget",
+                name = "Media Now Playing",
+                category = WidgetCategory.System,
+                metadata = WidgetMetadata.read(context, R.xml.media_status_meta),
+                addedAtMillis = monthProgressAddedAtMillis,
+                providerClassName = MediaReceiver::class.java.name,
+                previewResId = R.drawable.glyph_list_widget_preview,
+                previewCircular = false,
             ),
             WidgetItem(
                 id = "next_event_widget",

@@ -29,7 +29,7 @@ Previously removed Glyph animations and affected trigger and notification featur
 
 New, original Glyph animations will be introduced gradually by the maintainer or community creators. Do not reintroduce removed features as part of routine animation additions. Always-on Glyph and Charging Glyph must not be added back as features without explicit authorization.
 
-Nothing Lab's own generated designs the maintainer removed after testing must not be made again, including under a new name: Heartbeat, Rising Bubbles, Digital Rain (Rain stays), the turning Clock (replaced by the real-time Clock), Loading Bar, Metronome, Pie Timer, Sound Waves, Stopwatch, Battery Loader and every battery Glyph, and the still Arrow Up, Bell, Book, Diamond, Ghost, Leaf, Light Bulb, Location Pin, Magnifier, Mug, Music Note, Power, Skull, Trophy and Wink, the animated Arrow Bounce, and the Hero Shield, Hero Mask and Mjolnir hammer. Add any newly removed design to this list.
+Nothing Lab's own generated designs the maintainer removed after testing must not be made again, including under a new name: Heartbeat, Rising Bubbles, Digital Rain (Rain stays), the turning Clock (replaced by the real-time Clock), Loading Bar, Metronome, Pie Timer, Sound Waves, Stopwatch, Battery Loader and every battery Glyph, and the still Arrow Up, Bell, Book, Diamond, Ghost, Leaf, Light Bulb, Location Pin, Magnifier, Mug, Music Note, Power, Skull, Trophy and Wink, the animated Arrow Bounce, the Hero Shield, Hero Mask, Mjolnir hammer, Unlock Pulse, Dragon, Eclipse, Fish, Ringed Planet, and Wizard. Add any newly removed design to this list.
 
 Older versions are being retired. Users should uninstall older versions and install the latest release. Removal of old GitHub releases must be explicitly authorized; do not delete releases, tags, or history automatically.
 
@@ -55,6 +55,11 @@ Consider integrations only when the website owner agrees and the following requi
 Verify feasibility, security, content permissions, and the partner's agreement before implementing an integration. Do not invent endpoints or claim a partnership that has not been confirmed. If the requirements cannot be met, do not implement it.
 
 ## 4. Adding Glyph animations
+
+### Suggestions and quality
+
+- Before suggesting a new Glyph, check the removed-content list, existing catalog, device formats, and implementation feasibility. Suggest only concepts that can be made as complete, original, visually coherent, valid animations for the supported matrices.
+- Do not present weak placeholders, duplicates, or ideas that cannot be implemented cleanly as ready additions. If visual quality or feasibility is uncertain, state that clearly before suggesting the design.
 
 ### Device compatibility
 

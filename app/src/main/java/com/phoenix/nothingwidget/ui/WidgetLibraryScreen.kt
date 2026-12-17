@@ -1,27 +1,20 @@
 package com.phoenix.nothingwidget.ui
 
 import com.phoenix.nothingwidget.ui.theme.FloatingBarInset
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -29,26 +22,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.phoenix.nothingwidget.R
-import com.phoenix.nothingwidget.ui.components.ThemeToggleIcon
-import com.phoenix.nothingwidget.ui.components.featureSurface
 import com.phoenix.nothingwidget.ui.components.widgetListItems
 import com.phoenix.nothingwidget.ui.model.LibraryFilter
 import com.phoenix.nothingwidget.ui.model.WidgetItem
 import com.phoenix.nothingwidget.ui.theme.AppTheme
-import com.phoenix.nothingwidget.ui.theme.AppThemeMode
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun WidgetLibraryScreen(
-    themeMode: AppThemeMode,
-    onThemeModeChange: (AppThemeMode) -> Unit,
-    applyTopInset: Boolean = true,
     catalog: List<WidgetItem>,
     favoriteIds: Set<String>,
+    placedWidgetIds: Map<String, Int> = emptyMap(),
     onFavoriteClick: (String) -> Unit,
     onAddToHomeClick: (WidgetItem) -> Unit,
     onCustomizeClick: (WidgetItem) -> Unit,
@@ -59,7 +46,6 @@ fun WidgetLibraryScreen(
     onOpenInstalled: () -> Unit,
     onOpenNewlyIntroduced: () -> Unit,
     onOpenFavorites: () -> Unit,
-    onOpenSettings: () -> Unit,
     searchQuery: String = "",
     filterLabel: String = "All",
     showFilterSheet: Boolean = false,
@@ -101,25 +87,14 @@ fun WidgetLibraryScreen(
         ) {
             Column(modifier = Modifier.padding(horizontal = dimensions.large).padding(bottom = dimensions.large)) {
                 filters.forEach { filter ->
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                onFilterSelected(filter.label)
-                                onFilterSheetChange(false)
-                            }
-                            .padding(vertical = 14.dp),
+                    val clearsFilter = filter == LibraryFilter.All && selectedFilter != LibraryFilter.All
+                    FilterSheetRow(
+                        label = if (clearsFilter) "Clear filter" else filter.label,
+                        selected = filter == selectedFilter,
+                        clearsFilter = clearsFilter,
                     ) {
-                        Text(
-                            if (filter == LibraryFilter.All && selectedFilter != LibraryFilter.All) "Clear filter" else filter.label,
-                            style = AppTheme.typography.cardTitle,
-                            color = colors.textPrimary,
-                            modifier = Modifier.weight(1f),
-                        )
-                        if (filter == selectedFilter) {
-                            Icon(Icons.Filled.Check, contentDescription = "Selected", tint = colors.textPrimary)
-                        }
+                        onFilterSelected(filter.label)
+                        onFilterSheetChange(false)
                     }
                 }
             }
@@ -131,20 +106,7 @@ fun WidgetLibraryScreen(
             .fillMaxSize()
             .background(colors.background),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .then(if (applyTopInset) Modifier.statusBarsPadding() else Modifier),
-        ) {
-            if (applyTopInset) {
-                LibraryHeader(
-                    themeMode = themeMode,
-                    onThemeModeChange = onThemeModeChange,
-                    onOpenSettings = onOpenSettings,
-                )
-                Spacer(modifier = Modifier.height(dimensions.headerToTabs))
-            }
-
+        Column(modifier = Modifier.fillMaxSize()) {
             androidx.compose.foundation.lazy.LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(
@@ -160,6 +122,7 @@ fun WidgetLibraryScreen(
                         title = "Results",
                         widgets = categoryWidgets,
                         favoriteIds = favoriteIds,
+                        placedWidgetIds = placedWidgetIds,
                         emptyTitle = "No matches",
                         emptyMessage = "No widgets match \"${query.trim()}\".",
                         onFavoriteClick = onFavoriteClick,
@@ -175,11 +138,12 @@ fun WidgetLibraryScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(bottom = dimensions.large)
-                                    .featureSurface()
-                                    .padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 8.dp),
+                                    .clip(RoundedCornerShape(22.dp))
+                                    .background(colors.surface)
+                                    .border(1.dp, colors.cardBorder, RoundedCornerShape(22.dp))
+                                    .padding(horizontal = 18.dp, vertical = 10.dp),
                                 verticalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
-                                Text("My widgets", style = AppTheme.typography.section, color = colors.textPrimary)
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -195,6 +159,7 @@ fun WidgetLibraryScreen(
                             title = "All widgets",
                             widgets = categoryWidgets,
                             favoriteIds = favoriteIds,
+                            placedWidgetIds = placedWidgetIds,
                             emptyTitle = "No widgets",
                             emptyMessage = "Your widget library is empty.",
                             onFavoriteClick = onFavoriteClick,
@@ -210,6 +175,7 @@ fun WidgetLibraryScreen(
                             title = filter.label,
                             widgets = categoryWidgets,
                             favoriteIds = favoriteIds,
+                            placedWidgetIds = placedWidgetIds,
                             emptyTitle = "No widgets",
                             emptyMessage = "No ${filter.label.lowercase()} widgets available.",
                             onFavoriteClick = onFavoriteClick,
@@ -226,6 +192,33 @@ fun WidgetLibraryScreen(
 }
 
 @Composable
+internal fun FilterSheetRow(
+    label: String,
+    selected: Boolean,
+    clearsFilter: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val colors = AppTheme.colors
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = 14.dp),
+    ) {
+        Text(
+            label,
+            style = AppTheme.typography.cardTitle,
+            color = if (clearsFilter) colors.alert else colors.textPrimary,
+            modifier = Modifier.weight(1f),
+        )
+        if (selected) {
+            Icon(Icons.Filled.Check, contentDescription = "Selected", tint = colors.textPrimary)
+        }
+    }
+}
+
+@Composable
 private fun LibraryShortcut(label: String, count: Int, onClick: () -> Unit, modifier: Modifier) {
     val colors = AppTheme.colors
     TextButton(onClick = onClick, modifier = modifier) {
@@ -237,75 +230,5 @@ private fun LibraryShortcut(label: String, count: Int, onClick: () -> Unit, modi
             )
             Text(label, style = AppTheme.typography.category, color = colors.textSecondary)
         }
-    }
-}
-
-@Composable
-private fun LibraryHeader(
-    themeMode: AppThemeMode,
-    onThemeModeChange: (AppThemeMode) -> Unit,
-    onOpenSettings: () -> Unit,
-) {
-    val colors = AppTheme.colors
-    val typography = AppTheme.typography
-    val dimensions = AppTheme.dimensions
-    val iconSize = 40.dp
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = dimensions.large)
-            .padding(top = dimensions.large, bottom = dimensions.small),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Image(
-                painter = painterResource(id = R.drawable.ic_nothing_widget_icon),
-                contentDescription = null,
-                modifier = Modifier
-                    .size(iconSize)
-                    .clip(RoundedCornerShape(dimensions.controlRadius))
-                    .background(colors.surface),
-            )
-            Spacer(modifier = Modifier.width(14.dp))
-            Text(
-                text = "Nothing Widget",
-                style = typography.title,
-                color = colors.textPrimary,
-                modifier = Modifier.weight(1f),
-            )
-            IconButton(
-                onClick = onOpenSettings,
-                modifier = Modifier.size(44.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Settings,
-                    contentDescription = "Settings",
-                    tint = colors.textPrimary,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
-            ThemeToggleIcon(
-                themeMode = themeMode,
-                onToggle = {
-                    val next = when (themeMode) {
-                        AppThemeMode.NOTHING_PREMIUM -> AppThemeMode.STUDIO_CLEAN
-                        AppThemeMode.STUDIO_CLEAN -> AppThemeMode.NOTHING_PREMIUM
-                    }
-                    onThemeModeChange(next)
-                },
-            )
-        }
-
-        Spacer(modifier = Modifier.height(dimensions.small))
-
-        Text(
-            text = "Browse, favorite, and add widgets",
-            style = typography.subtitle,
-            color = colors.textSecondary,
-            modifier = Modifier.padding(start = iconSize + 14.dp),
-        )
     }
 }

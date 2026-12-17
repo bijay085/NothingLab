@@ -7,6 +7,7 @@ import android.view.View
 import android.widget.RemoteViews
 import androidx.annotation.ColorInt
 import androidx.annotation.DrawableRes
+import com.phoenix.nothingwidget.R
 
 /** RemoteViews helpers shared by every widget renderer. */
 
@@ -28,8 +29,9 @@ fun RemoteViews.setSolidBackground(
     presetResFor: (Int) -> Int? = { null },
     @DrawableRes transparentRes: Int? = null,
 ) {
-    if (transparentRes != null && isTransparent(color)) {
-        setBackgroundRes(viewId, transparentRes)
+    if (isTransparent(color)) {
+        // Every widget gets a real transparent background, even when it has no custom shape.
+        setBackgroundRes(viewId, transparentRes ?: R.drawable.widget_background_transparent)
         return
     }
     val preset = presetResFor(color)

@@ -12,8 +12,9 @@ import java.text.Normalizer
  * A filter can always be dodged by a determined person; this stops casual abuse.
  */
 object FeedbackFilter {
-    const val MIN_LENGTH = 10
+    const val MIN_CONTENT_LENGTH = 10
     const val MAX_LENGTH = 1000
+    private val allowedSymbols = setOf('!', '@', '#', '$', '%', '&', '*', '(', ')', '-', '_', '+', '=', '.', ',', '?', ';', ':', '\'', '"', '/')
 
     private val leet = mapOf(
         '0' to 'o', '1' to 'i', '3' to 'e', '4' to 'a', '5' to 's', '7' to 't',
@@ -186,14 +187,36 @@ object FeedbackFilter {
         return devanagariPatterns.any { it.containsMatchIn(deva) }
     }
 
+    private fun contentLength(text: String): Int = text.count { it.isLetterOrDigit() }
+
+    private fun hasUnsupportedSymbol(text: String): Boolean =
+        text.any { !it.isLetterOrDigit() && !it.isWhitespace() && it !in allowedSymbols }
+
+    private fun hasConsecutiveSymbols(text: String): Boolean {
+        var previousWasSymbol = false
+        for (char in text) {
+            val isSymbol = !char.isLetterOrDigit() && !char.isWhitespace()
+            if (isSymbol && previousWasSymbol) return true
+            previousWasSymbol = isSymbol
+        }
+        return false
+    }
+
     /** Returns a message to show the user, or null when the text can be sent. */
     fun validate(raw: String): String? {
         val text = raw.trim()
+        val contentCount = contentLength(text)
         return when {
-            text.length < MIN_LENGTH -> "Write a little more (at least $MIN_LENGTH characters)."
+            text.isEmpty() -> "Minimum $MIN_CONTENT_LENGTH letters or numbers."
             text.length > MAX_LENGTH -> "Too long (max $MAX_LENGTH characters)."
+            hasUnsupportedSymbol(text) -> "Use letters, numbers, spaces, and basic symbols only."
+            hasConsecutiveSymbols(text) -> "Use only one symbol at a time."
             containsBadWord(text) -> "Please remove offensive words and try again."
+            contentCount < MIN_CONTENT_LENGTH ->
+                "Add ${MIN_CONTENT_LENGTH - contentCount} more letters or numbers (minimum $MIN_CONTENT_LENGTH)."
             else -> null
         }
     }
+
+    fun contentCount(raw: String): Int = contentLength(raw.trim())
 }

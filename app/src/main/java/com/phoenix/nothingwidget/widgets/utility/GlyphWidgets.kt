@@ -15,6 +15,7 @@ import android.view.View
 import android.widget.RemoteViews
 import androidx.core.content.edit
 import com.phoenix.nothingwidget.R
+import com.phoenix.nothingwidget.core.widget_state.launchWidgetWork
 import com.phoenix.nothingwidget.core.widget_state.runWidgetWork
 import dev.personal.glyphlab.GlyphAnimationCatalog
 import dev.personal.glyphlab.GlyphDevice
@@ -268,6 +269,7 @@ class GlyphListReceiver : SimpleWidgetReceiver() {
         runWidgetWork("GlyphListReceiver") {
             if (delta == 0) GlyphListWidget.shuffle(app, appWidgetId) else GlyphListWidget.step(app, appWidgetId, delta)
             GlyphListWidget.refresh(app)
+            GlyphStatusWidget.refresh(app)
             if (auto) GlyphListWidget.scheduleAutoShuffle(app, appWidgetId)
         }
         return true
@@ -287,5 +289,143 @@ class GlyphListReceiver : SimpleWidgetReceiver() {
     override fun onDisabled(context: Context) {
         super.onDisabled(context)
         GlyphListWidget.onAllRemoved(context.applicationContext)
+    }
+}
+
+object GlyphStatusWidget : SimpleWidget {
+    override fun build(context: Context, appWidgetId: Int): RemoteViews {
+        val store = PatternStore(context)
+        val phone3 = GlyphDevice.isPhone3(store)
+        val activeNotification = store.activeNotificationId()
+        val activeTrigger = store.activeTriggerId()
+        val label = when {
+            activeNotification != null -> GlyphPatterns.entry(activeNotification).title
+            activeTrigger != null -> GlyphPatterns.entry(activeTrigger).title
+            store.selectedId == "custom_animation" -> {
+                val activeId = store.activePersonalAnimationId
+                store.personalAnimations().firstOrNull { it.id == activeId }?.name
+                    ?: GlyphPatterns.entry("custom_animation").title
+            }
+            else -> GlyphPatterns.entry(store.selectedId).title
+        }
+        val state = when {
+            activeNotification != null -> "NOTIFICATION"
+            activeTrigger != null -> "TRIGGER"
+            else -> "READY"
+        }
+        return RemoteViews(context.packageName, R.layout.widget_glyph_status).apply {
+            setTextViewText(R.id.glyph_status_title, "GLYPH STATUS")
+            setTextViewText(R.id.glyph_status_value, label.uppercase())
+            setTextViewText(R.id.glyph_status_state, state + "  " + if (phone3) "PHONE 3" else "4A PRO")
+            SimpleWidgetReceiver.openAppIntent(context)?.let { setOnClickPendingIntent(R.id.widget_glyph_status_root, it) }
+        }
+    }
+
+    fun refresh(context: Context) {
+        val app = context.applicationContext
+        launchWidgetWork("GlyphStatusWidget") {
+            SimpleWidgetReceiver.renderAll(app, GlyphStatusReceiver::class.java, GlyphStatusWidget)
+        }
+    }
+}
+
+class GlyphStatusReceiver : SimpleWidgetReceiver() {
+    override val widget = GlyphStatusWidget
+    override val refreshIntervalMs = 5L * 60_000L
+}
+
+object MediaWidget : SimpleWidget {
+    const val ACTION_TOGGLE = "com.phoenix.nothingwidget.widgets.utility.MEDIA_TOGGLE"
+
+    private fun hasNotificationAccess(context: Context): Boolean = runCatching {
+        context.getSystemService(android.app.NotificationManager::class.java)
+            ?.isNotificationListenerAccessGranted(
+                ComponentName(context, dev.personal.glyphlab.GlyphNotificationService::class.java),
+            ) == true
+    }.getOrDefault(false)
+
+    override fun build(context: Context, appWidgetId: Int): RemoteViews {
+        val views = RemoteViews(context.packageName, R.layout.widget_media_status)
+        if (!hasNotificationAccess(context)) {
+            views.setTextViewText(R.id.media_title, "ENABLE NOTIFICATION ACCESS")
+            views.setTextViewText(R.id.media_artist, "Tap to allow media controls")
+            views.setTextViewText(R.id.media_state, "PERMISSION")
+            views.setViewVisibility(R.id.media_toggle, View.GONE)
+            val settingsIntent = PendingIntent.getActivity(
+                context,
+                0,
+                Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            views.setOnClickPendingIntent(R.id.widget_media_root, settingsIntent)
+            return views
+        }
+        val controller = try {
+            context.getSystemService(android.media.session.MediaSessionManager::class.java)
+                ?.getActiveSessions(
+                    ComponentName(context, dev.personal.glyphlab.GlyphNotificationService::class.java),
+                )
+                .orEmpty()
+                .firstOrNull()
+        } catch (_: SecurityException) {
+            null
+        } catch (_: Exception) {
+            null
+        }
+        if (controller == null) {
+            views.setTextViewText(R.id.media_title, "NO MEDIA")
+            views.setTextViewText(R.id.media_artist, "Start playback to see it here")
+            views.setTextViewText(R.id.media_state, "MEDIA SESSION")
+            views.setViewVisibility(R.id.media_toggle, View.GONE)
+        } else {
+            val title = controller.metadata
+                ?.getString(android.media.MediaMetadata.METADATA_KEY_TITLE)
+                .orEmpty()
+                .ifBlank { "UNKNOWN TRACK" }
+            val artist = controller.metadata
+                ?.getString(android.media.MediaMetadata.METADATA_KEY_ARTIST)
+                .orEmpty()
+                .ifBlank { "UNKNOWN ARTIST" }
+            val playing = controller.playbackState?.state == android.media.session.PlaybackState.STATE_PLAYING
+            views.setTextViewText(R.id.media_title, title)
+            views.setTextViewText(R.id.media_artist, artist)
+            views.setTextViewText(R.id.media_state, if (playing) "PLAYING" else "PAUSED")
+            views.setTextViewText(R.id.media_toggle, if (playing) "PAUSE" else "PLAY")
+            views.setViewVisibility(R.id.media_toggle, View.VISIBLE)
+            val toggle = SimpleWidgetReceiver.actionIntent(context, MediaReceiver::class.java, ACTION_TOGGLE, appWidgetId)
+            views.setOnClickPendingIntent(R.id.media_toggle, toggle)
+        }
+        SimpleWidgetReceiver.openAppIntent(context)?.let { views.setOnClickPendingIntent(R.id.widget_media_root, it) }
+        return views
+    }
+
+    fun refresh(context: Context) {
+        val app = context.applicationContext
+        launchWidgetWork("MediaWidget") {
+            SimpleWidgetReceiver.renderAll(app, MediaReceiver::class.java, MediaWidget)
+        }
+    }
+
+    fun toggle(context: Context) {
+        runCatching {
+            val manager = context.getSystemService(android.media.session.MediaSessionManager::class.java) ?: return
+            val controller = manager.getActiveSessions(ComponentName(context, dev.personal.glyphlab.GlyphNotificationService::class.java)).firstOrNull() ?: return
+            if (controller.playbackState?.state == android.media.session.PlaybackState.STATE_PLAYING) controller.transportControls.pause()
+            else controller.transportControls.play()
+        }
+    }
+}
+
+class MediaReceiver : SimpleWidgetReceiver() {
+    override val widget = MediaWidget
+    override val refreshIntervalMs = 5L * 60_000L
+
+    override fun onWidgetAction(context: Context, intent: Intent, appWidgetId: Int): Boolean {
+        if (intent.action != MediaWidget.ACTION_TOGGLE) return false
+        runWidgetWork("MediaReceiver") {
+            MediaWidget.toggle(context.applicationContext)
+            renderAll(context.applicationContext, MediaReceiver::class.java, MediaWidget)
+        }
+        return true
     }
 }

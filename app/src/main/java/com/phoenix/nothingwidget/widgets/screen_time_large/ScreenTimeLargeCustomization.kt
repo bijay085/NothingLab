@@ -94,6 +94,7 @@ object ScreenTimeLargeCustomization : WidgetCustomization {
 
     override val backgroundChoices = listOf(
         ColorChoice("Dark", COLOR_BACKGROUND),
+        ColorChoice("Transparent", StylePresets.TRANSPARENT),
     )
 
     override val elementSpecs = listOf(

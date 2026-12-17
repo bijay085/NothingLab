@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<widget description="Shows the current media session and lets you play or pause">
+    <tag label="4×2" />
+    <tag label="Media" />
+</widget>

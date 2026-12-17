@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.unit.dp
@@ -23,6 +22,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.ui.Alignment
+import com.phoenix.nothingwidget.ui.components.AppSnackbarHost
 import com.phoenix.nothingwidget.ui.components.FavoritesScreen
 import com.phoenix.nothingwidget.ui.components.InstalledWidgetsScreen
 import com.phoenix.nothingwidget.ui.components.NewlyIntroducedScreen
@@ -31,18 +35,15 @@ import com.phoenix.nothingwidget.ui.data.FavoritesStore
 import com.phoenix.nothingwidget.ui.data.WidgetCatalog
 import com.phoenix.nothingwidget.ui.model.AppDestination
 import com.phoenix.nothingwidget.ui.model.WidgetItem
-import com.phoenix.nothingwidget.ui.settings.SettingsScreen
 import com.phoenix.nothingwidget.ui.theme.AppTheme
-import com.phoenix.nothingwidget.ui.theme.AppThemeMode
 import com.phoenix.nothingwidget.widgets.rectangular_clock.CustomizeRectangularClockScreen
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun MainScreen(
-    themeMode: AppThemeMode,
-    onThemeModeChange: (AppThemeMode) -> Unit,
-    applyTopInset: Boolean = true,
     searchQuery: String = "",
     filterLabel: String = "All",
     showFilterSheet: Boolean = false,
@@ -66,11 +67,18 @@ fun MainScreen(
     }
 
     var installedCounts by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
+    var placedWidgetIds by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
     var installedReady by remember { mutableStateOf(false) }
     LifecycleResumeEffect(catalog) {
-        installedCounts = installedWidgetCounts(context, catalog)
-        installedReady = true
-        onPauseOrDispose { }
+        val job = scope.launch {
+            val snapshot = withContext(Dispatchers.IO) {
+                installedWidgetSnapshot(context.applicationContext, catalog)
+            }
+            installedCounts = snapshot.counts
+            placedWidgetIds = snapshot.firstIds
+            installedReady = true
+        }
+        onPauseOrDispose { job.cancel() }
     }
     val widgetsLoading = !favoritesReady || !installedReady
     val installedWidgets = remember(catalog, installedCounts) {
@@ -80,8 +88,21 @@ fun MainScreen(
     val favoriteWidgets = remember(catalog, favoriteIds) {
         catalog.filter { it.id in favoriteIds }
     }
+    val dimensions = AppTheme.dimensions
+    val snackbarHostState = remember { SnackbarHostState() }
     val onFavoriteClick: (String) -> Unit = { id ->
-        scope.launch { FavoritesStore.toggle(context, id) }
+        scope.launch {
+            val added = FavoritesStore.toggle(context, id)
+            snackbarHostState.currentSnackbarData?.dismiss()
+            val result = snackbarHostState.showSnackbar(
+                message = if (added) "Added to favorites" else "Removed from favorites",
+                actionLabel = "Undo",
+                duration = SnackbarDuration.Short,
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                FavoritesStore.setFavorite(context, id, !added)
+            }
+        }
     }
     val onAddToHomeClick: (WidgetItem) -> Unit = { widget ->
         requestAddWidgetToHome(
@@ -103,14 +124,13 @@ fun MainScreen(
         destination = AppDestination.Library
     }
 
-    when (val current = destination) {
-        AppDestination.Library -> {
+    Box(modifier = Modifier.fillMaxSize()) {
+        when (val current = destination) {
+            AppDestination.Library -> {
             WidgetLibraryScreen(
-                themeMode = themeMode,
-                onThemeModeChange = onThemeModeChange,
-                applyTopInset = applyTopInset,
                 catalog = catalog,
                 favoriteIds = favoriteIds,
+                placedWidgetIds = placedWidgetIds,
                 onFavoriteClick = onFavoriteClick,
                 onAddToHomeClick = onAddToHomeClick,
                 onCustomizeClick = onCustomizeClick,
@@ -121,7 +141,6 @@ fun MainScreen(
                 onOpenInstalled = { destination = AppDestination.Installed },
                 onOpenNewlyIntroduced = { destination = AppDestination.RecentlyAdded },
                 onOpenFavorites = { destination = AppDestination.Favorites },
-                onOpenSettings = { destination = AppDestination.Settings },
                 searchQuery = searchQuery,
                 filterLabel = filterLabel,
                 showFilterSheet = showFilterSheet,
@@ -130,19 +149,12 @@ fun MainScreen(
             )
         }
 
-        AppDestination.Settings -> {
-            SpecialDestinationHost(applyTopInset = applyTopInset) {
-                SettingsScreen(
-                    onBack = { destination = AppDestination.Library },
-                )
-            }
-        }
-
         AppDestination.Installed -> {
-            SpecialDestinationHost(applyTopInset = applyTopInset) {
+            SpecialDestinationHost {
                 InstalledWidgetsScreen(
                     widgets = installedWidgets,
                     favoriteIds = favoriteIds,
+                    placedWidgetIds = placedWidgetIds,
                     onBack = { destination = AppDestination.Library },
                     onFavoriteClick = onFavoriteClick,
                     onAddToHomeClick = onAddToHomeClick,
@@ -153,10 +165,11 @@ fun MainScreen(
         }
 
         AppDestination.RecentlyAdded -> {
-            SpecialDestinationHost(applyTopInset = applyTopInset) {
+            SpecialDestinationHost {
                 NewlyIntroducedScreen(
                     widgets = recentWidgets,
                     favoriteIds = favoriteIds,
+                    placedWidgetIds = placedWidgetIds,
                     onBack = { destination = AppDestination.Library },
                     onFavoriteClick = onFavoriteClick,
                     onAddToHomeClick = onAddToHomeClick,
@@ -167,10 +180,11 @@ fun MainScreen(
         }
 
         AppDestination.Favorites -> {
-            SpecialDestinationHost(applyTopInset = applyTopInset) {
+            SpecialDestinationHost {
                 FavoritesScreen(
                     widgets = favoriteWidgets,
                     favoriteIds = favoriteIds,
+                    placedWidgetIds = placedWidgetIds,
                     onBack = { destination = AppDestination.Library },
                     onFavoriteClick = onFavoriteClick,
                     onAddToHomeClick = onAddToHomeClick,
@@ -187,7 +201,7 @@ fun MainScreen(
                 LaunchedEffect(current) { destination = AppDestination.Library }
             } else {
                 val close = { destination = customizeReturn }
-                SpecialDestinationHost(scrollable = false, applyTopInset = applyTopInset) {
+                SpecialDestinationHost(scrollable = false) {
                     if (current.widgetId == WidgetCatalog.ID_RECTANGULAR_CLOCK) {
                         CustomizeRectangularClockScreen(onBack = close, onAddToHome = { onAddToHomeClick(widget) })
                     } else {
@@ -202,13 +216,23 @@ fun MainScreen(
                 }
             }
         }
+        }
+        AppSnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(
+                    start = dimensions.large,
+                    end = dimensions.large,
+                    bottom = dimensions.large + FloatingBarInset.value,
+                ),
+        )
     }
 }
 
 @Composable
 private fun SpecialDestinationHost(
     scrollable: Boolean = true,
-    applyTopInset: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val colors = AppTheme.colors
@@ -226,7 +250,6 @@ private fun SpecialDestinationHost(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .then(if (applyTopInset) Modifier.statusBarsPadding() else Modifier)
                 .then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier)
                 .padding(horizontal = dimensions.large)
                 .padding(

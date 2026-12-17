@@ -297,7 +297,7 @@ object ScreenTimeLargeRenderer {
             topAppUsageTime = (1 * 60 + 56) * 60_000L,
             hasPermission = true,
             topApps = listOf(
-                TopAppUsageItem("Nothing Widget", (2 * 60 + 6) * 60_000L, "com.phoenix.nothingwidget"),
+                TopAppUsageItem("Nothing Lab", (2 * 60 + 6) * 60_000L, "com.phoenix.nothingwidget"),
                 TopAppUsageItem("Instagram", (1 * 60 + 56) * 60_000L, "com.instagram.android"),
                 TopAppUsageItem("Settings", 9 * 60_000L, "com.android.settings"),
                 TopAppUsageItem("YouTube", 7 * 60_000L, "com.google.android.youtube"),

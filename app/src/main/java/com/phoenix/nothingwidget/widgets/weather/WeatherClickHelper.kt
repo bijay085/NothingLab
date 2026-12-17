@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 
 /**
  * Resolves a tap target for the Weather widget: installed weather app, then browser.
@@ -40,6 +41,10 @@ object WeatherClickHelper {
     }
 
     private fun resolve(context: Context): Intent {
+        if (!WeatherLocationHelper.hasLocationPermission(context)) {
+            return context.packageManager.getLaunchIntentForPackage(context.packageName)
+                ?: Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.packageName))
+        }
         val packageManager = context.packageManager
         val ourPackage = context.packageName
 

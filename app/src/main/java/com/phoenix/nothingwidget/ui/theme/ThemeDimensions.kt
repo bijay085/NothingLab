@@ -25,11 +25,8 @@ data class ThemeDimensions(
     val previewSize: Dp = 76.dp,
     val filterChipHeight: Dp = 32.dp,
     val filterChipSpacing: Dp = 6.dp,
-    val iconButton: Dp = 36.dp,
     val buttonHeight: Dp = 42.dp,
     val headerToTabs: Dp = 10.dp,
-    val tabsToContent: Dp = 18.dp,
-    val itemSpacing: Dp = 12.dp,
     val hairline: Dp = 1.dp,
 ) {
     companion object {

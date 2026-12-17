@@ -44,6 +44,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -448,7 +451,7 @@ private fun ElementSectionCard(
                     color = colors.textSecondary,
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
-                        .clickable(onClick = onReset)
+                        .clickable(role = Role.Button, onClick = onReset)
                         .padding(horizontal = 10.dp, vertical = 6.dp),
                 )
             }
@@ -652,18 +655,20 @@ private fun StyleChip(
     val colors = AppTheme.colors
     val typography = AppTheme.typography
     val shape = RoundedCornerShape(999.dp)
+    val isSelected = selected
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .clip(shape)
-            .background(if (selected) colors.primary.copy(alpha = 0.16f) else colors.chipUnselected)
+            .background(if (isSelected) colors.primary.copy(alpha = 0.16f) else colors.chipUnselected)
             .border(
-                width = if (selected) 1.5.dp else 1.dp,
-                color = if (selected) colors.primary else colors.cardBorder,
+                width = if (isSelected) 1.5.dp else 1.dp,
+                color = if (isSelected) colors.primary else colors.cardBorder,
                 shape = shape,
             )
-            .clickable(onClick = onClick)
+            .semantics { this.selected = isSelected }
+            .clickable(role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         if (choice is ColorChoice) {
@@ -704,7 +709,7 @@ private fun ActionButton(
             .clip(shape)
             .background(container)
             .then(if (border != null) Modifier.border(1.dp, border, shape) else Modifier)
-            .clickable(enabled = enabled, onClick = onClick),
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
     ) {
         Text(
             text = text,

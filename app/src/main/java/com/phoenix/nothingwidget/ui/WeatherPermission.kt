@@ -14,12 +14,16 @@ import com.phoenix.nothingwidget.widgets.weather.WeatherLocationHelper
 import com.phoenix.nothingwidget.widgets.weather.WeatherWidgetReceiver
 
 @Composable
-fun rememberWeatherLocationPermissionRequester(): () -> Unit {
+fun rememberWeatherLocationPermissionRequester(
+    onResult: (Boolean) -> Unit = {},
+): () -> Unit {
     val context = LocalContext.current
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions(),
     ) { grants ->
-        if (grants.values.any { granted -> granted }) {
+        val granted = grants.values.any { it }
+        onResult(granted)
+        if (granted) {
             WeatherWidgetReceiver.captureLocationThenRefresh(context)
         } else {
             WeatherWidgetReceiver.requestRefresh(context)

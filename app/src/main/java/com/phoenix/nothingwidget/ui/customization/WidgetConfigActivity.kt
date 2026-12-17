@@ -25,7 +25,6 @@ import com.phoenix.nothingwidget.core.widget_state.launchWidgetWork
 import com.phoenix.nothingwidget.ui.components.BackgroundPattern
 import com.phoenix.nothingwidget.ui.data.ThemePreferences
 import com.phoenix.nothingwidget.ui.theme.AppTheme
-import com.phoenix.nothingwidget.ui.theme.AppThemeMode
 import com.phoenix.nothingwidget.ui.theme.NothingWidgetTheme
 
 /**
@@ -70,7 +69,8 @@ abstract class WidgetConfigActivity : ComponentActivity() {
         setContent {
             val context = LocalContext.current
             val themeFlow = remember { ThemePreferences.themeModeFlow(context) }
-            val themeMode by themeFlow.collectAsState(initial = AppThemeMode.NOTHING_PREMIUM)
+            val initialThemeMode = remember { ThemePreferences.initialThemeMode(context) }
+            val themeMode by themeFlow.collectAsState(initial = initialThemeMode)
 
             NothingWidgetTheme(themeMode = themeMode) {
                 Surface(

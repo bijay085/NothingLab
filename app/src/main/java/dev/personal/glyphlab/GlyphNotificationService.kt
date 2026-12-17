@@ -3,9 +3,19 @@ package dev.personal.glyphlab
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.ComponentName
+import android.media.MediaMetadata
+import android.media.session.MediaController
+import android.media.session.MediaSession
+import android.media.session.MediaSessionManager
+import android.media.session.PlaybackState
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import android.util.Log
+import com.phoenix.nothingwidget.widgets.utility.GlyphStatusWidget
+import com.phoenix.nothingwidget.widgets.utility.MediaWidget
 
 /**
  * Turns new notifications from supported apps into notification Glyphs. Only the package name
@@ -18,11 +28,39 @@ class GlyphNotificationService : NotificationListenerService() {
     private val lastTriggerAt = HashMap<String, Long>()
     private val postedKeys = HashSet<String>()
 
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val mediaControllers = HashMap<MediaSession.Token, MediaController>()
+    private var mediaListenerRegistered = false
+    private val mediaControllerCallback = object : MediaController.Callback() {
+        override fun onPlaybackStateChanged(state: PlaybackState?) { MediaWidget.refresh(applicationContext) }
+        override fun onMetadataChanged(metadata: MediaMetadata?) { MediaWidget.refresh(applicationContext) }
+        override fun onSessionDestroyed() { MediaWidget.refresh(applicationContext) }
+    }
+    private val activeSessionsListener = MediaSessionManager.OnActiveSessionsChangedListener { controllers ->
+        val tokens: Set<MediaSession.Token> =
+            controllers?.map { it.sessionToken }?.toSet() ?: emptySet()
+        updateMediaControllers(tokens)
+        MediaWidget.refresh(applicationContext)
+    }
+
+    override fun onListenerConnected() {
+        super.onListenerConnected()
+        listenForMediaSessions()
+        MediaWidget.refresh(applicationContext)
+    }
+
     /** Without this, a dropped listener stays dropped and notification Glyphs silently stop. */
     override fun onListenerDisconnected() {
+        stopListeningForMediaSessions()
+        MediaWidget.refresh(applicationContext)
         postedKeys.clear()
         lastTriggerAt.clear()
         runCatching { requestRebind(ComponentName(this, GlyphNotificationService::class.java)) }
+    }
+
+    override fun onDestroy() {
+        stopListeningForMediaSessions()
+        super.onDestroy()
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification, rankingMap: RankingMap?) {
@@ -35,6 +73,7 @@ class GlyphNotificationService : NotificationListenerService() {
         if (last != null && now - last < BURST_WINDOW_MS && patternStore.activeNotificationId() == glyphId) return
         patternStore.triggerNotification(glyphId)
         lastTriggerAt[glyphId] = now
+        GlyphStatusWidget.refresh(applicationContext)
     }
 
     /**
@@ -51,7 +90,57 @@ class GlyphNotificationService : NotificationListenerService() {
                 it.key != sbn.key && TARGETS[it.packageName] == glyphId && canAlert(it, rankingMap)
             }
         }.getOrNull() ?: return
-        if (!stillShowing) patternStore.clearNotification(glyphId)
+        if (!stillShowing) {
+            patternStore.clearNotification(glyphId)
+            GlyphStatusWidget.refresh(applicationContext)
+        }
+    }
+
+    /** Watches media session changes so the Media widget stays current instead of polling. */
+    private fun listenForMediaSessions() {
+        val manager = getSystemService(MediaSessionManager::class.java) ?: return
+        val component = ComponentName(this, GlyphNotificationService::class.java)
+        if (!mediaListenerRegistered) {
+            runCatching {
+                manager.addOnActiveSessionsChangedListener(activeSessionsListener, component, mainHandler)
+            }.onSuccess {
+                mediaListenerRegistered = true
+            }.onFailure {
+                Log.w("GlyphNotificationService", "Could not watch media sessions", it)
+            }
+        }
+        val tokens = runCatching {
+            manager.getActiveSessions(component).map { it.sessionToken }.toSet()
+        }.getOrDefault(emptySet())
+        updateMediaControllers(tokens)
+    }
+
+    private fun updateMediaControllers(tokens: Set<MediaSession.Token>) {
+        val removed = mediaControllers.keys.filter { it !in tokens }
+        for (token in removed) {
+            val controller = mediaControllers.remove(token) ?: continue
+            runCatching { controller.unregisterCallback(mediaControllerCallback) }
+        }
+        for (token in tokens) {
+            if (token in mediaControllers) continue
+            val controller = runCatching { MediaController(applicationContext, token) }.getOrNull() ?: continue
+            mediaControllers[token] = controller
+            runCatching { controller.registerCallback(mediaControllerCallback, mainHandler) }
+        }
+    }
+
+    private fun stopListeningForMediaSessions() {
+        if (mediaListenerRegistered) {
+            runCatching {
+                getSystemService(MediaSessionManager::class.java)
+                    ?.removeOnActiveSessionsChangedListener(activeSessionsListener)
+            }
+            mediaListenerRegistered = false
+        }
+        mediaControllers.values.forEach { controller ->
+            runCatching { controller.unregisterCallback(mediaControllerCallback) }
+        }
+        mediaControllers.clear()
     }
 
     private fun canAlert(sbn: StatusBarNotification, rankingMap: RankingMap?): Boolean {
@@ -88,6 +177,8 @@ class GlyphNotificationService : NotificationListenerService() {
             "com.viber.voip" to "viber_notification",
             "com.microsoft.office.outlook" to "outlook_notification",
             "com.twitter.android" to "x_notification",
+            "com.github.android" to "github_notification",
+            "com.google.android.apps.tachyon" to "meet_notification",
             // Phone (3) apps
             "tv.twitch.android.app" to "twitch_notification",
             "com.linkedin.android" to "linkedin_notification",

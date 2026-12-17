@@ -70,6 +70,7 @@ object WeatherCustomization : WidgetCustomization {
         ColorChoice("Dark Navy", COLOR_DARK_NAVY),
         ColorChoice("Black", COLOR_BLACK),
         ColorChoice("Light", COLOR_LIGHT),
+        ColorChoice("Transparent", StylePresets.TRANSPARENT),
     )
 
     override val elementSpecs = listOf(

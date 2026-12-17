@@ -9,7 +9,7 @@ import java.io.OutputStream
 enum class WallpaperFitMode(val label: String) {
     FIT("Fit"),
     FILL("Fill"),
-    SMART_CROP("Smart crop"), // Fill, but cuts around faces / the busiest area (pictures and GIFs; videos stay centred)
+    SMART_CROP("Smart crop"), // Preserves aspect ratio, then keeps the detected subject near the centre while cropping overflow.
 }
 
 /**

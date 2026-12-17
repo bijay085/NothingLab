@@ -22,11 +22,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.phoenix.nothingwidget.core.widget_config.WidgetCustomization
 import com.phoenix.nothingwidget.core.widget_config.WidgetCustomizationConfig
+import com.phoenix.nothingwidget.core.widget_config.isTransparent
 import com.phoenix.nothingwidget.ui.theme.AppTheme
 import com.phoenix.nothingwidget.widgets.calendar.CalendarConfig
 import com.phoenix.nothingwidget.widgets.device_health.DeviceHealthConfig
@@ -60,7 +65,31 @@ fun WidgetCustomizationPreview(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(colors.previewSurface)
+            .then(
+                if (isTransparent(config.backgroundColor)) {
+                    Modifier.drawBehind {
+                        drawRect(Color(0xFF303036))
+                        val cell = 12.dp.toPx()
+                        var row = 0
+                        var y = 0f
+                        while (y < size.height) {
+                            var col = 0
+                            var x = 0f
+                            while (x < size.width) {
+                                if ((row + col) % 2 == 0) {
+                                    drawRect(Color(0xFF3D3D45), topLeft = Offset(x, y), size = Size(cell, cell))
+                                }
+                                x += cell
+                                col++
+                            }
+                            y += cell
+                            row++
+                        }
+                    }
+                } else {
+                    Modifier.background(colors.previewSurface)
+                },
+            )
             .border(1.dp, colors.previewBorder, shape),
     ) {
         if (customization.widgetId == QuickActionsConfig.WIDGET_ID) {

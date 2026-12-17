@@ -8,5 +8,7 @@ local.properties
 *.aab
 app/libs/*.aar
 .glyphlab-backups/
+/tools/glyph_generator/**/__pycache__/
 
 PERFORMANCE_GUIDE.md
+/tools/

@@ -1,4 +1,4 @@
-package dev.personal.glyphlab
+﻿package dev.personal.glyphlab
 
 import com.phoenix.nothingwidget.ui.components.LibraryRow
 import androidx.compose.material.icons.filled.Close
@@ -15,12 +15,12 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,7 +31,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -58,7 +57,6 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import com.phoenix.nothingwidget.ui.components.PrimaryActionButton
 import com.phoenix.nothingwidget.ui.components.SecondaryActionButton
-import com.phoenix.nothingwidget.ui.components.WidgetTagRow
 import com.phoenix.nothingwidget.ui.components.cardDecoration
 import com.phoenix.nothingwidget.ui.theme.AppTheme
 import kotlinx.coroutines.Dispatchers
@@ -251,12 +249,16 @@ fun VideoWallpaperScreen(
             } else {
                 if (filteredVideos.isEmpty()) {
                     item(key = "video-empty") {
-                        Column(verticalArrangement = Arrangement.spacedBy(dimensions.small)) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(dimensions.small),
+                        ) {
                             if (query.isNotEmpty()) {
-                                Text("No videos found for \"$query\".", style = AppTheme.typography.subtitle, color = colors.textSecondary)
+                                com.phoenix.nothingwidget.ui.components.EmptyState(title = "No videos found", message = "Nothing matches \"$query\".")
                                 SecondaryActionButton(text = "Clear search", onClick = { onSearchQueryChange("") })
                             } else {
-                                Text("No videos found on this device.", style = AppTheme.typography.subtitle, color = colors.textSecondary)
+                                com.phoenix.nothingwidget.ui.components.EmptyState(title = "No videos found", message = "There are no videos on this device.")
                             }
                         }
                     }
@@ -298,19 +300,21 @@ fun VideoWallpaperScreen(
                 }
             } else if (options.isEmpty()) {
                 item(key = "image-empty") {
-                    Column(verticalArrangement = Arrangement.spacedBy(dimensions.small)) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(dimensions.small),
+                    ) {
                         if (query.isNotEmpty()) {
-                            Text(
-                                "No " + (if (isImageTab) "images" else "GIFs") + " found for \"$query\".",
-                                style = AppTheme.typography.subtitle,
-                                color = colors.textSecondary,
+                            com.phoenix.nothingwidget.ui.components.EmptyState(
+                                title = "No " + (if (isImageTab) "images" else "GIFs") + " found",
+                                message = "Nothing matches \"$query\".",
                             )
                             SecondaryActionButton(text = "Clear search", onClick = { onSearchQueryChange("") })
                         } else {
-                            Text(
-                                if (isImageTab) "No images found on this device." else "No GIFs found on this device.",
-                                style = AppTheme.typography.subtitle,
-                                color = colors.textSecondary,
+                            com.phoenix.nothingwidget.ui.components.EmptyState(
+                                title = if (isImageTab) "No images found" else "No GIFs found",
+                                message = if (isImageTab) "There are no images on this device." else "There are no GIFs on this device.",
                             )
                         }
                     }
@@ -436,28 +440,15 @@ private fun WallpaperFitSelector(
     val colors = AppTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text("WALLPAPER FIT", style = AppTheme.typography.chip, color = colors.textSecondary)
-        Row(
+        CategoryChipRow(
+            categories = WallpaperFitMode.entries.map { it.label },
+            selected = selected.label,
+            onSelected = { label ->
+                WallpaperFitMode.entries.firstOrNull { it.label == label }?.let(onSelected)
+            },
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            WallpaperFitMode.entries.forEach { mode ->
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (selected == mode) colors.primary else colors.surfaceVariant)
-                        .clickable { onSelected(mode) }
-                        .padding(vertical = 9.dp),
-                ) {
-                    Text(
-                        mode.label,
-                        style = AppTheme.typography.chip,
-                        color = if (selected == mode) colors.onPrimary else colors.chipUnselectedText,
-                    )
-                }
-            }
-        }
+            contentPadding = PaddingValues(0.dp),
+        )
     }
 }
 
@@ -467,33 +458,15 @@ private fun WallpaperTypeTabs(
     onSelected: (WallpaperMediaType) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = AppTheme.colors
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(colors.surfaceVariant)
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        WallpaperMediaType.entries.forEach { type ->
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(if (selected == type) colors.primary else androidx.compose.ui.graphics.Color.Transparent)
-                    .clickable { onSelected(type) }
-                    .padding(vertical = 10.dp),
-            ) {
-                Text(
-                    text = type.label,
-                    style = AppTheme.typography.chip,
-                    color = if (selected == type) colors.onPrimary else colors.chipUnselectedText,
-                )
-            }
-        }
-    }
+    CategoryChipRow(
+        categories = WallpaperMediaType.entries.map { it.label },
+        selected = selected.label,
+        onSelected = { label ->
+            WallpaperMediaType.entries.firstOrNull { it.label == label }?.let(onSelected)
+        },
+        modifier = modifier,
+        contentPadding = PaddingValues(0.dp),
+    )
 }
 
 private fun androidx.compose.foundation.lazy.LazyListScope.deviceVideoItems(
@@ -510,10 +483,11 @@ private fun androidx.compose.foundation.lazy.LazyListScope.deviceVideoItems(
             val colors = AppTheme.colors
             LibraryRow(
                 title = option.video.displayName,
-                detail = mediaTags(option.video.widthPx, option.video.heightPx, option.tag)
-                    .let { if (option.good) it else it.take(2) }.joinToString(" \u00B7 "),
+                tags = mediaTags(option.video.widthPx, option.video.heightPx, option.tag)
+                    .let { if (option.good) it else it.take(2) },
                 onClick = { onSelect(option.video) },
                 onLongClick = { onPreview(option.video) },
+                onLongClickLabel = "Preview wallpaper",
                 pills = listOf("Preview" to { onPreview(option.video) }),
             ) {
                 VideoThumbnail(
@@ -541,10 +515,11 @@ private fun androidx.compose.foundation.lazy.LazyListScope.deviceImageItems(
             val colors = AppTheme.colors
             LibraryRow(
                 title = option.image.displayName,
-                detail = mediaTags(option.image.widthPx, option.image.heightPx, option.tag)
-                    .let { if (option.good) it else it.take(2) }.joinToString(" \u00B7 "),
+                tags = mediaTags(option.image.widthPx, option.image.heightPx, option.tag)
+                    .let { if (option.good) it else it.take(2) },
                 onClick = { onSelect(option) },
                 onLongClick = { onPreview(option) },
+                onLongClickLabel = "Preview wallpaper",
                 pills = listOf("Preview" to { onPreview(option) }),
             ) {
                 VideoThumbnail(

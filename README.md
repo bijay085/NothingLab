@@ -28,9 +28,9 @@ Free and open source. No ads, no account, no tracking.
 
 ## At a glance
 
-- **39 home screen widgets** in the Nothing dot style: clocks, calendars, weather, battery, progress trackers, notes and 7 mini games.
+- **41 home screen widgets** in the Nothing dot style: clocks, calendars, weather, battery, progress trackers, notes, media controls and 7 mini games.
 - **Live wallpapers** from your own photos, videos and GIFs, for the home and lock screen, with Smart crop and battery-saving playback.
-- **About 90 Glyph Matrix animations** for Phone (3) and Phone (4a) Pro, plus a live Glyph clock, notification Glyphs for 34 apps, a charging Glyph and Always-on Glyph.
+- **Over 110 Glyph Matrix animations** for Phone (3) and Phone (4a) Pro, plus a live Glyph clock, notification Glyphs for 34 apps, a charging Glyph and Always-on Glyph.
 - **Your own Glyph animations**, imported as JSON files.
 - **Backup and restore** for your Glyph and wallpaper settings.
 - **In-app updates** with release notes.
@@ -80,20 +80,20 @@ Only Phone (4a) Pro has been tested on a real device so far. Have another Nothin
 
 ### Home screen widgets
 
-39 widgets designed in the Nothing dot style, with in-app previews and customization options for many widgets. Long-press a widget on your home screen to open its settings.
+41 widgets designed in the Nothing dot style, with in-app previews and customization options for many widgets. Long-press a widget on your home screen to open its settings.
 
 <details>
-<summary>View all 39 widgets</summary>
+<summary>View all 41 widgets</summary>
 
 | Group | Widgets |
 |---|---|
 | **Time and calendar** | Round Clock, Rectangular Clock, World Clock, Glyph Clock, Calendar, Agenda Calendar, Next Event, Countdown, Stopwatch |
 | **Progress** | Day Progress, Month Progress, Year Progress, Focus Session, Habit Streak, Water Tracker, Counter |
-| **Phone and weather** | Weather, Battery, Device Health, Screen Time, Screen Time Large, Storage & RAM, Quick Actions |
+| **Phone and weather** | Weather, Battery, Device Health, Screen Time, Screen Time Large, Storage & RAM, Quick Actions, Media Now Playing |
 | **Sky** | Moon Phase, Sunrise & Sunset |
 | **Notes and fun** | Quick Note, Daily Thought, Magic 8-Ball, Dice & Coin, Fidget Spinner, Bottle Flip |
 | **Games** | Tic-Tac-Toe, Connect 4, Memory Pairs, Rock Paper Scissors, Higher or Lower, 2048, Snake |
-| **Glyph** | Glyph Carousel: step or shuffle through your Glyph animations from the home screen, optionally on a timer |
+| **Glyph** | Glyph Carousel: step or shuffle through your Glyph animations from the home screen, optionally on a timer; Glyph Status: the current notification, trigger or selected Glyph |
 
 </details>
 
@@ -231,6 +231,7 @@ Permissions are requested only when you enable a feature that needs them.
 | Wallpapers and image picking | Media access |
 | Weather widget | Location |
 | Screen Time widget | Usage access |
+| Media Now Playing widget | Notification access |
 | Quick Actions widget | Camera and flashlight |
 
 </details>
@@ -268,7 +269,6 @@ No purchase or API key is required. Building the app means accepting Nothing's [
 git clone https://github.com/bijay085/NothingLab.git
 cd NothingLab
 ./gradlew.bat :app:assembleDebug
-./gradlew.bat :app:testDebugUnitTest
 ```
 
 On macOS or Linux, use `./gradlew` instead of `./gradlew.bat`. Alternatively, open the project in Android Studio and use **Build > Build APK(s)**.
@@ -286,7 +286,6 @@ app/src/main/java/com/phoenix/nothingwidget/   Widgets and their settings
 app/src/main/assets/glyph/                     Glyph animations for Phone (4a) Pro
 app/src/main/assets/glyph_phone3/              Glyph animations for Phone (3)
 app/src/widgets/                               Widget resources and previews
-app/src/test/                                  Unit tests
 tools/glyph_generator/                         Python scripts that generate the Glyph animations
 docs/PROJECT-REPORT.md                         Technical project report
 VERSION.md                                     Version history and versioning rules
@@ -311,18 +310,13 @@ YearProgressWidgetReceiver.kt   Connects the widget to Android
 <details>
 <summary>Generate and add bundled Glyph animations</summary>
 
-All built-in Glyphs (`gen_*.json`, `*_notification.json` and `*_trigger.json`) are original Nothing Lab designs, generated separately for each phone's matrix. The Python scripts in [`tools/glyph_generator/`](tools/glyph_generator/) produce these JSON files in `app/src/main/assets/glyph/` and `app/src/main/assets/glyph_phone3/`. Only the generated JSON files ship in the APK.
-
-To add or modify a bundled animation, edit a generator script and run it with Python 3 (no additional packages required):
+Add pixel artwork to `tools/glyph_generator/glyphs/pixel_art.py` and register it in `GlyphAnimationCatalog.kt` and `GlyphPatterns.kt`. Then run the [Glyph generator](tools/glyph_generator/) with Python 3.10 or newer:
 
 ```bash
-python tools/glyph_generator/gen_glyphs3.py        # notification, trigger, animated and still Glyphs
-python tools/glyph_generator/gen_glyphs_heroes.py  # hero set
+python tools/glyph_generator/generate.py
 ```
 
-The older scripts `gen_glyphs.py` and `gen_glyphs2.py` generate the first animated designs. Each script writes both phones' files with the same drawing code, so the two matrices stay in step.
-
-Then copy an existing `gen_` entry in `GlyphAnimationCatalog.kt` and `GlyphPatterns.kt` for the new animation.
+The generator fills missing registered files for each supported phone and preserves existing JSON. The APK packages the JSON from `app/src/main/assets/glyph/` and `app/src/main/assets/glyph_phone3/`.
 
 </details>
 

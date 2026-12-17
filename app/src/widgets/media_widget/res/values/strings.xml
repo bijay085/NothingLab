@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_media_status_name">Media Now Playing</string>
+    <string name="widget_media_status_description">Current media session and playback control</string>
+</resources>

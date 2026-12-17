@@ -53,6 +53,5 @@ sealed class AppDestination {
     data object Installed : AppDestination()
     data object RecentlyAdded : AppDestination()
     data object Favorites : AppDestination()
-    data object Settings : AppDestination()
     data class Customize(val widgetId: String) : AppDestination()
 }
