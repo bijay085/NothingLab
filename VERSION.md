@@ -60,22 +60,13 @@ Always use `X.Y` in this template, never a real version number. Release automati
 
 ---
 
-## [0.5] - 2026-12-17
+## [0.4] - 2026-12-17
 
 ### Newly Added
 - Four appearance options in Settings: System, Dark, Light, and OLED Black, with a full-screen Settings screen.
 - Transparent background option for customizable widgets.
 - Nine new original Glyph animations for both phones: Kite, Fireflies, Hot Air Balloon, Snail, Compass, Astronaut, Caped Hero, Potion, and Flamingo.
 - Refined interface with compact cards, Space Grotesk headings and buttons, haptic feedback, tab transitions, Undo snackbars for favorites and Glyph activation, and accessibility improvements.
-
-### Fixes
-- Switching themes now applies immediately without lag, with a smooth sun/moon toggle animation.
-- Activating a normal Glyph now shows it on the rear Glyph immediately without a duplicate system message.
-- Long-pressing a row without an edit action no longer performs its normal tap action.
-
-## [0.4] - 2026-12-13
-
-### Newly Added
 - Three new Glyph animations for both phones: Aurora, Constellation, and Meteor Shower.
 - A reusable Reminder trigger with configurable schedule windows.
 - Notification Glyphs for GitHub and Google Meet.
@@ -83,7 +74,9 @@ Always use `X.Y` in this template, never a real version number. Release automati
 - Media Now Playing widget with play and pause controls when Notification Access is enabled.
 
 ### Fixes
-- None.
+- Switching themes now applies immediately without lag, with a smooth sun/moon toggle animation.
+- Activating a normal Glyph now shows it on the rear Glyph immediately without a duplicate system message.
+- Long-pressing a row without an edit action no longer performs its normal tap action.
 
 ## [0.3] - 2026-12-12
 
