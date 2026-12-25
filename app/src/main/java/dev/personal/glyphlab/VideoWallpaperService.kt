@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ImageDecoder
@@ -20,6 +19,12 @@ import android.os.PowerManager
 import android.service.wallpaper.WallpaperService
 import android.util.Log
 import android.view.SurfaceHolder
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.max
 import kotlin.math.min
 
@@ -44,6 +49,7 @@ class VideoWallpaperService : WallpaperService() {
         private var assetGeneration = 0L
 
         private val handler = Handler(Looper.getMainLooper())
+        private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
 
         /** Screen state, tracked from broadcasts so per-frame checks never need an IPC. */
@@ -79,14 +85,8 @@ class VideoWallpaperService : WallpaperService() {
         private var focusY = 0.5f
         private var drawingFrame = false
 
-        private fun updateFocus(source: Bitmap?) {
-            if (source != null && WallpaperStore.fitMode(this@VideoWallpaperService) == WallpaperFitMode.SMART_CROP) {
-                WallpaperFocus.find(source).let { focusX = it.first; focusY = it.second }
-            } else {
-                focusX = 0.5f
-                focusY = 0.5f
-            }
-        }
+        private fun smartCropEnabled(): Boolean =
+            WallpaperStore.fitMode(this@VideoWallpaperService) == WallpaperFitMode.SMART_CROP
 
         /** GIF frames are drawn when the decoder says a new frame is ready, not on a fixed 33 ms timer. */
         private val gifCallback = object : android.graphics.drawable.Drawable.Callback {
@@ -165,6 +165,7 @@ class VideoWallpaperService : WallpaperService() {
                 unregisterReceiver(screenReceiver)
                 screenReceiverRegistered = false
             }
+            ioScope.cancel()
             releaseAsset()
             super.onDestroy()
         }
@@ -181,10 +182,7 @@ class VideoWallpaperService : WallpaperService() {
                 } else if (mimeType == "image/gif") {
                     startGif(file)
                 } else {
-                    bitmap = decodeSampledBitmap(file)
-                        ?: throw IllegalStateException("Could not decode image")
-                    updateFocus(bitmap)
-                    drawCurrentAsset()
+                    startImageLoad(file, assetGeneration)
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Could not load wallpaper asset", e)
@@ -192,32 +190,52 @@ class VideoWallpaperService : WallpaperService() {
             }
         }
 
-        /** Decodes at the smallest power-of-two size that still covers the screen. */
-        private fun decodeSampledBitmap(file: java.io.File): Bitmap? {
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeFile(file.absolutePath, bounds)
-            val metrics = resources.displayMetrics
-            // Either orientation may be shown, so cover the longer screen edge on both axes.
-            val target = max(metrics.widthPixels, metrics.heightPixels).coerceAtLeast(1)
-            var sampleSize = 1
-            if (bounds.outWidth > 0 && bounds.outHeight > 0) {
-                while (min(bounds.outWidth, bounds.outHeight) / (sampleSize * 2) >= target) {
-                    sampleSize *= 2
+        /** Decodes and runs Smart crop focus off the main thread, bounded to the longer screen edge. */
+        private fun startImageLoad(file: java.io.File, generation: Long) {
+            ioScope.launch {
+                val metrics = resources.displayMetrics
+                val target = max(metrics.widthPixels, metrics.heightPixels).coerceAtLeast(1)
+                val decoded = try {
+                    val source = ImageDecoder.createSource(file)
+                    ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+                        // Hardware bitmaps cannot be drawn by lockCanvas() or read by Smart crop.
+                        decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                        // Sampling keeps the aspect ratio while still covering the screen.
+                        var sample = 1
+                        while (min(info.size.width, info.size.height) / (sample * 2) >= target) sample *= 2
+                        decoder.setTargetSampleSize(sample)
+                    }
+                } catch (e: Exception) {
+                    Log.e(TAG, "Could not decode image", e)
+                    null
+                }
+                val focus = if (decoded != null && smartCropEnabled()) {
+                    runCatching { WallpaperFocus.find(decoded) }.getOrNull()
+                } else {
+                    null
+                }
+                withContext(Dispatchers.Main.immediate) {
+                    if (generation != assetGeneration || !surfaceReady) {
+                        decoded?.recycle()
+                        return@withContext
+                    }
+                    bitmap?.let { if (!it.isRecycled) it.recycle() }
+                    bitmap = decoded
+                    focusX = focus?.first ?: 0.5f
+                    focusY = focus?.second ?: 0.5f
+                    if (decoded != null) drawCurrentAsset()
                 }
             }
-            return BitmapFactory.decodeFile(
-                file.absolutePath,
-                BitmapFactory.Options().apply { inSampleSize = sampleSize },
-            )
         }
 
         private fun startVideo(file: java.io.File, holder: SurfaceHolder) {
             videoLoading = true
             videoPrepared = false
-            try {
-                if (WallpaperStore.fitMode(this@VideoWallpaperService) == WallpaperFitMode.SMART_CROP) {
+            val generation = assetGeneration
+            ioScope.launch {
+                val firstFrame = if (smartCropEnabled()) {
                     val retriever = android.media.MediaMetadataRetriever()
-                    val firstFrame = try {
+                    try {
                         retriever.setDataSource(file.absolutePath)
                         retriever.getFrameAtTime(0)
                     } catch (_: Exception) {
@@ -225,11 +243,22 @@ class VideoWallpaperService : WallpaperService() {
                     } finally {
                         retriever.release()
                     }
-                    updateFocus(firstFrame)
-                    firstFrame?.recycle()
                 } else {
-                    updateFocus(null)
+                    null
                 }
+                val focus = firstFrame?.let { runCatching { WallpaperFocus.find(it) }.getOrNull() }
+                firstFrame?.recycle()
+                withContext(Dispatchers.Main.immediate) {
+                    if (generation != assetGeneration || !surfaceReady) return@withContext
+                    focusX = focus?.first ?: 0.5f
+                    focusY = focus?.second ?: 0.5f
+                    startVideoPlayer(file, holder)
+                }
+            }
+        }
+
+        private fun startVideoPlayer(file: java.io.File, holder: SurfaceHolder) {
+            try {
                 player = MediaPlayer().apply {
                     setDataSource(file.absolutePath)
                     isLooping = true

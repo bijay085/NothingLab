@@ -247,7 +247,7 @@ fun GlyphLibraryScreen(
             .background(colors.background)
             .padding(horizontal = dimensions.large),
         contentPadding = PaddingValues(top = dimensions.small, bottom = dimensions.large * 2 + FloatingBarInset.value),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
 
         // No header item (and no empty gap) when there is nothing to show above the filters.
@@ -292,6 +292,11 @@ fun GlyphLibraryScreen(
                                     accent = false,
                                 )
                             }
+                        }
+                        if (activeFilter == "Notification") {
+                            AppGlyphs(preferenceStore, phone3)
+                        } else {
+                            TriggerQuietHours(preferenceStore)
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(dimensions.small)) {
                             SecondaryActionButton(
@@ -648,6 +653,8 @@ fun GlyphLibraryScreen(
                     style = AppTheme.typography.section,
                     color = colors.textPrimary,
                 )
+                val chargingPercent = triggerEditorValue.toIntOrNull()
+                val chargingPercentValid = chargingPercent != null && chargingPercent in 1..100
                 if (isCharging) {
                     OutlinedTextField(
                         value = triggerEditorValue,
@@ -655,6 +662,12 @@ fun GlyphLibraryScreen(
                             triggerEditorValue = it.filter(Char::isDigit).take(3)
                         },
                         label = { Text("Stop at battery percentage") },
+                        isError = !chargingPercentValid,
+                        supportingText = {
+                            if (!chargingPercentValid) {
+                                Text("Enter a percentage from 1 to 100", color = colors.alert)
+                            }
+                        },
                         modifier = Modifier.fillMaxWidth(),
                     )
                 } else {
@@ -719,6 +732,7 @@ fun GlyphLibraryScreen(
                 GlyphVariantPicker(editingId, preferenceStore, phone3) { variantRevision++ }
                 PrimaryActionButton(
                     text = "Save",
+                    enabled = !isCharging || chargingPercentValid,
                     onClick = {
                         if (!isCharging) triggerStore.setTriggerDays(editingId, triggerDays)
                         triggerStore.setTriggerSetting(

@@ -13,21 +13,45 @@ import com.nothing.ketchum.GlyphMatrixManager
  * itself (so it can skip duplicates); the in-app live preview uses the `send*` helpers.
  */
 object GlyphRenderer {
-    /** SDK frame data for a static pattern. */
-    fun patternFrame(pattern: PixelPattern, store: PatternStore): IntArray {
-        val intensity = globalIntensity(store)
-        return forDevice(store, IntArray(SDK_FRAME_PIXELS) { index ->
-            if (pattern[index % SDK_FRAME_SIDE, index / SDK_FRAME_SIDE]) intensity else 0
-        })
+    @Volatile
+    private var cachedBrightness = -1
+
+    @Volatile
+    private var cachedIntensity = 0
+
+    /** Maps the 1..100 brightness setting to the SDK's intensity range (never fully dark). */
+    fun intensityFor(brightness: Int): Int =
+        (32 + (brightness.coerceIn(1, 100) - 1) * 223 / 99).coerceIn(32, 255) * 16
+
+    /** Cached brightness for callers that resolve settings once per tick. */
+    fun intensity(store: PatternStore): Int {
+        val brightness = store.brightness
+        if (brightness != cachedBrightness) {
+            cachedIntensity = intensityFor(brightness)
+            cachedBrightness = brightness
+        }
+        return cachedIntensity
     }
+
+    /** SDK frame data for a static pattern. */
+    fun patternFrame(
+        pattern: PixelPattern,
+        store: PatternStore,
+        intensity: Int = intensity(store),
+    ): IntArray = forDevice(store, IntArray(SDK_FRAME_PIXELS) { index ->
+        if (pattern[index % SDK_FRAME_SIDE, index / SDK_FRAME_SIDE]) intensity else 0
+    })
 
     /**
      * SDK frame data for a JSON animation frame, preserving its per-pixel brightness.
      * The user brightness setting acts as a global multiplier.
      */
-    fun animationFrame(frame: GlyphFrame, store: PatternStore): IntArray? {
+    fun animationFrame(
+        frame: GlyphFrame,
+        store: PatternStore,
+        intensity: Int = intensity(store),
+    ): IntArray? {
         if (frame.side != GlyphDevice.frameSide(store)) return null
-        val intensity = globalIntensity(store)
         return IntArray(frame.pixels.size) { index ->
             (frame.pixels[index] * intensity / 255).coerceIn(0, MAX_INTENSITY)
         }
@@ -35,8 +59,13 @@ object GlyphRenderer {
 
     /** [pattern] is whatever should actually be shown right now - the real selection, or an
      * ad-hoc preview of a different design - decoupled from [store]'s persisted selection. */
-    fun sendFromActivity(manager: GlyphMatrixManager, pattern: PixelPattern, store: PatternStore) {
-        manager.setAppMatrixFrame(patternFrame(pattern, store))
+    fun sendFromActivity(
+        manager: GlyphMatrixManager,
+        pattern: PixelPattern,
+        store: PatternStore,
+        intensity: Int = intensity(store),
+    ) {
+        manager.setAppMatrixFrame(patternFrame(pattern, store, intensity))
     }
 
     /** Nearest-neighbour upscale of a 13×13 frame for Phone (3); unchanged on the 4a Pro. */
@@ -49,10 +78,6 @@ object GlyphRenderer {
             frame[y.toInt() * SDK_FRAME_SIDE + x.toInt()]
         }
     }
-
-    /** Maps the 1..100 brightness setting to the SDK's intensity range (never fully dark). */
-    private fun globalIntensity(store: PatternStore): Int =
-        (32 + (store.brightness - 1) * 223 / 99).coerceIn(32, 255) * 16
 
     // Native 13×13 grid; the 32 corner cells stay zero.
     private const val SDK_FRAME_SIDE = PixelPattern.SIDE

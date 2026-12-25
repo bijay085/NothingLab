@@ -256,17 +256,23 @@ internal class WallpaperController(
                 val mimeType = contentResolver.getType(uri)
                     ?: throw IllegalStateException("Unknown wallpaper type")
                 val dest = WallpaperStore.replaceAsset(appContext) { output ->
-                    contentResolver.openInputStream(uri)?.use { input -> input.copyTo(output) }
+                    contentResolver.openInputStream(uri)?.use { input -> copyBounded(input, output) }
                         ?: throw IllegalStateException("No input stream for selected wallpaper")
                 }
                 WallpaperStore.setMimeType(appContext, mimeType)
-                val fitMode = recommendedWallpaperFit(mimeType, dest)
-                WallpaperStore.setFitMode(appContext, fitMode)
-                val detail = if (mimeType.startsWith("video/")) {
-                    VideoWallpaperAnalyzer.analyze(appContext, dest).detail
+                val videoInfo = if (mimeType.startsWith("video/")) {
+                    VideoWallpaperAnalyzer.analyze(appContext, dest)
                 } else {
-                    "${if (mimeType == "image/gif") "GIF" else "Image"} ready to use as wallpaper."
+                    null
                 }
+                val fitMode = if (videoInfo != null) {
+                    fitModeFor(videoInfo.widthPx, videoInfo.heightPx)
+                } else {
+                    fitModeForImage(dest)
+                }
+                WallpaperStore.setFitMode(appContext, fitMode)
+                val detail = videoInfo?.detail
+                    ?: "${if (mimeType == "image/gif") "GIF" else "Image"} ready to use as wallpaper."
                 activity.runOnUiThread {
                     hasWallpaperVideo = true
                     wallpaperAssetUri = Uri.fromFile(dest)
@@ -292,34 +298,37 @@ internal class WallpaperController(
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Could not copy selected wallpaper", e)
+                val reason = e.message ?: e.javaClass.simpleName
                 activity.runOnUiThread {
-                    wallpaperStatusText = "Could not use that wallpaper: ${e.javaClass.simpleName}"
-                    toast("Could not use that wallpaper: ${e.javaClass.simpleName}")
+                    wallpaperStatusText = "Could not use that wallpaper: $reason"
+                    toast("Could not use that wallpaper: $reason")
                 }
             }
         }.start()
     }
 
-    private fun recommendedWallpaperFit(mimeType: String, file: java.io.File): WallpaperFitMode {
-        val dimensions = if (mimeType.startsWith("video/")) {
-            VideoWallpaperAnalyzer.analyze(appContext, file).let { it.widthPx to it.heightPx }
-        } else {
-            android.graphics.BitmapFactory.Options().let { options ->
-                options.inJustDecodeBounds = true
-                android.graphics.BitmapFactory.decodeFile(file.absolutePath, options)
-                options.outWidth to options.outHeight
-            }
+    /** Bounds the copy so a huge picked file cannot fill filesDir. */
+    private fun copyBounded(input: java.io.InputStream, output: java.io.OutputStream) {
+        val buffer = ByteArray(64 * 1024)
+        var total = 0L
+        while (true) {
+            val read = input.read(buffer)
+            if (read < 0) break
+            total += read
+            require(total <= MAX_WALLPAPER_BYTES) { "The wallpaper is larger than 256 MB." }
+            output.write(buffer, 0, read)
         }
-        val ratio = if (dimensions.first > 0 && dimensions.second > 0) {
-            dimensions.first.toFloat() / dimensions.second.toFloat()
-        } else {
-            0f
-        }
-        return if (ratio in 0.35f..0.75f) {
-            WallpaperFitMode.SMART_CROP
-        } else {
-            WallpaperFitMode.FIT
-        }
+    }
+
+    private fun fitModeForImage(file: java.io.File): WallpaperFitMode {
+        val options = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        android.graphics.BitmapFactory.decodeFile(file.absolutePath, options)
+        return fitModeFor(options.outWidth, options.outHeight)
+    }
+
+    private fun fitModeFor(width: Int, height: Int): WallpaperFitMode {
+        val ratio = if (width > 0 && height > 0) width.toFloat() / height.toFloat() else 0f
+        return if (ratio in 0.35f..0.75f) WallpaperFitMode.SMART_CROP else WallpaperFitMode.FIT
     }
 
     fun updateWallpaperFitMode(mode: WallpaperFitMode) {
@@ -414,5 +423,6 @@ internal class WallpaperController(
 
     private companion object {
         const val TAG = "NothingLab"
+        const val MAX_WALLPAPER_BYTES = 256L * 1024L * 1024L
     }
 }

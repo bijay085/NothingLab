@@ -19,17 +19,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import com.phoenix.nothingwidget.R
 import com.phoenix.nothingwidget.core.widget_state.launchWidgetWork
 import com.phoenix.nothingwidget.core.widget_state.runWidgetWork
 import com.phoenix.nothingwidget.ui.components.PrimaryActionButton
+import com.phoenix.nothingwidget.ui.data.ThemePreferences
 import com.phoenix.nothingwidget.ui.theme.AppTheme
 import com.phoenix.nothingwidget.ui.theme.NothingWidgetTheme
 import kotlin.random.Random
@@ -180,7 +183,10 @@ class NoteEditActivity : ComponentActivity() {
         setResult(Activity.RESULT_CANCELED, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
         val app = applicationContext
         setContent {
-            NothingWidgetTheme {
+            val context = LocalContext.current
+            val themeMode by remember { ThemePreferences.themeModeFlow(context) }
+                .collectAsState(initial = ThemePreferences.initialThemeMode(context))
+            NothingWidgetTheme(themeMode = themeMode) {
                 var text by remember { mutableStateOf(NoteWidget.read(app, id)) }
                 Column(
                     modifier = Modifier

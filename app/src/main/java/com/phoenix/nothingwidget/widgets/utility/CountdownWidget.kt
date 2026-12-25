@@ -23,16 +23,19 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import com.phoenix.nothingwidget.R
 import com.phoenix.nothingwidget.core.widget_state.launchWidgetWork
 import com.phoenix.nothingwidget.ui.components.PrimaryActionButton
+import com.phoenix.nothingwidget.ui.data.ThemePreferences
 import com.phoenix.nothingwidget.ui.theme.AppTheme
 import com.phoenix.nothingwidget.ui.theme.NothingWidgetTheme
 import java.time.Instant
@@ -103,7 +106,10 @@ class CountdownEditActivity : ComponentActivity() {
         setResult(RESULT_CANCELED, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
         val app = applicationContext
         setContent {
-            NothingWidgetTheme {
+            val context = LocalContext.current
+            val themeMode by remember { ThemePreferences.themeModeFlow(context) }
+                .collectAsState(initial = ThemePreferences.initialThemeMode(context))
+            NothingWidgetTheme(themeMode = themeMode) {
                 val saved = CountdownWidget.day(app, id)
                 // The picker works in UTC midnights, so convert the stored day to/from that.
                 val picker = rememberDatePickerState(

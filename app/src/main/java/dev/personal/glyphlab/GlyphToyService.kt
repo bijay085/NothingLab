@@ -1,6 +1,7 @@
 package dev.personal.glyphlab
 
 import android.app.AlarmManager
+import android.app.KeyguardManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.BroadcastReceiver
@@ -9,6 +10,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.SharedPreferences
+import android.content.ServiceConnection
+import android.os.Binder
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
@@ -20,6 +23,8 @@ import android.service.notification.NotificationListenerService
 import android.util.Log
 import com.nothing.ketchum.GlyphMatrixManager
 import com.nothing.ketchum.GlyphToy
+import com.phoenix.nothingwidget.core.widget_state.launchWidgetWork
+import com.phoenix.nothingwidget.widgets.utility.GlyphListWidget
 import com.phoenix.nothingwidget.widgets.utility.GlyphStatusWidget
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -45,6 +50,13 @@ class GlyphToyService : Service() {
     private val store by lazy(LazyThreadSafetyMode.NONE) { PatternStore(applicationContext) }
     private var manager: GlyphMatrixManager? = null
     private var registered = false
+    private var systemToyBound = false
+    private var widgetPlayback = false
+    private var screenInteractive = false
+    /** Set while the Carousel waits, paused, for the phone to be unlocked. */
+    private var pausedForLock = false
+    /** Animation id and cycle position to continue from after the pause. */
+    private var resumeAt: Pair<String, Long>? = null
     private var registeredPhone3 = false
     private var listening = false
     private var receiverRegistered = false
@@ -69,6 +81,8 @@ class GlyphToyService : Service() {
 
     /** Last frame sent to the matrix, to skip identical re-sends. Null forces the next send. */
     private var lastSentFrame: IntArray? = null
+    /** Resolved once per settings change instead of reading brightness on every frame. */
+    private var cachedIntensity = 0
 
     private val tickHandler = Handler(Looper.getMainLooper())
 
@@ -76,6 +90,23 @@ class GlyphToyService : Service() {
         (getSystemService(POWER_SERVICE) as PowerManager)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "NothingLab:GlyphNotification")
             .apply { setReferenceCounted(false) }
+    }
+
+    /** Keeps the tick alive between frames when the Carousel is explicitly shown while locked. */
+    private val displayWakeLock by lazy(LazyThreadSafetyMode.NONE) {
+        (getSystemService(POWER_SERVICE) as PowerManager)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "NothingLab:CarouselLocked")
+            .apply { setReferenceCounted(false) }
+    }
+
+    private fun keepDisplayAwakeWhileLocked(delayMs: Long) {
+        if (widgetPlayback && !screenInteractive && GlyphListWidget.showWhenLocked(applicationContext)) {
+            displayWakeLock.acquire(delayMs + WAKE_LOCK_SLACK_MS)
+        }
+    }
+
+    private fun releaseDisplayWakeLock() {
+        if (displayWakeLock.isHeld) displayWakeLock.release()
     }
 
     private fun activeTrigger(now: Long): String? {
@@ -95,6 +126,14 @@ class GlyphToyService : Service() {
             if (store.foregroundPreviewActive) {
                 // The app owns the matrix; the preference listener restarts us when it's done.
                 tickHandler.postDelayed(this, millisUntilNextMinute())
+                return
+            }
+            // Paused by the lock: only a notification or trigger may still light the Glyph.
+            if (pausedForLock && store.activeNotificationId() == null &&
+                activeTrigger(System.currentTimeMillis()) == null
+            ) {
+                runCatching { manager?.turnOff() }
+                lastSentFrame = null
                 return
             }
             val now = System.currentTimeMillis()
@@ -127,6 +166,7 @@ class GlyphToyService : Service() {
             // A still design is re-sent on its minute tick: the system can blank the matrix
             // (screen off/on, AOD) without telling us, and an unchanged frame is otherwise skipped.
             if (delay >= MINUTE_MS / 2) lastSentFrame = null
+            keepDisplayAwakeWhileLocked(delay)
             tickHandler.postDelayed(this, delay)
         }
     }
@@ -161,6 +201,7 @@ class GlyphToyService : Service() {
      * exact alarms, otherwise Android may deliver it a little late in deep sleep.
      */
     private fun scheduleTriggerAlarm(now: Long = System.currentTimeMillis()) {
+        if (!systemToyBound) return
         val at = store.nextTriggerChangeAt(now)
         triggerBoundaryAt = at
         if (at == null) {
@@ -206,7 +247,34 @@ class GlyphToyService : Service() {
                         restartTick(forceFrame = false)
                     }
                 }
-                Intent.ACTION_SCREEN_ON -> restartTick()
+                Intent.ACTION_SCREEN_ON -> {
+                    releaseDisplayWakeLock()
+                    screenInteractive = true
+                    if (pausedForLock && getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true) {
+                        return
+                    }
+                    resumeAfterLock()
+                }
+                Intent.ACTION_USER_PRESENT -> resumeAfterLock()
+                Intent.ACTION_SCREEN_OFF -> {
+                    screenInteractive = false
+                    if (widgetPlayback) {
+                        if (GlyphListWidget.showWhenLocked(applicationContext)) {
+                            // Hand the display to the system matrix so the chosen Glyph stays lit on AOD.
+                            runCatching { manager?.closeAppMatrix() }
+                            restartTick(forceFrame = true)
+                        } else {
+                            releaseDisplayWakeLock()
+                            pauseForLock()
+                            if (systemToyBound) {
+                                // The Carousel asked not to show while locked; clear the toy frame too.
+                                restartTick()
+                            } else {
+                                disconnect(clearMatrix = false)
+                            }
+                        }
+                    }
+                }
                 ACTION_TRIGGER_EDGE, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> {
                     triggerCheckedAt = 0L
                     scheduleTriggerAlarm()
@@ -218,7 +286,13 @@ class GlyphToyService : Service() {
 
     private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         when (key) {
-            PatternStore.KEY_FAVORITE_GLYPHS, PatternStore.KEY_PERSONAL_PHONE3 -> Unit
+            PatternStore.KEY_FAVORITE_GLYPHS, PatternStore.KEY_PERSONAL_PHONE3,
+            PatternStore.KEY_CAROUSEL_OWNER -> Unit
+            PatternStore.KEY_CAROUSEL_SESSION -> {
+                if (!store.preferences.contains(PatternStore.KEY_CAROUSEL_SESSION)) {
+                    stopCarouselDisplay(applicationContext)
+                }
+            }
             PatternStore.KEY_FOREGROUND_PREVIEW, PatternStore.KEY_FOREGROUND_PREVIEW_PID -> {
                 if (store.foregroundPreviewActive) {
                     // The SDK has one process-wide manager and callback. Release our binding before the app takes it.
@@ -239,10 +313,17 @@ class GlyphToyService : Service() {
                 syncNotification()
                 GlyphStatusWidget.refresh(applicationContext)
             }
-            PatternStore.KEY_BRIGHTNESS -> restartTick(forceFrame = false)
-            PatternStore.KEY_SELECTED, PatternStore.KEY_CUSTOM -> {
+            PatternStore.KEY_BRIGHTNESS -> {
+                cachedIntensity = GlyphRenderer.intensity(store)
                 restartTick(forceFrame = false)
-                GlyphStatusWidget.refresh(applicationContext)
+            }
+            PatternStore.KEY_CAROUSEL_REDISPLAY -> restartTick()
+            PatternStore.KEY_SELECTED, PatternStore.KEY_CUSTOM -> {
+                val app = applicationContext
+                launchWidgetWork(TAG) {
+                    GlyphStatusWidget.refresh(app)
+                }
+                restartTick()
             }
             PatternStore.KEY_PERSONAL_ANIMATION, PatternStore.KEY_CUSTOM_ANIMATION_REVISION -> {
                 reloadAnimation("custom_animation")
@@ -286,7 +367,7 @@ class GlyphToyService : Service() {
     }
 
     private fun updateNotificationWakeLock(notification: String?) {
-        if (notification != null) {
+        if (notification != null && systemToyBound) {
             val remaining = (store.notificationUntil - System.currentTimeMillis())
                 .coerceIn(0L, PatternStore.NOTIFICATION_DURATION_MS)
             if (remaining > 0L) wakeLock.acquire(remaining + WAKE_LOCK_SLACK_MS)
@@ -319,6 +400,7 @@ class GlyphToyService : Service() {
 
         override fun onServiceDisconnected(name: ComponentName?) {
             registered = false
+            lastSentFrame = null
             tickHandler.removeCallbacks(tick)
         }
     }
@@ -338,13 +420,85 @@ class GlyphToyService : Service() {
     private val messenger = Messenger(eventHandler)
 
     override fun onBind(intent: Intent?): IBinder {
+        if (intent?.action == ACTION_WIDGET_DISPLAY) return WidgetBinder()
+        startSystemToy()
+        return messenger.binder
+    }
+
+    override fun onRebind(intent: Intent?) {
+        if (intent?.action != ACTION_WIDGET_DISPLAY) startSystemToy()
+    }
+
+    private fun startSystemToy() {
+        systemToyBound = true
+        prepareDisplay()
+        if (registered) scheduleTriggerAlarm()
+        // Android can drop the listener during an update.
+        runCatching {
+            NotificationListenerService.requestRebind(ComponentName(this, GlyphNotificationService::class.java))
+        }
+    }
+
+    private inner class WidgetBinder : Binder() {
+        fun show() {
+            if (!store.preferences.contains(PatternStore.KEY_CAROUSEL_SESSION)) {
+                stopCarouselDisplay(applicationContext)
+                return
+            }
+            widgetPlayback = true
+            pausedForLock = false
+            prepareDisplay()
+            restartTick()
+        }
+
+        fun finish() = endWidgetPlayback()
+    }
+
+    private fun endWidgetPlayback() {
+        if (!widgetPlayback) return
+        widgetPlayback = false
+        pausedForLock = false
+        resumeAt = null
+        releaseDisplayWakeLock()
+        if (!store.foregroundPreviewActive) {
+            runCatching { manager?.closeAppMatrix() }
+        }
+        if (systemToyBound) {
+            restartTick()
+        } else {
+            cleanup()
+        }
+    }
+
+    private fun pauseForLock() {
+        if (pausedForLock) return
+        pausedForLock = true
+        val selected = store.selectedId
+        resumeAt = animationPlayer?.takeIf { activeAnimationId == selected }
+            ?.let { selected to it.position(SystemClock.elapsedRealtime()) }
+        GlyphListWidget.pauseShuffle(applicationContext)
+    }
+
+    private fun resumeAfterLock() {
+        if (pausedForLock) {
+            pausedForLock = false
+            GlyphListWidget.resumeShuffle(applicationContext)
+        }
+        if (manager == null) connect() else restartTick()
+    }
+
+    private fun prepareDisplay() {
         if (!listening) {
+            cachedIntensity = GlyphRenderer.intensity(store)
             store.preferences.registerOnSharedPreferenceChangeListener(prefListener)
             listening = true
         }
         if (!receiverRegistered) {
+            screenInteractive = getSystemService(PowerManager::class.java)?.isInteractive == true
             val filter = IntentFilter(Intent.ACTION_BATTERY_CHANGED).apply {
                 addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Intent.ACTION_SCREEN_OFF)
+                addAction(Intent.ACTION_USER_PRESENT)
                 addAction(Intent.ACTION_TIME_CHANGED)
                 addAction(Intent.ACTION_TIMEZONE_CHANGED)
                 addAction(ACTION_TRIGGER_EDGE)
@@ -354,17 +508,14 @@ class GlyphToyService : Service() {
             chargingShown = store.chargingTriggerActive(batteryState)
             receiverRegistered = true
         }
-        // Android sometimes drops the notification listener (app update, process kill) and
-        // doesn't bring it back on its own; then notification Glyphs silently stop.
-        runCatching {
-            NotificationListenerService.requestRebind(ComponentName(this, GlyphNotificationService::class.java))
-        }
         if (manager == null) connect()
-        return messenger.binder
     }
 
     private fun connect() {
-        if (manager != null || store.foregroundPreviewActive) return
+        val allowWidgetWhileLocked = widgetPlayback && GlyphListWidget.showWhenLocked(applicationContext)
+        if (manager != null || store.foregroundPreviewActive ||
+            (!systemToyBound && !(widgetPlayback && (screenInteractive || allowWidgetWhileLocked)))
+        ) return
         try {
             manager = GlyphMatrixManager.getInstance(applicationContext).also { it.init(callback) }
         } catch (e: Exception) {
@@ -374,13 +525,16 @@ class GlyphToyService : Service() {
     }
 
     private fun disconnect(clearMatrix: Boolean = true) {
+        releaseDisplayWakeLock()
         tickHandler.removeCallbacks(tick)
         val current = manager
         manager = null
         registered = false
         lastSentFrame = null
         if (current != null) {
-            if (clearMatrix) {
+            if (widgetPlayback) {
+                runCatching { current.closeAppMatrix() }
+            } else if (clearMatrix && systemToyBound) {
                 runCatching { current.turnOff() }.onFailure { Log.w(TAG, "Could not clear the Glyph", it) }
             }
             runCatching { current.unInit() }.onFailure { Log.w(TAG, "Could not disconnect the Glyph", it) }
@@ -391,11 +545,13 @@ class GlyphToyService : Service() {
     private fun send(frame: IntArray) {
         val current = manager ?: return
         if (registeredPhone3 != GlyphDevice.isPhone3(store)) return
-        if (lastSentFrame?.contentEquals(frame) == true) return
         try {
-            current.setMatrixFrame(frame)
-            lastSentFrame = frame
+            if (lastSentFrame?.contentEquals(frame) != true) {
+                if (widgetPlayback && screenInteractive) current.setAppMatrixFrame(frame) else current.setMatrixFrame(frame)
+                lastSentFrame = frame
+            }
         } catch (e: Exception) {
+            lastSentFrame = null
             Log.e(TAG, "Unable to show AOD Glyph frame", e)
         }
     }
@@ -403,13 +559,13 @@ class GlyphToyService : Service() {
     /** The real-time clock; redrawn by the minute tick. */
     private fun showClock() {
         resetAnimation()
-        send(GlyphRenderer.patternFrame(DynamicGlyphPatterns.clock(), store))
+        send(GlyphRenderer.patternFrame(DynamicGlyphPatterns.clock(), store, cachedIntensity))
     }
 
     private fun showCharging() {
         resetAnimation()
         val percent = batteryState?.let { PatternStore.batteryPercent(it) } ?: 0
-        send(GlyphRenderer.patternFrame(DynamicGlyphPatterns.charging(percent), store))
+        send(GlyphRenderer.patternFrame(DynamicGlyphPatterns.charging(percent), store, cachedIntensity))
     }
 
     /**
@@ -430,7 +586,7 @@ class GlyphToyService : Service() {
             if (loadingAnimationId == selected) return null
         }
         resetAnimation()
-        send(GlyphRenderer.patternFrame(store.custom(), store))
+        send(GlyphRenderer.patternFrame(store.custom(), store, cachedIntensity))
         return null
     }
 
@@ -439,7 +595,11 @@ class GlyphToyService : Service() {
         if (id in brokenAnimations) return null
         val player = animationPlayer?.takeIf { activeAnimationId == id }
         if (player != null) {
-            val frame = GlyphRenderer.animationFrame(player.frameAt(SystemClock.elapsedRealtime()), store)
+            resumeAt?.takeIf { !pausedForLock && it.first == id }?.let {
+                player.seek(SystemClock.elapsedRealtime(), it.second)
+                resumeAt = null
+            }
+            val frame = GlyphRenderer.animationFrame(player.frameAt(SystemClock.elapsedRealtime()), store, cachedIntensity)
             if (frame != null) {
                 if (loadingAnimationId != null) cancelAnimationLoad()
                 send(frame)
@@ -482,8 +642,13 @@ class GlyphToyService : Service() {
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
-        cleanup()
-        return false
+        if (intent?.action == ACTION_WIDGET_DISPLAY) {
+            endWidgetPlayback()
+        } else {
+            if (!widgetPlayback) cleanup()
+            systemToyBound = false
+        }
+        return true
     }
 
     override fun onDestroy() {
@@ -508,11 +673,63 @@ class GlyphToyService : Service() {
         triggerBoundaryAt = null
         alarmManager.cancel(triggerAlarm)
         if (wakeLock.isHeld) wakeLock.release()
+        releaseDisplayWakeLock()
         disconnect()
     }
 
-    private companion object {
-        const val TAG = "PersonalGlyphToy"
+    companion object {
+        private const val ACTION_WIDGET_DISPLAY = "dev.personal.glyphlab.WIDGET_DISPLAY"
+        private var widgetConnection: ServiceConnection? = null
+        private var widgetBinder: WidgetBinder? = null
+
+        /** Keeps an app-mode display connection while the Carousel owns the selection. */
+        internal fun showFromCarousel(context: Context) {
+            val app = context.applicationContext
+            app.mainExecutor.execute {
+                if (!PatternStore(app).preferences.contains(PatternStore.KEY_CAROUSEL_SESSION)) return@execute
+                if (widgetConnection == null) {
+                    val connection = object : ServiceConnection {
+                        override fun onServiceConnected(name: ComponentName, binder: IBinder) {
+                            if (widgetConnection !== this) return
+                            widgetBinder = binder as? WidgetBinder
+                            widgetBinder?.show()
+                        }
+
+                        override fun onServiceDisconnected(name: ComponentName) {
+                            if (widgetConnection === this) {
+                                widgetConnection = null
+                                widgetBinder = null
+                            }
+                        }
+                    }
+                    widgetConnection = connection
+                    val bound = runCatching {
+                        app.bindService(
+                            Intent(app, GlyphToyService::class.java).setAction(ACTION_WIDGET_DISPLAY),
+                            connection,
+                            BIND_AUTO_CREATE,
+                        )
+                    }.getOrDefault(false)
+                    if (!bound) {
+                        widgetConnection = null
+                        return@execute
+                    }
+                } else {
+                    widgetBinder?.show()
+                }
+            }
+        }
+
+        private fun stopCarouselDisplay(context: Context) {
+            val connection = widgetConnection ?: return
+            val binder = widgetBinder
+            widgetConnection = null
+            widgetBinder = null
+            binder?.finish()
+            runCatching { context.unbindService(connection) }
+        }
+
+        private const val TAG = "PersonalGlyphToy"
         const val MIN_FRAME_MS = 16L
         const val TRIGGER_CACHE_MS = 5_000L
         const val CHARGING_BLINK_MS = 500L

@@ -134,16 +134,17 @@ private fun WidgetRow(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    // Widgets with their own home-screen edit screen: edit the first placed copy (none placed = no button).
+    // Widgets with a dedicated editor use the first placed instance.
     val editActivity = widget.editActivityClassName
     val editId = placedWidgetId
+    val isCarousel = widget.id == "glyph_list_widget"
     val onEdit: (() -> Unit)? = when {
         widget.customization != null -> onCustomize
-        editActivity != null && editId != null -> {
+        editActivity != null && (editId != null || isCarousel) -> {
             {
                 context.startActivity(
                     Intent().setClassName(context.packageName, editActivity)
-                        .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, editId)
+                        .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, editId ?: AppWidgetManager.INVALID_APPWIDGET_ID)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 )
             }

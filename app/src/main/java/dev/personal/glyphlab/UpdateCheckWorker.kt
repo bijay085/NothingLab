@@ -147,6 +147,7 @@ class UpdateCheckWorker(
         private const val NOTIFICATION_ID = 4001
         private const val PREFS = "update_check"
         private const val KEY_NOTIFIED = "notified_version"
+        const val KEY_LAST_CHECK = "last_check_ms"
         const val KEY_ASKED_PERMISSION = "asked_notification_permission"
 
         fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

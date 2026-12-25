@@ -22,7 +22,11 @@ import java.util.Locale
  * Top app: INTERVAL_DAILY per-package totals + launchable filter (unchanged).
  */
 object ScreenTimeRepository {
-
+    private const val CACHE_MS = 30_000L
+    private val cacheLock = Any()
+    private var cachedAt = 0L
+    private var cachedMidnight = 0L
+    private var cachedModel: ScreenTimeModel? = null
 
     fun hasUsageAccess(context: Context): Boolean {
         val appOps = context.getSystemService(AppOpsManager::class.java) ?: return false
@@ -41,14 +45,12 @@ object ScreenTimeRepository {
             android.net.Uri.fromParts("package", context.packageName, null),
         ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
+    /** Shares one usage-stats and app-label pass between the Screen Time widgets. */
     fun loadToday(context: Context): ScreenTimeModel {
         if (!hasUsageAccess(context)) {
+            synchronized(cacheLock) { cachedModel = null }
             return ScreenTimeModel.unavailable()
         }
-
-        val usageStatsManager = context.getSystemService(UsageStatsManager::class.java)
-            ?: return ScreenTimeModel.empty()
-
         // Device timezone midnight (Calendar default zone = device zone). No UTC.
         val calendar = Calendar.getInstance()
         calendar.set(Calendar.HOUR_OF_DAY, 0)
@@ -57,7 +59,22 @@ object ScreenTimeRepository {
         calendar.set(Calendar.MILLISECOND, 0)
         val beginTime = calendar.timeInMillis
         val endTime = System.currentTimeMillis()
+        synchronized(cacheLock) {
+            val model = cachedModel
+            if (model != null && cachedMidnight == beginTime && endTime - cachedAt < CACHE_MS) return model
+        }
+        val model = computeToday(context.applicationContext, beginTime, endTime)
+        synchronized(cacheLock) {
+            cachedAt = endTime
+            cachedMidnight = beginTime
+            cachedModel = model
+        }
+        return model
+    }
 
+    private fun computeToday(context: Context, beginTime: Long, endTime: Long): ScreenTimeModel {
+        val usageStatsManager = context.getSystemService(UsageStatsManager::class.java)
+            ?: return ScreenTimeModel.empty()
 
         if (endTime <= beginTime) {
             return ScreenTimeModel.empty()

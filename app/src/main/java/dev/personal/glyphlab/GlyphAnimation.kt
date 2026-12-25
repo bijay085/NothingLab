@@ -155,6 +155,50 @@ object GlyphAnimationJson {
         )
     }
 
+    /**
+     * Parses only enough of a bundled file to build a thumbnail: validates every frame's pixel
+     * rows, keeps the single best-scoring row set, and expands just that one frame to the grid.
+     * Returns the representative frame and the total frame count.
+     */
+    fun parsePreview(json: String, phone3: Boolean, threshold: Int): Pair<GlyphFrame, Int> {
+        val root = JSONObject(json.trim())
+        val version = if (phone3) 1 else 4
+        val device = if (phone3) "Phone (3)" else "Phone (4a) Pro"
+        val ledCount = if (phone3) PHONE3_LED_COUNT else LED_COUNT
+        val expand = if (phone3) ::expandPhone3Frame else ::expand4aProFrame
+        require(root.opt("v") == version) {
+            "Unsupported Glyph format: expected $device format v$version"
+        }
+        val sourceFrames = root.optJSONArray("frames")
+            ?: throw IllegalArgumentException("Glyph JSON is missing frames")
+        require(sourceFrames.length() > 0) { "Glyph animations must contain at least one frame" }
+        var bestScore = -1L
+        var bestPixels: IntArray? = null
+        for (index in 0 until sourceFrames.length()) {
+            val sourceFrame = sourceFrames.optJSONObject(index)
+                ?: throw IllegalArgumentException("Frame $index is not an object")
+            val pixels = sourceFrame.optJSONArray("p")
+                ?: throw IllegalArgumentException("Frame $index is missing pixel data")
+            require(pixels.length() == ledCount) {
+                "Frame $index is not a $device frame: expected $ledCount LEDs"
+            }
+            val sourcePixels = IntArray(ledCount) { pixelIndex ->
+                val value = pixels.opt(pixelIndex)
+                require(value is Int && value in 0..255) {
+                    "Frame $index pixel $pixelIndex must be an integer from 0 to 255"
+                }
+                value
+            }
+            val score = sourcePixels.count { it >= threshold }.toLong() * 256L +
+                sourcePixels.sumOf { it.toLong() }
+            if (score > bestScore) {
+                bestScore = score
+                bestPixels = sourcePixels
+            }
+        }
+        return GlyphFrame(expand(bestPixels!!), DEFAULT_FRAME_DURATION_MS) to sourceFrames.length()
+    }
+
     private fun expand4aProFrame(pixels: IntArray): IntArray {
         val grid = IntArray(PixelPattern.PIXELS)
         var index = 0
@@ -210,6 +254,14 @@ class GlyphAnimationPlayer(private val animation: GlyphAnimation) {
 
     fun reset(nowMs: Long) {
         animationStartedAtMs = nowMs
+    }
+
+    /** Position within the current cycle, to pause on and later [seek] back to. */
+    fun position(nowMs: Long): Long =
+        if (animationStartedAtMs == Long.MIN_VALUE) 0L else cycleElapsed(nowMs)
+
+    fun seek(nowMs: Long, positionMs: Long) {
+        animationStartedAtMs = nowMs - positionMs
     }
 
     fun frameAt(nowMs: Long): GlyphFrame {

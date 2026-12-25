@@ -8,7 +8,11 @@ import android.media.RingtoneManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
+import android.provider.Settings
 import com.phoenix.nothingwidget.core.widget_config.WidgetCustomizationRepository
 import com.phoenix.nothingwidget.core.widget_state.runWidgetWork
 
@@ -71,8 +75,29 @@ class FocusSessionWidgetReceiver : AppWidgetProvider() {
                 FocusSessionStateStore.State(remaining, endAtMs, true),
             )
             scheduleCompletionAlarm(context, endAtMs)
+            requestExactAlarmPermissionIfNeeded(context)
         }
         FocusSessionRenderer.renderAll(context)
+    }
+
+    /** Opens the exact-alarm permission screen if the completion alarm had to fall back to inexact. */
+    private fun requestExactAlarmPermissionIfNeeded(context: Context) {
+        val alarms = context.getSystemService(AlarmManager::class.java) ?: return
+        if (alarms.canScheduleExactAlarms()) return
+        // Ask once; declining leaves the inexact alarm in place.
+        val prefs = context.getSharedPreferences("focus_session_alarm", Context.MODE_PRIVATE)
+        if (prefs.getBoolean("asked", false)) return
+        prefs.edit().putBoolean("asked", true).apply()
+        Handler(Looper.getMainLooper()).post {
+            runCatching {
+                context.startActivity(
+                    Intent(
+                        Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                        Uri.fromParts("package", context.packageName, null),
+                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            }
+        }
     }
 
     private fun reset(context: Context) {
@@ -101,9 +126,9 @@ class FocusSessionWidgetReceiver : AppWidgetProvider() {
     private fun scheduleCompletionAlarm(context: Context, endAtMs: Long) {
         val alarmManager = context.getSystemService(AlarmManager::class.java)
         val trigger = completionPendingIntent(context)
-        try {
+        if (alarmManager.canScheduleExactAlarms()) {
             alarmManager.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, endAtMs, trigger)
-        } catch (_: SecurityException) {
+        } else {
             alarmManager.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, endAtMs, trigger)
         }
     }

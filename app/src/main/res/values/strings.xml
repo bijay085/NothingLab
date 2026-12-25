@@ -5,4 +5,8 @@
     <string name="toy_summary">Shows the Glyph you pick in Nothing Lab on the rear Glyph Matrix.</string>
     <string name="widget_customization_label">Widget Customization</string>
     <string name="video_wallpaper_description">Plays your chosen video behind the home and lock screen.</string>
+    <string name="shortcut_glyphs_short">Glyphs</string>
+    <string name="shortcut_glyphs_long">Open Glyph library</string>
+    <string name="shortcut_wallpapers_short">Wallpaper</string>
+    <string name="shortcut_wallpapers_long">Open wallpapers</string>
 </resources>

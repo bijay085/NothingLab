@@ -26,6 +26,8 @@ object SettingsBackup {
 
     // Also accommodates the escaped 2 MiB animation included by version 1 backups.
     private const val MAX_BACKUP_BYTES = 16 * 1024 * 1024
+    private const val MAX_RESTORE_GLYPHS = 64
+    private const val MAX_RESTORE_TOTAL_BYTES = MAX_BACKUP_BYTES
 
     private val FILES = listOf("personal_glyph_v2", "wallpaper_asset")
 
@@ -38,6 +40,9 @@ object SettingsBackup {
         PatternStore.KEY_MATRIX_MODEL,
         PatternStore.KEY_FOREGROUND_PREVIEW,
         PatternStore.KEY_FOREGROUND_PREVIEW_PID,
+        PatternStore.KEY_CAROUSEL_REDISPLAY,
+        PatternStore.KEY_CAROUSEL_OWNER,
+        PatternStore.KEY_CAROUSEL_SESSION,
         PatternStore.KEY_NOTIFICATION_ID,
         PatternStore.KEY_NOTIFICATION_UNTIL,
         "mime_type",
@@ -126,7 +131,9 @@ object SettingsBackup {
             }
             val selectedGlyph = root.opt("selectedGlyph") as? String
             require(selectedGlyph == null || selectedGlyph in names) { "The selected Glyph is missing from the backup." }
+            require(names.size <= MAX_RESTORE_GLYPHS) { "The backup contains too many Glyphs." }
             val staged = mutableMapOf<String, File>()
+            var stagedBytes = 0
             try {
                 val idsByPath = names.keys.associateBy(::glyphPath)
                 while (true) {
@@ -135,6 +142,8 @@ object SettingsBackup {
                     require(id != null && !member.isDirectory && id !in staged) { "Unexpected file in backup." }
                     val bytes = archive.readNBytes(GlyphAnimationJson.MAX_IMPORT_BYTES + 1)
                     require(bytes.size <= GlyphAnimationJson.MAX_IMPORT_BYTES) { "A Glyph in the backup is too large." }
+                    stagedBytes += bytes.size
+                    require(stagedBytes <= MAX_RESTORE_TOTAL_BYTES) { "The backup is too large." }
                     GlyphAnimationJson.parseImport(bytes.toString(Charsets.UTF_8))
                     archive.closeEntry()
                     val file = File.createTempFile("glyph-restore-", ".json", context.cacheDir)
@@ -223,6 +232,7 @@ object SettingsBackup {
         // Parse all preference values before changing the imported animation or applying any edits.
         val store = PatternStore(context)
         val (restoredAnimation, glyphCount) = restoreLibrary(store)
+        store.releaseCarousel()
         pendingEdits.forEach { it.apply() }
         if (restoredSelection == "custom_animation" || (legacy != null && restoredSelection == null)) {
             if (restoredAnimation != null && restoredAnimation.phone3 == GlyphDevice.isPhone3(store)) {

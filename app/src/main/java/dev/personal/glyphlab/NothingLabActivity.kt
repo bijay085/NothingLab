@@ -1,12 +1,16 @@
 package dev.personal.glyphlab
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import com.phoenix.nothingwidget.core.widget_state.launchWidgetWork
 import com.phoenix.nothingwidget.widgets.calendar.CalendarAgendaRenderer
@@ -31,6 +35,7 @@ class NothingLabActivity : ComponentActivity() {
     ) { }
 
     private var currentToast: Toast? = null
+    private var shortcutTab by mutableIntStateOf(-1)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -50,8 +55,28 @@ class NothingLabActivity : ComponentActivity() {
         }
         glyphController.onCreate()
         wallpaperController.onCreate()
+        if (savedInstanceState == null) shortcutTab = tabFromShortcut(intent)
 
-        setContent { NothingLabRoot(glyph = glyphController, wallpaper = wallpaperController) }
+        setContent {
+            NothingLabRoot(
+                glyph = glyphController,
+                wallpaper = wallpaperController,
+                shortcutTab = shortcutTab,
+                onShortcutHandled = { shortcutTab = -1 },
+            )
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        shortcutTab = tabFromShortcut(intent)
+    }
+
+    private fun tabFromShortcut(intent: Intent?): Int = when (intent?.action) {
+        ACTION_OPEN_WALLPAPERS -> 1
+        ACTION_OPEN_GLYPHS -> 2
+        else -> -1
     }
 
     override fun onStart() {
@@ -98,5 +123,7 @@ class NothingLabActivity : ComponentActivity() {
 
     private companion object {
         const val TAG = "NothingLab"
+        const val ACTION_OPEN_WALLPAPERS = "dev.personal.glyphlab.action.OPEN_WALLPAPERS"
+        const val ACTION_OPEN_GLYPHS = "dev.personal.glyphlab.action.OPEN_GLYPHS"
     }
 }

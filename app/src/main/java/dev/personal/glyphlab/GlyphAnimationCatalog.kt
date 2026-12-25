@@ -276,6 +276,11 @@ object GlyphAnimationCatalog {
         "gen_compass",
         "gen_potion",
         "gen_flamingo",
+        "gen_paper_plane",
+        "gen_windmill",
+        "gen_pixel_portal",
+        "gen_morse_signal",
+        "gen_neon_sign",
         "gen_ripples",
         "gen_spiral",
         "gen_bouncing_ball",
@@ -425,7 +430,7 @@ object GlyphAnimationCatalog {
         val phone3Path = if (phone3) phone3Asset(entry, store.variantKey(id)) else null
         val path = phone3Path ?: entry.assetPath
         animationCache.get(path)?.let { return it }
-        return loadBundled(context, path, phone3Path != null).also { animationCache.put(path, it) }
+        return loadBundled(context, path, phone3).also { animationCache.put(path, it) }
     }
 
     private fun loadBundled(context: Context, path: String, phone3: Boolean): GlyphAnimation {
@@ -442,29 +447,44 @@ object GlyphAnimationCatalog {
     /** Already-computed preview, or null; never touches disk (safe on the main thread). */
     fun cachedPreview(id: String, phone3: Boolean): Preview? = previewCache[id to phone3]
 
-    /** Fills the preview cache for every design this phone can show, so thumbnails are ready before the Glyph tab opens. Call off the main thread. */
+    /** Fills the preview cache once per process and phone matrix. Call off the main thread. */
     fun warmPreviews(context: Context) {
         val phone3 = GlyphDevice.isPhone3(PatternStore(context.applicationContext))
+        if (!warmedMatrices.add(phone3)) return
         GlyphPatterns.selectableEntries(phone3).forEach { entry ->
             if (find(entry.id) != null) runCatching { preview(context, entry.id) }
         }
     }
+
+    private val warmedMatrices = ConcurrentHashMap.newKeySet<Boolean>()
 
     fun preview(context: Context, id: String): Preview {
         val store = PatternStore(context.applicationContext)
         val phone3 = GlyphDevice.isPhone3(store)
         if (id == "custom_animation") return computePreview(load(context, store, id, phone3))
         return previewCache.computeIfAbsent(id to phone3) {
-            computePreview(load(context, store, id, phone3))
+            loadPreview(context, store, id, phone3)
         }
     }
 
-    private fun computePreview(animation: GlyphAnimation): Preview {
-        val frame = animation.representativeFrame(PREVIEW_THRESHOLD)
+    /** Thumbnail-only read: one representative frame, never fills the full animation cache. */
+    private fun loadPreview(context: Context, store: PatternStore, id: String, phone3: Boolean): Preview {
+        require(isAvailable(id, phone3)) { "$id has no file for this phone's Glyph Matrix" }
+        val entry = find(id) ?: throw IllegalArgumentException("Unknown Glyph animation: $id")
+        val path = if (phone3) phone3Asset(entry, store.variantKey(id)) ?: entry.assetPath else entry.assetPath
+        val json = context.assets.open(path).bufferedReader().use { it.readText() }
+        val (frame, frameCount) = GlyphAnimationJson.parsePreview(json, phone3, PREVIEW_THRESHOLD)
+        return computePreview(frame, frameCount)
+    }
+
+    private fun computePreview(animation: GlyphAnimation): Preview =
+        computePreview(animation.representativeFrame(PREVIEW_THRESHOLD), animation.frames.size)
+
+    private fun computePreview(frame: GlyphFrame, frameCount: Int): Preview {
         val cut = maxOf(PREVIEW_THRESHOLD, ((frame.pixels.maxOrNull() ?: 0) * 0.55).toInt())
         return Preview(
             pattern = PixelPattern.fromPixels { x, y -> frame.brightnessAt(x, y) >= cut },
-            frameCount = animation.frames.size,
+            frameCount = frameCount,
         )
     }
 

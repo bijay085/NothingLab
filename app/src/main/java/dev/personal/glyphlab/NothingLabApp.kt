@@ -81,7 +81,12 @@ import kotlinx.coroutines.withContext
 import androidx.compose.runtime.Composable
 
 @Composable
-internal fun NothingLabRoot(glyph: GlyphPreviewController, wallpaper: WallpaperController) {
+internal fun NothingLabRoot(
+    glyph: GlyphPreviewController,
+    wallpaper: WallpaperController,
+    shortcutTab: Int = -1,
+    onShortcutHandled: () -> Unit = {},
+) {
     val context = LocalContext.current
     val appContext = context.applicationContext
     val scope = rememberCoroutineScope()
@@ -101,6 +106,7 @@ internal fun NothingLabRoot(glyph: GlyphPreviewController, wallpaper: WallpaperC
     val updateProgress by UpdateManager.progress.collectAsState()
     val availableUpdate by UpdateManager.availableUpdate.collectAsState()
     val isCheckingForUpdate by UpdateManager.checking.collectAsState()
+    val updateCheckStatus by UpdateManager.checkStatus.collectAsState()
     val onThemeModeChange: (AppThemeMode) -> Unit = { mode ->
         if (themeMode != mode) {
             // Apply the new palette immediately; persisting to DataStore must not delay the frame.
@@ -109,7 +115,9 @@ internal fun NothingLabRoot(glyph: GlyphPreviewController, wallpaper: WallpaperC
             scope.launch { ThemePreferences.setThemeMode(context, mode) }
         }
     }
-    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var selectedTab by rememberSaveable {
+        mutableIntStateOf(if (shortcutTab == 1 || shortcutTab == 2) shortcutTab else 0)
+    }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var glyphImportSheet by rememberSaveable { mutableStateOf(false) }
     var wallpaperInfoOpen by rememberSaveable { mutableStateOf(false) }
@@ -117,6 +125,15 @@ internal fun NothingLabRoot(glyph: GlyphPreviewController, wallpaper: WallpaperC
     var widgetFilter by rememberSaveable { mutableStateOf("All") }
     var widgetFilterSheet by rememberSaveable { mutableStateOf(false) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(shortcutTab) {
+        if (shortcutTab == 1 || shortcutTab == 2) {
+            showSettings = false
+            wallpaper.wallpaperPreviewMode = false
+            selectedTab = shortcutTab
+            searchQuery = ""
+            onShortcutHandled()
+        }
+    }
 
     // Scrolling a list closes the keyboard so the results aren't stuck behind it.
     val focusManager = LocalFocusManager.current
@@ -145,7 +162,8 @@ internal fun NothingLabRoot(glyph: GlyphPreviewController, wallpaper: WallpaperC
                 availableUpdateVersion = availableUpdate?.version,
                 availableUpdateNotes = availableUpdate?.notes,
                 isCheckingForUpdate = isCheckingForUpdate,
-                onCheckForUpdates = { UpdateManager.check(appContext) },
+                updateCheckStatus = updateCheckStatus,
+                onCheckForUpdates = { force -> UpdateManager.check(appContext, force) },
                 onInstallUpdate = { UpdateManager.install(appContext) },
                 updateProgress = updateProgress,
                 onCancelUpdate = { UpdateManager.cancel() },

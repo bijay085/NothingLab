@@ -20,7 +20,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import com.nothing.ketchum.GlyphMatrixManager
 import com.phoenix.nothingwidget.core.widget_state.launchWidgetWork
@@ -59,6 +58,7 @@ internal class GlyphPreviewController(
     private var animationLoad: Job? = null
     private var activeAnimationId: String? = null
     private var animationPlayer: GlyphAnimationPlayer? = null
+    private var cachedIntensity = 0
     private val animationHandler = Handler(Looper.getMainLooper())
     private val animationTick = object : Runnable {
         override fun run() {
@@ -83,9 +83,19 @@ internal class GlyphPreviewController(
     }
 
     private val previewPreferences = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == PatternStore.KEY_SELECTED) selectedId = store.selectedId
+        if (key == PatternStore.KEY_CAROUSEL_REDISPLAY && ownsForegroundPreview) {
+            stopLive(updateStatus = false)
+            selectedId = store.selectedId
+            updateStatus("The home screen Carousel is controlling the Glyph.")
+        }
+        if (key == PatternStore.KEY_BRIGHTNESS) {
+            cachedIntensity = GlyphRenderer.intensity(store)
+            if (connected) runCatching { displayOnPhone() }
+        }
         if (manager != null &&
             (key == PatternStore.KEY_NOTIFICATION_ID || key == PatternStore.KEY_NOTIFICATION_UNTIL) &&
-            alwaysOnActive == true && store.activeNotificationId() != null
+            overrideActive()
         ) {
             stopLive(updateStatus = false)
             updateStatus("Preview stopped for an incoming notification.")
@@ -141,13 +151,15 @@ internal class GlyphPreviewController(
     fun onCreate() {
         selectedId = store.selectedId
         customPattern = store.custom()
+        cachedIntensity = GlyphRenderer.intensity(store)
     }
 
     fun onStart() {
+        cachedIntensity = GlyphRenderer.intensity(store)
         store.preferences.registerOnSharedPreferenceChangeListener(previewPreferences)
         observingGlyphSetting = runCatching {
             activity.contentResolver.registerContentObserver(
-                Settings.Global.getUriFor(GLYPH_ENABLED_SETTING),
+                Settings.Global.getUriFor(GlyphDevice.GLYPH_ENABLED_SETTING),
                 false,
                 glyphSettingObserver,
             )
@@ -156,7 +168,7 @@ internal class GlyphPreviewController(
 
     fun onResume() {
         refreshGlyphEnabled()
-        alwaysOnActive = readAlwaysOnActive()
+        alwaysOnActive = GlyphDevice.isAlwaysOnToyActive(activity)
         notificationAccessEnabled = hasNotificationAccess()
         selectedId = store.selectedId
         customPattern = store.custom()
@@ -196,7 +208,7 @@ internal class GlyphPreviewController(
             updateStatus(glyphDisabledMessage())
             return
         }
-        if (alwaysOnActive == true && store.activeNotificationId() != null) {
+        if (overrideActive()) {
             updateStatus("A notification Glyph is active. Preview is available when it ends.")
             return
         }
@@ -217,15 +229,20 @@ internal class GlyphPreviewController(
     }
 
     fun clearGlyph() {
-        stopLive(updateStatus = false)
         val blank = PixelPattern.blank()
         store.saveCustom(blank)
         customPattern = blank
         selectedId = "custom"
+        stopLive(updateStatus = false)
         refreshGlyphPreviewWidgets()
         updateStatus("Glyph cleared.")
         toast("Glyph cleared")
     }
+
+    /** A notification or trigger is showing through the service; the app must not cover it. */
+    private fun overrideActive(): Boolean =
+        (alwaysOnActive == true || store.carouselOwner() != null) &&
+            (store.activeNotificationId() != null || store.activeTriggerId() != null)
 
     private fun startDirectPreview() {
         if (!ownsForegroundPreview) {
@@ -338,7 +355,7 @@ internal class GlyphPreviewController(
         refreshGlyphEnabled()
         val canShowLive = glyphEnabled == true &&
             (alwaysOnActive == true || connected) &&
-            !(alwaysOnActive == true && store.activeNotificationId() != null) &&
+            !overrideActive() &&
             (ownsForegroundPreview || !store.foregroundPreviewActive)
         if (canShowLive) {
             // Activating is not just saving the default: keep the existing foreground connection
@@ -350,12 +367,15 @@ internal class GlyphPreviewController(
         } else {
             stopLive(updateStatus = false)
         }
-        val message = if (canShowLive) "\"$title\" is active on the rear Glyph."
-            else if (alwaysOnActive == true) "\"$title\" selected as your default Glyph."
-            else "\"$title\" saved. Turn on the Always-on Glyph Toy to show it."
-        // The Glyph library already shows the "activated / Undo" snackbar, so don't
-        // stack a second system toast over the bottom bar for the same action.
-        updateStatus(message)
+        if (!canShowLive) {
+            updateStatus(
+                when {
+                    glyphEnabled != true -> glyphDisabledMessage()
+                    alwaysOnActive != true && store.carouselOwner() == null -> "\"$title\" saved. Turn on the Always-on Glyph Toy to show it."
+                    else -> "\"$title\" saved as your default Glyph."
+                },
+            )
+        }
     }
 
     private fun refreshGlyphPreviewWidgets() {
@@ -406,7 +426,7 @@ internal class GlyphPreviewController(
                 }
                 val player = animationPlayer ?: return
                 val frame = player.frameAt(SystemClock.elapsedRealtime())
-                val sdkFrame = GlyphRenderer.animationFrame(frame, store)
+                val sdkFrame = GlyphRenderer.animationFrame(frame, store, cachedIntensity)
                 if (sdkFrame == null) {
                     stopLive(updateStatus = false)
                     updateStatus("This animation is unavailable for the active phone model.")
@@ -423,7 +443,7 @@ internal class GlyphPreviewController(
                 activeAnimationId = null
                 animationPlayer = null
                 val pattern = if (activeId == "custom") customPattern else GlyphPatterns.build(activeId, appContext)
-                GlyphRenderer.sendFromActivity(current, pattern, store)
+                GlyphRenderer.sendFromActivity(current, pattern, store, cachedIntensity)
             }
             updateStatus(
                 if (previewAutoStopRunnable != null) {
@@ -467,30 +487,14 @@ internal class GlyphPreviewController(
     }
 
     fun openToySettings() {
-        try {
-            activity.startActivity(Intent().setComponent(ComponentName(
-                "com.nothing.thirdparty",
-                "com.nothing.thirdparty.matrix.toys.manager.AodToySelectActivity",
-            )))
-        } catch (_: Exception) {
-            try {
-                activity.startActivity(Intent().setComponent(ComponentName(
-                    "com.nothing.thirdparty",
-                    "com.nothing.thirdparty.matrix.toys.manager.ToysManagerActivity",
-                )))
-            } catch (_: Exception) {
-                updateStatus("Open Glyph Interface > Always-on Glyph Toy and choose Personal Glyph Lab.")
-                try {
-                    activity.startActivity(Intent(Settings.ACTION_SETTINGS))
-                } catch (ignored: Exception) {
-                    Log.w(TAG, "Could not launch Settings", ignored)
-                }
-            }
-        }
+        if (GlyphDevice.toyPages().any { runCatching { activity.startActivity(it) }.isSuccess }) return
+        updateStatus("Open Glyph Interface > Always-on Glyph Toy and choose Personal Glyph Lab.")
+        runCatching { activity.startActivity(Intent(Settings.ACTION_SETTINGS)) }
+            .onFailure { Log.w(TAG, "Could not launch Settings", it) }
     }
 
     private fun refreshGlyphEnabled() {
-        glyphEnabled = isGlyphEnabled()
+        glyphEnabled = GlyphDevice.isInterfaceEnabled(activity)
         if (glyphEnabled != true && manager != null) {
             stopLive(updateStatus = false)
             updateStatus(glyphDisabledMessage())
@@ -503,46 +507,7 @@ internal class GlyphPreviewController(
         "Could not verify Glyph Interface status. Check system settings first."
     }
 
-    private fun isGlyphEnabled(): Boolean? = try {
-        Settings.Global.getInt(activity.contentResolver, GLYPH_ENABLED_SETTING) != 0
-    } catch (e: Exception) {
-        Log.w(TAG, "Could not read Glyph Interface state", e)
-        null
-    }
 
-    private fun readAlwaysOnActive(): Boolean? {
-        val selected = try {
-            activity.contentResolver.query(
-                "content://com.nothing.glyphtoyprovider/active_aod_toy_name".toUri(),
-                null,
-                null,
-                null,
-                null,
-            )?.use { cursor ->
-                if (!cursor.moveToFirst() || cursor.columnCount == 0) return@use false
-                // Nothing OS exposes the active toy's label here, not its package name.
-                // Match both forms because the provider varies by Nothing OS version.
-                val packageMarker = appContext.packageName
-                val labelMarkers = listOf("Personal Glyph Lab", "Nothing Lab")
-                (0 until cursor.columnCount).any { column ->
-                    val value = cursor.getString(column).orEmpty()
-                    value.contains(packageMarker, ignoreCase = true) ||
-                        labelMarkers.any { marker -> value.contains(marker, ignoreCase = true) }
-                }
-            }
-        } catch (e: Exception) {
-            Log.w(TAG, "Could not read active Always-on Glyph Toy", e)
-            return null
-        } ?: return null
-
-        val enabled = try {
-            Settings.System.getInt(activity.contentResolver, TOY_AOD_SWITCH_SETTING) != 0
-        } catch (e: Exception) {
-            Log.w(TAG, "Could not read Always-on Glyph Toy switch", e)
-            return null
-        }
-        return selected && enabled
-    }
 
     fun notificationEnabled(id: String): Boolean = store.notificationAlertsEnabled(id)
 
@@ -605,7 +570,7 @@ internal class GlyphPreviewController(
     /** Opens Nothing's own Glyph page; falls back to the main Settings screen on other builds. */
     fun openGlyphSettings() {
         try {
-            activity.startActivity(Intent().setComponent(ComponentName("com.nothing.glyph", "com.nothing.glyph.MainActivity")))
+            activity.startActivity(GlyphDevice.glyphPage())
             updateStatus("Tap the gear at the top right, switch Glyph Interface on, then come back.")
         } catch (e: Exception) {
             Log.w(TAG, "Could not open the Glyph page, using system settings", e)
@@ -626,7 +591,6 @@ internal class GlyphPreviewController(
     private companion object {
         const val TAG = "NothingLab"
         const val PREVIEW_DURATION_MS = 10_000L
-        const val GLYPH_ENABLED_SETTING = "led_effect_enable"
-        const val TOY_AOD_SWITCH_SETTING = "toy_aod_switch"
+
     }
 }

@@ -60,6 +60,30 @@ Always use `X.Y` in this template, never a real version number. Release automati
 
 ---
 
+## [0.5] - 2026-12-25
+
+### Newly Added
+- Glyph Quick Settings tile to turn your current Glyph off and back on.
+- Notification Glyphs for any installed app, with the Glyph you choose.
+- Quiet hours for trigger Glyphs. Notification Glyphs are not affected.
+- Glyph Carousel: auto-shuffle countdown, a Show when locked option, and a Favorites only button.
+- Long-press the app icon to jump to Glyphs or Wallpaper.
+- Release history screen in Settings.
+- Glyph brightness slider in Settings (1 to 100%) to control how bright the rear Glyph lights up.
+- Exact completion alarm permission control for Focus Session in Settings, so a session ends on time while the phone is asleep.
+- Five Glyphs now available on Phone (3): Paper Plane, Windmill, Pixel Portal, Morse Signal, and Neon Sign.
+
+### Fixes
+- Glyph Carousel now changes and animates the rear Glyph, deactivates and saves correctly, and no longer opens the app when you tap an empty part of it.
+- Glyph Carousel now tells you when Glyph Interface or the Always-on Glyph Toy is off and opens that setting.
+- Notification Glyphs now come before trigger Glyphs, and both override your selected Glyph.
+- Charging trigger now asks for a battery percentage from 1 to 100 instead of silently saving 100 when the field is empty.
+- Opening Settings no longer makes an unnecessary update check every time; the Check for updates button still forces a fresh check.
+- Glyph library and wallpaper loading are faster and use less memory.
+- Glyph auto-shuffle no longer wakes the phone while the screen is off.
+- Wallpaper files over 256 MB and unreadable files now show a clear message instead of a technical error.
+- Widget setup screens now follow the app's theme.
+
 ## [0.4] - 2026-12-17
 
 ### Newly Added

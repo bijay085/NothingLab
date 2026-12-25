@@ -10,7 +10,11 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.text.format.DateFormat
+import android.util.LruCache
 import android.view.View
 import android.widget.RemoteViews
 import androidx.core.content.edit
@@ -19,8 +23,11 @@ import com.phoenix.nothingwidget.core.widget_state.launchWidgetWork
 import com.phoenix.nothingwidget.core.widget_state.runWidgetWork
 import dev.personal.glyphlab.GlyphAnimationCatalog
 import dev.personal.glyphlab.GlyphDevice
+import dev.personal.glyphlab.PixelPattern
+import android.widget.Toast
 import dev.personal.glyphlab.PatternStore
 import dev.personal.glyphlab.GlyphPatterns
+import dev.personal.glyphlab.GlyphToyService
 import java.util.Calendar
 
 // --------------------------------------------------------------- Glyph clock
@@ -88,51 +95,123 @@ class GlyphClockReceiver : SimpleWidgetReceiver() {
 
 // ----------------------------------------------------------------- Glyph list
 
-/**
- * A Glyph carousel for the home screen: the active Glyph in the middle with its neighbours on
- * both sides. The arrows (or a side Glyph) step to the previous / next one and make it the
- * selected Glyph right away, the same saved choice as Activate in the app.
- */
+/** Browses independently until the user gives the Carousel control of the rear Glyph. */
 object GlyphListWidget : SimpleWidget {
     const val ACTION_PREV = "com.phoenix.nothingwidget.widgets.utility.GLYPH_PREV"
     const val ACTION_NEXT = "com.phoenix.nothingwidget.widgets.utility.GLYPH_NEXT"
-    const val ACTION_SHUFFLE = "com.phoenix.nothingwidget.widgets.utility.GLYPH_SHUFFLE"
+    const val ACTION_ACTIVATE = "com.phoenix.nothingwidget.widgets.utility.GLYPH_ACTIVATE"
     const val ACTION_AUTO_SHUFFLE = "com.phoenix.nothingwidget.widgets.utility.GLYPH_AUTO_SHUFFLE"
 
-    /** Whether the SHUFFLE button is shown on this widget (default yes). */
-    fun showShuffle(context: Context, appWidgetId: Int): Boolean =
-        SimpleWidgetReceiver.state(context).getBoolean("gl_btn_$appWidgetId", true)
+    private data class ThumbnailKey(val id: String, val phone3: Boolean, val size: Int)
+
+    private val thumbnails = object : LruCache<ThumbnailKey, Bitmap>(2 * 1024 * 1024) {
+        override fun sizeOf(key: ThumbnailKey, value: Bitmap): Int = value.allocationByteCount
+    }
+
+    private fun thumbnail(context: Context, id: String, phone3: Boolean, size: Int): Bitmap? {
+        val key = ThumbnailKey(id, phone3, size)
+        thumbnails.get(key)?.let { return it }
+        val pattern = runCatching { GlyphAnimationCatalog.previewPattern(context, id) }.getOrNull() ?: return null
+        return GlyphPreviewWidget.draw(pattern, size).also { thumbnails.put(key, it) }
+    }
+
+    fun isActive(context: Context, appWidgetId: Int): Boolean {
+        val store = PatternStore(context)
+        return store.carouselSession(appWidgetId) != null && currentId(context, appWidgetId) == store.selectedId
+    }
 
     /** Minutes between automatic shuffles; 0 = off. */
-    fun shuffleEveryMin(context: Context, appWidgetId: Int): Int =
-        SimpleWidgetReceiver.state(context).getInt("gl_every_$appWidgetId", 0)
-
-    /** Saves the shuffle settings and (re)starts or stops the automatic shuffle timer. */
-    fun saveShuffle(context: Context, appWidgetId: Int, show: Boolean, everyMin: Int) {
-        SimpleWidgetReceiver.state(context).edit {
-            putBoolean("gl_btn_$appWidgetId", show)
-            putInt("gl_every_$appWidgetId", everyMin)
-        }
-        scheduleAutoShuffle(context, appWidgetId)
+    fun shuffleEveryMin(context: Context, appWidgetId: Int): Int {
+        val state = SimpleWidgetReceiver.state(context)
+        val id = settingsId(context, appWidgetId)
+        return state.getInt("gl_every_$id", 0)
     }
+
+    private fun settingsId(context: Context, appWidgetId: Int): Int =
+        if (SimpleWidgetReceiver.state(context).contains("gl_every_$appWidgetId")) {
+            appWidgetId
+        } else {
+            AppWidgetManager.INVALID_APPWIDGET_ID
+        }
+
+    /** Whether this Carousel keeps the rear Glyph lit with the screen off. */
+    fun showWhenLocked(context: Context, appWidgetId: Int): Boolean =
+        SimpleWidgetReceiver.state(context).getBoolean("gl_show_locked_$appWidgetId", true)
+
+    /** The active Carousel's screen-off setting, resolved from the stored owner. */
+    fun showWhenLocked(context: Context): Boolean {
+        val owner = PatternStore(context).carouselOwner() ?: return false
+        return showWhenLocked(context, owner)
+    }
+
+    fun saveSettings(
+        context: Context,
+        appWidgetId: Int,
+        ids: Set<String>?,
+        everyMin: Int,
+        showWhenLocked: Boolean,
+    ) {
+        SimpleWidgetReceiver.state(context).edit {
+            if (ids == null) remove("gl_ids_$appWidgetId") else putStringSet("gl_ids_$appWidgetId", ids)
+            putInt("gl_every_$appWidgetId", everyMin)
+            putBoolean("gl_show_locked_$appWidgetId", showWhenLocked)
+        }
+        if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+            scheduleAutoShuffle(context, appWidgetId)
+        }
+    }
+
+    private val shuffleTimer = Handler(Looper.getMainLooper())
 
     private fun autoShuffleIntent(context: Context, appWidgetId: Int): PendingIntent =
         SimpleWidgetReceiver.actionIntent(context, GlyphListReceiver::class.java, ACTION_AUTO_SHUFFLE, appWidgetId)
 
-    /** One-shot alarm for the next automatic shuffle; wakes the phone because the Glyph shows with the screen off. */
-    fun scheduleAutoShuffle(context: Context, appWidgetId: Int) {
+    /** One-shot non-wakeup alarm: the widget is only visible when the screen is on. */
+    fun scheduleAutoShuffle(context: Context, appWidgetId: Int, delayMs: Long? = null) {
         val alarms = context.getSystemService(AlarmManager::class.java) ?: return
         val minutes = shuffleEveryMin(context, appWidgetId)
-        if (minutes <= 0) {
+        if (minutes <= 0 || PatternStore(context).carouselSession(appWidgetId) == null) {
             alarms.cancel(autoShuffleIntent(context, appWidgetId))
             return
         }
-        alarms.setAndAllowWhileIdle(
-            AlarmManager.RTC_WAKEUP,
-            System.currentTimeMillis() + minutes * 60_000L,
-            autoShuffleIntent(context, appWidgetId),
-        )
+        val wait = delayMs ?: (minutes * 60_000L)
+        val deadline = SystemClock.elapsedRealtime() + wait
+        SimpleWidgetReceiver.state(context).edit {
+            putLong("gl_due_$appWidgetId", deadline)
+            remove("gl_left_$appWidgetId")
+        }
+        val shuffle = autoShuffleIntent(context, appWidgetId)
+        alarms.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME, deadline, shuffle)
+        // The alarm is inexact and can be minutes late; this keeps to the countdown while awake.
+        shuffleTimer.removeCallbacksAndMessages(null)
+        shuffleTimer.postDelayed({ runCatching { shuffle.send() } }, wait)
     }
+
+    /** Freezes the countdown while the Carousel is paused by the lock. */
+    fun pauseShuffle(context: Context) {
+        val id = PatternStore(context).carouselOwner() ?: return
+        if (shuffleEveryMin(context, id) <= 0) return
+        val state = SimpleWidgetReceiver.state(context)
+        val left = state.getLong("gl_due_$id", 0L) - SystemClock.elapsedRealtime()
+        if (left <= 0L) return
+        state.edit { putLong("gl_left_$id", left) }
+        shuffleTimer.removeCallbacksAndMessages(null)
+        cancelAutoShuffle(context, id)
+    }
+
+    fun resumeShuffle(context: Context) {
+        val id = PatternStore(context).carouselOwner() ?: return
+        val left = SimpleWidgetReceiver.state(context).getLong("gl_left_$id", 0L)
+        if (left <= 0L) return
+        scheduleAutoShuffle(context, id, left)
+        val app = context.applicationContext
+        runWidgetWork("GlyphListResume") { refresh(app) }
+    }
+
+    fun isAutoShuffleDue(context: Context, appWidgetId: Int): Boolean =
+        shuffleEveryMin(context, appWidgetId) > 0 &&
+            SystemClock.elapsedRealtime() >= SimpleWidgetReceiver.state(context)
+                .getLong("gl_due_$appWidgetId", Long.MAX_VALUE)
 
     fun cancelAutoShuffle(context: Context, appWidgetId: Int) {
         context.getSystemService(AlarmManager::class.java)?.cancel(autoShuffleIntent(context, appWidgetId))
@@ -148,13 +227,9 @@ object GlyphListWidget : SimpleWidget {
     }
 
     /** The Glyphs this widget was set to cycle through; null means all of them. */
-    fun chosen(context: Context, appWidgetId: Int): Set<String>? =
-        SimpleWidgetReceiver.state(context).getStringSet("gl_ids_$appWidgetId", null)
-
-    fun saveChosen(context: Context, appWidgetId: Int, ids: Set<String>?) {
-        SimpleWidgetReceiver.state(context).edit {
-            if (ids == null) remove("gl_ids_$appWidgetId") else putStringSet("gl_ids_$appWidgetId", ids)
-        }
+    fun chosen(context: Context, appWidgetId: Int): Set<String>? {
+        val id = settingsId(context, appWidgetId)
+        return SimpleWidgetReceiver.state(context).getStringSet("gl_ids_$id", null)
     }
 
     /** What this widget cycles through: its chosen Glyphs, or all when nothing (valid) is chosen. */
@@ -165,90 +240,125 @@ object GlyphListWidget : SimpleWidget {
     }
 
     /** Re-render every Glyph carousel (call after the selected Glyph changes). */
-    fun refresh(context: Context) =
+    fun refresh(context: Context) {
+        followSelection(context)
         SimpleWidgetReceiver.renderAll(context, GlyphListReceiver::class.java, this)
-
-    /** Moves the selected Glyph [delta] steps through the list, wrapping around. */
-    fun step(context: Context, appWidgetId: Int, delta: Int) {
-        val list = entries(context, appWidgetId)
-        if (list.isEmpty()) return
-        val store = PatternStore(context)
-        val current = list.indexOfFirst { it.id == store.selectedId }
-        // Selected Glyph not in this list (e.g. a custom one): next goes to the first, previous to the last.
-        val target = if (current < 0) (if (delta > 0) 0 else list.size - 1) else (current + delta + list.size) % list.size
-        activate(context, store, list[target].id)
     }
 
-    /** Jumps to a random Glyph from the carousel's list (never the one already showing). */
+    /** A running Carousel shows whatever was last picked, here or in the Glyph section. */
+    private fun followSelection(context: Context) {
+        val store = PatternStore(context)
+        val owner = store.carouselOwner() ?: return
+        // With Glyph Interface off nothing is applied, so leave browsing alone.
+        if (GlyphDevice.isInterfaceEnabled(context) == false) return
+        val selected = store.selectedId
+        if (entries(context, owner).none { it.id == selected }) return
+        SimpleWidgetReceiver.state(context).edit { putString("gl_visible_$owner", selected) }
+    }
+
+    private fun visibleIndex(context: Context, appWidgetId: Int, list: List<GlyphPatterns.Entry>): Int {
+        val saved = SimpleWidgetReceiver.state(context).getString("gl_visible_$appWidgetId", null)
+        return list.indexOfFirst { it.id == saved }.coerceAtLeast(0)
+    }
+
+    private fun saveVisible(context: Context, appWidgetId: Int, id: String) {
+        SimpleWidgetReceiver.state(context).edit { putString("gl_visible_$appWidgetId", id) }
+        // Browsing is the shortcut: the Glyph shown is applied at once.
+        activate(context, appWidgetId, id)
+    }
+
+    /** The Glyph currently visible in this Carousel, or null when the list is empty. */
+    fun currentId(context: Context, appWidgetId: Int): String? {
+        val list = entries(context, appWidgetId)
+        return list.getOrNull(visibleIndex(context, appWidgetId, list))?.id
+    }
+
+    fun activate(context: Context, appWidgetId: Int, id: String): String? {
+        val list = entries(context, appWidgetId)
+        if (list.getOrNull(visibleIndex(context, appWidgetId, list))?.id != id) {
+            return "The Carousel changed. Tap the Glyph shown now to activate it."
+        }
+        if (GlyphDevice.isInterfaceEnabled(context) == false) {
+            return "Turn on Glyph Interface to show this Glyph."
+        }
+        if (!PatternStore(context).selectFromCarousel(appWidgetId, id)) {
+            return "This Glyph is unavailable for the selected phone model."
+        }
+        GlyphToyService.showFromCarousel(context)
+        scheduleAutoShuffle(context, appWidgetId)
+        return null
+    }
+
+    /** Releases this Carousel's claim on the rear Glyph. */
+    fun deactivate(context: Context) {
+        PatternStore(context).saveCustom(PixelPattern.blank())
+    }
+
+    fun step(context: Context, appWidgetId: Int, delta: Int) {
+        val list = entries(context, appWidgetId)
+        if (list.size < 2) return
+        val current = visibleIndex(context, appWidgetId, list)
+        saveVisible(context, appWidgetId, list[(current + delta + list.size) % list.size].id)
+    }
+
     fun shuffle(context: Context, appWidgetId: Int) {
         val list = entries(context, appWidgetId)
         if (list.size < 2) return
-        val store = PatternStore(context)
-        activate(context, store, list.filter { it.id != store.selectedId }.random().id)
+        val current = visibleIndex(context, appWidgetId, list)
+        val offset = kotlin.random.Random.nextInt(1, list.size)
+        saveVisible(context, appWidgetId, list[(current + offset) % list.size].id)
     }
-
-    /** Makes [id] the Glyph on the back and remembers the carousel did it, so removing the widget can undo it. */
-    private fun activate(context: Context, store: PatternStore, id: String) {
-        store.selectedId = id
-        SimpleWidgetReceiver.state(context).edit { putString(KEY_SET_BY_CAROUSEL, id) }
-    }
-
-    /** Last carousel removed: take its Glyph off the back, unless the user has since picked another one. */
-    fun onAllRemoved(context: Context) {
-        val state = SimpleWidgetReceiver.state(context)
-        val mine = state.getString(KEY_SET_BY_CAROUSEL, null) ?: return
-        state.edit { remove(KEY_SET_BY_CAROUSEL) }
-        val store = PatternStore(context)
-        if (store.selectedId == mine) store.selectedId = "custom"
-    }
-
-    private const val KEY_SET_BY_CAROUSEL = "gl_set_by_carousel"
 
     override fun build(context: Context, appWidgetId: Int): RemoteViews {
         val list = entries(context, appWidgetId)
-        val store = PatternStore(context)
-        var index = list.indexOfFirst { it.id == store.selectedId }
-        // What the widget shows is what is active: if the saved Glyph is not in the carousel, show the
-        // first one and make it the active Glyph.
-        if (index < 0 && list.isNotEmpty()) {
-            index = 0
-            activate(context, store, list[0].id)
-        }
+        val index = visibleIndex(context, appWidgetId, list)
         val receiver = GlyphListReceiver::class.java
         val prev = SimpleWidgetReceiver.actionIntent(context, receiver, ACTION_PREV, appWidgetId)
         val next = SimpleWidgetReceiver.actionIntent(context, receiver, ACTION_NEXT, appWidgetId)
-        val shuffle = SimpleWidgetReceiver.actionIntent(context, receiver, ACTION_SHUFFLE, appWidgetId)
         return RemoteViews(context.packageName, R.layout.widget_glyph_list).apply {
+            // Swallows taps outside the buttons so the launcher does not open the app.
+            setOnClickPendingIntent(
+                R.id.widget_glyph_list_root,
+                SimpleWidgetReceiver.actionIntent(context, receiver, "glyph_list.IGNORE_TAP", appWidgetId),
+            )
             if (list.isEmpty()) {
                 setTextViewText(R.id.glyph_title, "NO GLYPHS")
-                setTextViewText(R.id.glyph_state, "")
+                setViewVisibility(R.id.glyph_activate, View.GONE)
                 return@apply
             }
             val main = list[index]
             val prevEntry = list[(index - 1 + list.size) % list.size]
             val nextEntry = list[(index + 1) % list.size]
-            setImageViewBitmap(R.id.glyph_main_image, GlyphPreviewWidget.draw(GlyphPatterns.build(main.id, context), 240))
-            setImageViewBitmap(R.id.glyph_prev_image, GlyphPreviewWidget.draw(GlyphPatterns.build(prevEntry.id, context), 120))
-            setImageViewBitmap(R.id.glyph_next_image, GlyphPreviewWidget.draw(GlyphPatterns.build(nextEntry.id, context), 120))
+            val phone3 = GlyphDevice.isPhone3(PatternStore(context))
+            setImageViewBitmap(R.id.glyph_main_image, thumbnail(context, main.id, phone3, 180))
+            setImageViewBitmap(R.id.glyph_prev_image, thumbnail(context, prevEntry.id, phone3, 96))
+            setImageViewBitmap(R.id.glyph_next_image, thumbnail(context, nextEntry.id, phone3, 96))
             setTextViewText(R.id.glyph_title, main.title.uppercase())
-            setTextViewText(R.id.glyph_state, "ACTIVE  ${index + 1}/${list.size}")
-            setTextColor(R.id.glyph_state, COLOR_ACCENT)
+            setTextViewText(R.id.glyph_state, "${index + 1}/${list.size}")
+            val activated = isActive(context, appWidgetId)
+            setTextViewText(R.id.glyph_activate, if (activated) "Activated" else "Activate")
+            setTextColor(R.id.glyph_activate, if (activated) COLOR_ACCENT else Color.WHITE)
+            setContentDescription(R.id.glyph_activate, if (activated) "Activated. Tap to deactivate" else "Activate Glyph")
+            setViewVisibility(R.id.glyph_activate, View.VISIBLE)
+            val due = SimpleWidgetReceiver.state(context).getLong("gl_due_$appWidgetId", 0L)
+            val counting = activated && shuffleEveryMin(context, appWidgetId) > 0 && due > SystemClock.elapsedRealtime()
+            setViewVisibility(R.id.glyph_countdown, if (counting) View.VISIBLE else View.GONE)
+            setChronometerCountDown(R.id.glyph_countdown, true)
+            setChronometer(R.id.glyph_countdown, due, "Shuffle %s", counting)
+            // An activity, so it may open a settings page when something is off.
+            val activate = PendingIntent.getActivity(
+                context,
+                appWidgetId,
+                Intent(context, GlyphCarouselTapActivity::class.java)
+                    .setData(android.net.Uri.fromParts("glyph-carousel", main.id, null))
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId),
+                PendingIntent.FLAG_IMMUTABLE,
+            )
+            setOnClickPendingIntent(R.id.glyph_activate, activate)
             setOnClickPendingIntent(R.id.glyph_prev_btn, prev)
             setOnClickPendingIntent(R.id.glyph_prev_image, prev)
             setOnClickPendingIntent(R.id.glyph_next_btn, next)
             setOnClickPendingIntent(R.id.glyph_next_image, next)
-            // EDIT (or tapping the big Glyph) opens this widget's screen for choosing its Glyphs.
-            val edit = PendingIntent.getActivity(
-                context,
-                appWidgetId,
-                Intent(context, GlyphListEditActivity::class.java)
-                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-            )
-            setOnClickPendingIntent(R.id.glyph_main_image, edit)
-            setOnClickPendingIntent(R.id.glyph_edit, edit)
-            setOnClickPendingIntent(R.id.glyph_shuffle, shuffle)
-            setViewVisibility(R.id.glyph_shuffle, if (showShuffle(context, appWidgetId)) View.VISIBLE else View.GONE)
         }
     }
 }
@@ -257,20 +367,39 @@ class GlyphListReceiver : SimpleWidgetReceiver() {
     override val widget = GlyphListWidget
 
     override fun onWidgetAction(context: Context, intent: Intent, appWidgetId: Int): Boolean {
-        val delta = when (intent.action) {
-            GlyphListWidget.ACTION_PREV -> -1
-            GlyphListWidget.ACTION_NEXT -> 1
-            GlyphListWidget.ACTION_SHUFFLE, GlyphListWidget.ACTION_AUTO_SHUFFLE -> 0
-            else -> return false
-        }
+        val action = intent.action
+        if (action != GlyphListWidget.ACTION_PREV && action != GlyphListWidget.ACTION_NEXT &&
+            action != GlyphListWidget.ACTION_AUTO_SHUFFLE && action != GlyphListWidget.ACTION_ACTIVATE
+        ) return false
         val app = context.applicationContext
-        val auto = intent.action == GlyphListWidget.ACTION_AUTO_SHUFFLE
-        // Save and re-render in one block so they happen in order.
         runWidgetWork("GlyphListReceiver") {
-            if (delta == 0) GlyphListWidget.shuffle(app, appWidgetId) else GlyphListWidget.step(app, appWidgetId, delta)
+            if (appWidgetId !in AppWidgetManager.getInstance(app)
+                    .getAppWidgetIds(ComponentName(app, GlyphListReceiver::class.java))
+            ) return@runWidgetWork
+            when (action) {
+                GlyphListWidget.ACTION_PREV -> GlyphListWidget.step(app, appWidgetId, -1)
+                GlyphListWidget.ACTION_NEXT -> GlyphListWidget.step(app, appWidgetId, 1)
+                GlyphListWidget.ACTION_AUTO_SHUFFLE -> {
+                    if (!GlyphListWidget.isAutoShuffleDue(app, appWidgetId)) return@runWidgetWork
+                    GlyphListWidget.scheduleAutoShuffle(app, appWidgetId)
+                    if (!GlyphListWidget.isActive(app, appWidgetId)) return@runWidgetWork
+                    GlyphListWidget.shuffle(app, appWidgetId)
+                }
+                GlyphListWidget.ACTION_ACTIVATE -> {
+                    val id = intent.data?.takeIf { it.scheme == "glyph-carousel" }?.schemeSpecificPart
+                        ?: return@runWidgetWork
+                    if (GlyphListWidget.isActive(app, appWidgetId)) {
+                        GlyphListWidget.deactivate(app)
+                    } else {
+                        GlyphListWidget.activate(app, appWidgetId, id)?.let { message ->
+                            app.mainExecutor.execute {
+                                Toast.makeText(app, message, Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    }
+                }
+            }
             GlyphListWidget.refresh(app)
-            GlyphStatusWidget.refresh(app)
-            if (auto) GlyphListWidget.scheduleAutoShuffle(app, appWidgetId)
         }
         return true
     }
@@ -284,11 +413,11 @@ class GlyphListReceiver : SimpleWidgetReceiver() {
     override fun onDeleted(context: Context, ids: IntArray) {
         ids.forEach { GlyphListWidget.cancelAutoShuffle(context, it) }
         super.onDeleted(context, ids)
-    }
-
-    override fun onDisabled(context: Context) {
-        super.onDisabled(context)
-        GlyphListWidget.onAllRemoved(context.applicationContext)
+        val app = context.applicationContext
+        runWidgetWork("GlyphListReceiver") {
+            val store = PatternStore(app)
+            ids.forEach { store.releaseCarousel(it) }
+        }
     }
 }
 

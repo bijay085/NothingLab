@@ -8,7 +8,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,15 +19,19 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -40,15 +43,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.phoenix.nothingwidget.core.widget_state.launchWidgetWork
 import com.phoenix.nothingwidget.ui.components.PrimaryActionButton
 import com.phoenix.nothingwidget.ui.components.SecondaryActionButton
+import com.phoenix.nothingwidget.ui.components.BackButton
+import com.phoenix.nothingwidget.ui.data.ThemePreferences
 import com.phoenix.nothingwidget.ui.theme.AppTheme
 import com.phoenix.nothingwidget.ui.theme.NothingWidgetTheme
-import dev.personal.glyphlab.CompactButton
+import dev.personal.glyphlab.GlyphAnimationCatalog
 import dev.personal.glyphlab.GlyphPatterns
+import dev.personal.glyphlab.PatternStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -59,15 +67,22 @@ import kotlinx.coroutines.withContext
 class GlyphListEditActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
-        if (id == AppWidgetManager.INVALID_APPWIDGET_ID) {
+        val requested = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+        val id = requested.takeIf { it != AppWidgetManager.INVALID_APPWIDGET_ID }
+            ?: AppWidgetManager.getInstance(this)
+                .getAppWidgetIds(android.content.ComponentName(this, GlyphListReceiver::class.java))
+                .firstOrNull() ?: AppWidgetManager.INVALID_APPWIDGET_ID
+        val configuring = intent.action == AppWidgetManager.ACTION_APPWIDGET_CONFIGURE
+        if (configuring && id == AppWidgetManager.INVALID_APPWIDGET_ID) {
             finish()
             return
         }
-        setResult(RESULT_CANCELED, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
+        if (configuring) {
+            setResult(RESULT_CANCELED, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
+        }
         // One carousel only (it controls the one Glyph on the back). Cancelling the add-time configure
         // screen makes Android drop the new widget.
-        if (intent.action == AppWidgetManager.ACTION_APPWIDGET_CONFIGURE) {
+        if (configuring) {
             val others = AppWidgetManager.getInstance(this)
                 .getAppWidgetIds(android.content.ComponentName(this, GlyphListReceiver::class.java))
                 .count { it != id }
@@ -80,15 +95,20 @@ class GlyphListEditActivity : ComponentActivity() {
         val app = applicationContext
         val all = GlyphListWidget.allEntries(app)
         val allIds = all.map { it.id }.toSet()
+        val favoriteIds = PatternStore(app).favoriteGlyphIds().intersect(allIds)
         setContent {
-            NothingWidgetTheme {
+            val context = LocalContext.current
+            val themeMode by remember { ThemePreferences.themeModeFlow(context) }
+                .collectAsState(initial = ThemePreferences.initialThemeMode(context))
+            NothingWidgetTheme(themeMode = themeMode) {
                 val colors = AppTheme.colors
                 val initial = GlyphListWidget.chosen(app, id)?.filter { it in allIds }?.toSet()
                 var selected by remember { mutableStateOf(initial ?: allIds) }
                 var query by remember { mutableStateOf("") }
-                var showShuffle by remember { mutableStateOf(GlyphListWidget.showShuffle(app, id)) }
                 var everyMin by remember { mutableStateOf(GlyphListWidget.shuffleEveryMin(app, id)) }
-                var previewing by remember { mutableStateOf<GlyphPatterns.Entry?>(null) }
+                var showWhenLocked by remember { mutableStateOf(GlyphListWidget.showWhenLocked(app, id)) }
+                var activated by remember { mutableStateOf(GlyphListWidget.isActive(app, id)) }
+                var intervalMenuOpen by remember { mutableStateOf(false) }
                 val shown = remember(query) {
                     val q = query.trim()
                     if (q.isEmpty()) all else all.filter { it.title.contains(q, ignoreCase = true) }
@@ -103,14 +123,15 @@ class GlyphListEditActivity : ComponentActivity() {
                         .padding(top = 16.dp, bottom = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
+                    BackButton(onClick = { finish() })
                     Column {
                         Text(
-                            "Edit Glyph Carousel",
+                            "Glyph Carousel",
                             style = AppTheme.typography.section.copy(fontWeight = FontWeight.Bold),
                             color = colors.textPrimary,
                         )
                         Text(
-                            "Choose the Glyphs this widget switches between.",
+                            "Choose what to show on the home screen.",
                             style = AppTheme.typography.subtitle,
                             color = colors.textSecondary,
                         )
@@ -130,6 +151,17 @@ class GlyphListEditActivity : ComponentActivity() {
                             color = colors.textSecondary,
                             modifier = Modifier.weight(1f),
                         )
+                        if (favoriteIds.isNotEmpty()) {
+                            Text(
+                                "Favorites only",
+                                style = AppTheme.typography.subtitle,
+                                color = colors.primary,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable { selected = favoriteIds }
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                            )
+                        }
                         Text(
                             if (selected.size == all.size) "Clear all" else "Select all",
                             style = AppTheme.typography.subtitle,
@@ -158,90 +190,108 @@ class GlyphListEditActivity : ComponentActivity() {
                                 app = app,
                                 entry = entry,
                                 selected = on,
-                                onPreview = { previewing = entry },
                                 onToggle = { selected = if (on) selected - entry.id else selected + entry.id },
                             )
                         }
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         Text(
-                            "Show Shuffle button",
+                            "Auto-shuffle while active",
                             style = AppTheme.typography.cardTitle,
                             color = colors.textPrimary,
                             modifier = Modifier.weight(1f),
                         )
-                        Switch(checked = showShuffle, onCheckedChange = { showShuffle = it })
-                    }
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            "Auto-shuffle every",
-                            style = AppTheme.typography.subtitle,
-                            color = colors.textSecondary,
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            listOf(0, 5, 10, 15, 30, 60).forEach { m ->
-                                val on = everyMin == m
-                                val chip = RoundedCornerShape(10.dp)
-                                Text(
-                                    if (m == 0) "Off" else "$m min",
-                                    style = AppTheme.typography.subtitle,
-                                    color = if (on) colors.primary else colors.textSecondary,
-                                    modifier = Modifier
-                                        .clip(chip)
-                                        .border(1.dp, if (on) colors.primary else colors.cardBorder, chip)
-                                        .clickable { everyMin = m }
-                                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                                )
+                        Box {
+                            TextButton(onClick = { intervalMenuOpen = true }) {
+                                Text(if (everyMin == 0) "Off" else "$everyMin min")
+                            }
+                            DropdownMenu(
+                                expanded = intervalMenuOpen,
+                                onDismissRequest = { intervalMenuOpen = false },
+                            ) {
+                                listOf(0, 5, 10, 15, 30, 60).forEach { minutes ->
+                                    DropdownMenuItem(
+                                        text = { Text(if (minutes == 0) "Off" else "Every $minutes min") },
+                                        onClick = {
+                                            everyMin = minutes
+                                            intervalMenuOpen = false
+                                        },
+                                    )
+                                }
                             }
                         }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                "Show when locked",
+                                style = AppTheme.typography.cardTitle,
+                                color = colors.textPrimary,
+                            )
+                            Text(
+                                "Keep the rear Glyph on while the screen is off",
+                                style = AppTheme.typography.subtitle,
+                                color = colors.textSecondary,
+                            )
+                        }
+                        Switch(checked = showWhenLocked, onCheckedChange = { showWhenLocked = it })
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         SecondaryActionButton(
-                            text = "Default",
-                            onClick = { selected = allIds; showShuffle = true; everyMin = 0 },
+                            text = if (activated) "Deactivate" else "Activate",
+                            onClick = {
+                                if (id == AppWidgetManager.INVALID_APPWIDGET_ID) {
+                                    android.widget.Toast.makeText(app, "Add the Glyph Carousel to your home screen first.", android.widget.Toast.LENGTH_SHORT).show()
+                                    return@SecondaryActionButton
+                                }
+                                val wantActivate = !activated
+                                launchWidgetWork("GlyphListEdit") {
+                                    val error = if (wantActivate) {
+                                        val current = GlyphListWidget.currentId(app, id)
+                                        if (current == null) "No Glyph is available for this phone model."
+                                        else GlyphListWidget.activate(app, id, current)
+                                    } else {
+                                        GlyphListWidget.deactivate(app)
+                                        null
+                                    }
+                                    GlyphListWidget.refresh(app)
+                                    app.mainExecutor.execute {
+                                        if (error == null) activated = wantActivate
+                                        else android.widget.Toast.makeText(app, error, android.widget.Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                            },
                             modifier = Modifier.weight(1f),
                         )
                         PrimaryActionButton(
-                            text = "Apply",
+                            text = "Save",
                             enabled = selected.isNotEmpty(),
                             onClick = {
-                                // Everything selected = no filter, so Glyphs added later show up too.
-                                GlyphListWidget.saveChosen(app, id, if (selected.size == all.size) null else selected)
-                                GlyphListWidget.saveShuffle(app, id, showShuffle, everyMin)
-                                setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
-                                launchWidgetWork("GlyphListEdit") { GlyphListWidget.refresh(app) }
+                                val chosen = selected.takeUnless { it.size == all.size }
+                                val interval = everyMin
+                                val locked = showWhenLocked
+                                launchWidgetWork("GlyphListEdit") {
+                                    GlyphListWidget.saveSettings(app, id, chosen, interval, locked)
+                                    // Saving applies to a running Carousel but never turns one on.
+                                    if (GlyphListWidget.isActive(app, id)) {
+                                        GlyphListWidget.currentId(app, id)?.let { GlyphListWidget.activate(app, id, it) }
+                                    }
+                                    GlyphListWidget.refresh(app)
+                                }
+                                if (configuring) {
+                                    setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
+                                }
                                 finish()
                             },
                             modifier = Modifier.weight(1f),
                         )
                     }
-                }
-                previewing?.let { entry ->
-                    val on = entry.id in selected
-                    AlertDialog(
-                        onDismissRequest = { previewing = null },
-                        containerColor = colors.surface,
-                        title = { Text(entry.title, color = colors.textPrimary) },
-                        text = {
-                            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                GlyphThumb(app, entry.id, size = 220, px = 440)
-                            }
-                        },
-                        dismissButton = {
-                            CompactButton("Close", onClick = { previewing = null }, filled = false, modifier = Modifier.width(84.dp))
-                        },
-                        confirmButton = {
-                            CompactButton(
-                                text = if (on) "Selected" else "Select",
-                                onClick = {
-                                    selected = if (on) selected - entry.id else selected + entry.id
-                                    previewing = null
-                                },
-                                filled = !on,
-                                modifier = Modifier.width(96.dp),
-                            )
-                        },
-                    )
                 }
             }
         }
@@ -253,60 +303,44 @@ private fun GlyphEditRow(
     app: Context,
     entry: GlyphPatterns.Entry,
     selected: Boolean,
-    onPreview: () -> Unit,
     onToggle: () -> Unit,
 ) {
     val colors = AppTheme.colors
-    val shape = RoundedCornerShape(16.dp)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(shape)
+            .clip(RoundedCornerShape(14.dp))
             .background(colors.card)
-            .border(1.dp, if (selected) colors.primary else colors.cardBorder, shape)
-            .padding(10.dp),
+            .toggleable(value = selected, role = Role.Checkbox, onValueChange = { onToggle() })
+            .padding(horizontal = 12.dp, vertical = 6.dp),
     ) {
-        GlyphThumb(app, entry.id, size = 52, px = 120)
-        Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
-            Text(
-                entry.title,
-                style = AppTheme.typography.cardTitle.copy(fontWeight = FontWeight.Bold),
-                color = colors.textPrimary,
-                maxLines = 1,
-            )
-            Text(
-                if (selected) "In carousel" else "Not in carousel",
-                style = AppTheme.typography.subtitle,
-                color = colors.textMuted,
-            )
-        }
-        CompactButton("Preview", onClick = onPreview, filled = false, modifier = Modifier.width(76.dp))
-        Box(modifier = Modifier.width(8.dp))
-        CompactButton(
-            text = if (selected) "Selected" else "Select",
-            onClick = onToggle,
-            filled = selected,
-            modifier = Modifier.width(84.dp),
+        GlyphThumb(app, entry.id)
+        Text(
+            entry.title,
+            style = AppTheme.typography.cardTitle,
+            color = colors.textPrimary,
+            modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
         )
+        Checkbox(checked = selected, onCheckedChange = null)
     }
 }
 
-/** The Glyph as its 137-LED picture on black; built off the main thread. */
 @Composable
-private fun GlyphThumb(app: Context, glyphId: String, size: Int, px: Int) {
+private fun GlyphThumb(app: Context, glyphId: String) {
     val bitmap by produceState<ImageBitmap?>(null, glyphId) {
         value = withContext(Dispatchers.Default) {
-            GlyphPreviewWidget.draw(GlyphPatterns.build(glyphId, app), px).asImageBitmap()
+            runCatching { GlyphAnimationCatalog.previewPattern(app, glyphId) }
+                .getOrNull()?.let { GlyphPreviewWidget.draw(it, 96).asImageBitmap() }
         }
     }
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .size(size.dp)
+            .size(38.dp)
             .clip(RoundedCornerShape(12.dp))
             .background(Color(0xFF151515)),
     ) {
-        bitmap?.let { Image(it, contentDescription = null, modifier = Modifier.size((size - 6).dp)) }
+        bitmap?.let { Image(it, contentDescription = null, modifier = Modifier.size(32.dp)) }
     }
 }

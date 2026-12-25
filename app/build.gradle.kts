@@ -16,8 +16,8 @@ android {
         applicationId = "dev.personal.glyphlab"
         minSdk = 34
         targetSdk = 37
-        versionCode = 14
-        versionName = "0.4"
+        versionCode = 15
+        versionName = "0.5"
     }
 
     compileOptions {
@@ -56,17 +56,17 @@ android {
 dependencies {
     implementation(files("libs/glyph-matrix-sdk-2.0.aar"))
     implementation(platform("androidx.compose:compose-bom:2026.12.00"))
-    implementation("androidx.activity:activity-compose:1.13.0")
+    implementation("androidx.activity:activity-compose:1.13.1")
     // Fragment 1.3+ is required by lint for registerForActivityResult.
-    implementation("androidx.fragment:fragment-ktx:1.8.5")
+    implementation("androidx.fragment:fragment-ktx:1.9.2")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-core")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.ui:ui-tooling-preview")
-    implementation("androidx.core:core-ktx:1.19.1")
+    implementation("androidx.core:core-ktx:1.20.0")
     // Installs the packaged baseline profile before first launch (faster cold start, fewer jank frames).
-    implementation("androidx.profileinstaller:profileinstaller:1.4.0")
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
     implementation("androidx.datastore:datastore-preferences:1.3.0")
     implementation("androidx.work:work-runtime-ktx:2.12.0")
@@ -117,4 +117,50 @@ val downloadGlyphSdk = tasks.register("downloadGlyphSdk") {
     }
 }
 
-tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(downloadGlyphSdk) }
+// Bundle the release history from VERSION.md so the in-app screen never drifts from releases.
+abstract class GenerateReleaseHistory : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val versionFile: RegularFileProperty
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun generate() {
+        val content = versionFile.get().asFile.readText()
+        val separator = Regex("(?m)^---\\s*$").findAll(content).lastOrNull()
+        val history = if (separator != null) content.substring(separator.range.last + 1).trim() else ""
+        val escaped = history
+            .replace("\r\n", "\n")
+            .replace("\\", "\\\\")
+            .replace("\$", "\\\$")
+            .replace("\"", "\\\"")
+            .replace("\n", "\\n")
+        val source = buildString {
+            appendLine("package dev.personal.glyphlab")
+            appendLine()
+            appendLine("/** Generated from VERSION.md at build time. Do not edit. */")
+            appendLine("internal object ReleaseHistory {")
+            appendLine("    const val TEXT: String = \"$escaped\"")
+            appendLine("}")
+        }
+        val target = outputDir.get().file("dev/personal/glyphlab/ReleaseHistory.kt").asFile
+        target.parentFile.mkdirs()
+        target.writeText(source)
+    }
+}
+
+androidComponents.onVariants { variant ->
+    val taskName = "generate${variant.name.replaceFirstChar { it.uppercaseChar() }}ReleaseHistory"
+    val generateReleaseHistory = tasks.register<GenerateReleaseHistory>(taskName) {
+        description = "Generates the in-app release history from VERSION.md."
+        versionFile.set(rootProject.layout.projectDirectory.file("VERSION.md"))
+    }
+    checkNotNull(variant.sources.kotlin)
+        .addGeneratedSourceDirectory(generateReleaseHistory, GenerateReleaseHistory::outputDir)
+}
+
+tasks.matching { it.name == "preBuild" }.configureEach {
+    dependsOn(downloadGlyphSdk)
+}

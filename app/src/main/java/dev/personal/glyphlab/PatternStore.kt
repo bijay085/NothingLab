@@ -6,6 +6,7 @@ import android.content.Intent
 import androidx.core.content.edit
 import android.os.BatteryManager
 import android.os.Process
+import android.os.SystemClock
 import java.io.File
 import java.io.IOException
 import java.nio.ByteBuffer
@@ -38,10 +39,48 @@ class PatternStore(context: Context) {
             if (!GlyphAnimationCatalog.isAvailable(saved, phone3)) return "custom"
             return if (saved == "custom_animation" && !hasCustomAnimation()) "custom" else saved
         }
-        set(value) {
+        set(value) = synchronized(selectionLock) {
             require(GlyphPatterns.isSelectable(value))
+            // A running Carousel stays on and follows this selection.
             preferences.edit { putString(KEY_SELECTED, value) }
         }
+
+    /** Widget id of the Carousel currently owning the rear Glyph, if any. */
+    fun carouselOwner(): Int? = synchronized(selectionLock) {
+        preferences.getInt(KEY_CAROUSEL_OWNER, -1).takeIf { it != -1 }
+    }
+
+    fun carouselSession(widgetId: Int): Long? = synchronized(selectionLock) {
+        if (preferences.getInt(KEY_CAROUSEL_OWNER, -1) != widgetId) return@synchronized null
+        preferences.getLong(KEY_CAROUSEL_SESSION, 0).takeIf { it != 0L }
+    }
+
+    fun selectFromCarousel(widgetId: Int, glyphId: String): Boolean =
+        synchronized(selectionLock) {
+            val session = carouselSession(widgetId)
+            if (!GlyphPatterns.isSelectable(glyphId) || !GlyphAnimationCatalog.isAvailable(glyphId, phone3)) {
+                return@synchronized false
+            }
+            preferences.edit {
+                if (session == null) {
+                    putInt(KEY_CAROUSEL_OWNER, widgetId)
+                    putLong(KEY_CAROUSEL_SESSION, SystemClock.elapsedRealtimeNanos())
+                }
+                putString(KEY_SELECTED, glyphId)
+                putLong(KEY_CAROUSEL_REDISPLAY, SystemClock.elapsedRealtimeNanos())
+            }
+            true
+        }
+
+    fun releaseCarousel(widgetId: Int? = null) {
+        synchronized(selectionLock) {
+            if (widgetId != null && carouselSession(widgetId) == null) return
+            preferences.edit {
+                remove(KEY_CAROUSEL_OWNER)
+                remove(KEY_CAROUSEL_SESSION)
+            }
+        }
+    }
 
     /** Which Glyph Matrix to drive: [MODEL_AUTO] (detect), [MODEL_PHONE3] or [MODEL_4A_PRO]. */
     var glyphMatrixModel: String
@@ -58,8 +97,17 @@ class PatternStore(context: Context) {
     fun custom(): PixelPattern = PixelPattern.decode(preferences.getString(KEY_CUSTOM, null))
         ?: PixelPattern.blank()
 
-    fun saveCustom(pattern: PixelPattern) {
-        preferences.edit { putString(KEY_CUSTOM, pattern.encode()).putString(KEY_SELECTED, "custom") }
+    fun saveCustom(pattern: PixelPattern) = synchronized(selectionLock) {
+        val previous = preferences.getString(KEY_SELECTED, null)
+        preferences.edit {
+            if (previous != null && previous != "custom" && pattern.encode() == PixelPattern.blank().encode()) {
+                putString(KEY_LAST_SELECTED, previous)
+            }
+            remove(KEY_CAROUSEL_OWNER)
+            remove(KEY_CAROUSEL_SESSION)
+            putString(KEY_CUSTOM, pattern.encode())
+            putString(KEY_SELECTED, "custom")
+        }
     }
 
     /*
@@ -153,10 +201,12 @@ class PatternStore(context: Context) {
         val entry = requireNotNull(readPersonalAnimation(id)) { "Saved Glyph could not be found." }
         require(entry.phone3 == phone3) { "This Glyph is for a different phone model." }
         check(personalAnimationExists(id)) { "Saved Glyph file could not be found." }
-        preferences.edit {
-            putString(KEY_PERSONAL_ANIMATION, id)
-            putBoolean(KEY_PERSONAL_PHONE3, entry.phone3)
-            putString(KEY_SELECTED, "custom_animation")
+        synchronized(selectionLock) {
+            preferences.edit {
+                putString(KEY_PERSONAL_ANIMATION, id)
+                putBoolean(KEY_PERSONAL_PHONE3, entry.phone3)
+                putString(KEY_SELECTED, "custom_animation")
+            }
         }
         entry
     }
@@ -268,7 +318,20 @@ class PatternStore(context: Context) {
 
     /** Whether alerts for a notification Glyph (e.g. "gmail_notification") are on. On by default. */
     fun notificationAlertsEnabled(id: String): Boolean =
-        id in GlyphPatterns.notificationIds && preferences.getBoolean(alertsKey(id), true)
+        if (id in GlyphPatterns.notificationIds) preferences.getBoolean(alertsKey(id), true)
+        else id in appGlyphs().values
+
+    /** Apps the user gave their own Glyph: package name to Glyph id. */
+    fun appGlyphs(): Map<String, String> =
+        preferences.getStringSet(KEY_APP_GLYPHS, emptySet()).orEmpty()
+            .associate { it.substringBefore('|') to it.substringAfter('|') }
+
+    /** Gives [packageName] the Glyph [id], or takes it away when [id] is null. */
+    fun setAppGlyph(packageName: String, id: String?) {
+        val next = appGlyphs().toMutableMap()
+        if (id == null) next.remove(packageName) else next[packageName] = id
+        preferences.edit { putStringSet(KEY_APP_GLYPHS, next.map { "${it.key}|${it.value}" }.toSet()) }
+    }
 
     fun setNotificationAlertsEnabled(id: String, enabled: Boolean) {
         if (id !in GlyphPatterns.notificationIds) return
@@ -374,6 +437,7 @@ class PatternStore(context: Context) {
         now: Long = System.currentTimeMillis(),
         excluded: Set<String> = emptySet(),
     ): String? {
+        if (inTriggerQuietHours(now)) return null
         val clock = Calendar.getInstance().apply { timeInMillis = now }
         val minutes = clock.get(Calendar.HOUR_OF_DAY) * 60 + clock.get(Calendar.MINUTE)
         val today = (clock.get(Calendar.DAY_OF_WEEK) + 5) % 7 // Calendar: Sunday = 1 -> Monday = 0
@@ -390,9 +454,11 @@ class PatternStore(context: Context) {
      * alarm on an off day just finds nothing to change.
      */
     fun nextTriggerChangeAt(now: Long = System.currentTimeMillis()): Long? {
-        val edges = SCHEDULED_TRIGGERS.keys.filter { triggerEnabled(it) && GlyphAnimationCatalog.isAvailable(it, phone3) }
+        val windows = SCHEDULED_TRIGGERS.keys
+            .filter { triggerEnabled(it) && GlyphAnimationCatalog.isAvailable(it, phone3) }
             .flatMap { parseWindows(triggerSetting(it)) }
-            .flatMap { (start, end) -> listOf(start, end) }
+        val quiet = if (windows.isEmpty()) emptyList() else parseWindows(triggerQuietHours.orEmpty())
+        val edges = (windows + quiet).flatMap { (start, end) -> listOf(start, end) }
         if (edges.isEmpty()) return null
         val at = Calendar.getInstance().apply { timeInMillis = now }
         val nowMinutes = at.get(Calendar.HOUR_OF_DAY) * 60 + at.get(Calendar.MINUTE)
@@ -408,12 +474,30 @@ class PatternStore(context: Context) {
      * themselves avoid a sticky-broadcast IPC per check.
      */
     fun chargingTriggerActive(batteryState: Intent?): Boolean {
-        if (!triggerEnabled(CHARGING_TRIGGER) || batteryState == null) return false
+        if (!triggerEnabled(CHARGING_TRIGGER) || batteryState == null || inTriggerQuietHours()) return false
         val plugged = batteryState.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0)
         val status = batteryState.getIntExtra(BatteryManager.EXTRA_STATUS, BatteryManager.BATTERY_STATUS_UNKNOWN)
         return plugged != 0 && status == BatteryManager.BATTERY_STATUS_CHARGING &&
             batteryPercent(batteryState) < chargingLimit
     }
+
+    /** "HH:mm-HH:mm" during which no trigger Glyph shows, or null when off. Notifications ignore it. */
+    var triggerQuietHours: String?
+        get() = preferences.getString(KEY_TRIGGER_QUIET, null)
+        set(value) { preferences.edit { putString(KEY_TRIGGER_QUIET, value) } }
+
+    private fun inTriggerQuietHours(now: Long = System.currentTimeMillis()): Boolean {
+        val window = triggerQuietHours ?: return false
+        val clock = Calendar.getInstance().apply { timeInMillis = now }
+        val minutes = clock.get(Calendar.HOUR_OF_DAY) * 60 + clock.get(Calendar.MINUTE)
+        val today = (clock.get(Calendar.DAY_OF_WEEK) + 5) % 7
+        return windowsActive(window, ALL_DAYS, minutes, today)
+    }
+
+    /** The Glyph that was showing before it was last switched off. */
+    val lastSelectedId: String? get() = preferences.getString(KEY_LAST_SELECTED, null)
+
+    val isGlyphOff: Boolean get() = selectedId == "custom" && custom().encode() == PixelPattern.blank().encode()
 
     /** Chosen Phone (3) animation variant for a notification/trigger slot, or null = default. */
     fun variantKey(id: String): String? = preferences.getString(KEY_VARIANT_PREFIX + id, null)
@@ -458,6 +542,13 @@ class PatternStore(context: Context) {
 
     companion object {
         const val KEY_SELECTED = "selected_pattern"
+        const val KEY_APP_GLYPHS = "app_glyphs"
+        const val KEY_TRIGGER_QUIET = "trigger_quiet_hours"
+        const val KEY_LAST_SELECTED = "last_selected_pattern"
+        const val KEY_CAROUSEL_REDISPLAY = "carousel_redisplay"
+        const val KEY_CAROUSEL_OWNER = "carousel_owner"
+        const val KEY_CAROUSEL_SESSION = "carousel_session"
+        private val selectionLock = Any()
         const val KEY_CUSTOM = "custom_pattern"
         const val KEY_BRIGHTNESS = "brightness_pct"
         const val KEY_MATRIX_MODEL = "glyph_matrix_model"

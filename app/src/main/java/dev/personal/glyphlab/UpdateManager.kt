@@ -7,6 +7,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import androidx.core.content.FileProvider
+import androidx.core.content.edit
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -26,6 +27,14 @@ internal data class AvailableUpdate(
     val apkUrl: String,
 )
 
+internal enum class UpdateCheckStatus {
+    Idle,
+    Checking,
+    UpToDate,
+    UpdateAvailable,
+    Failed,
+}
+
 /**
  * Owns the update flow outside the Activity: release checks, verified APK download progress and
  * install intent. State survives rotation and does not leak the old Activity.
@@ -34,6 +43,7 @@ object UpdateManager {
     private const val TAG = "UpdateManager"
     private const val UPDATE_APK_PREFIX = "NothingLab-"
     private const val STALE_UPDATE_APK_MS = 60L * 60L * 1000L
+    private const val CHECK_INTERVAL_MS = 30L * 60L * 1000L
 
     private val lock = Any()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -44,14 +54,23 @@ object UpdateManager {
     internal val availableUpdate: StateFlow<AvailableUpdate?> = _availableUpdate.asStateFlow()
     private val _checking = MutableStateFlow(false)
     val checking: StateFlow<Boolean> = _checking.asStateFlow()
+    private val _checkStatus = MutableStateFlow(UpdateCheckStatus.Idle)
+    internal val checkStatus: StateFlow<UpdateCheckStatus> = _checkStatus.asStateFlow()
 
     private var currentJobId = 0
     private var cancelRequested = false
 
     /** Fetches the latest GitHub release and publishes it when it is newer than the installed app. */
-    fun check(context: Context) {
+    fun check(context: Context, force: Boolean = false) {
         if (_checking.value) return
+        val prefs = UpdateCheckWorker.prefs(context)
+        val now = System.currentTimeMillis()
+        val hasResult = _checkStatus.value == UpdateCheckStatus.UpToDate ||
+            _checkStatus.value == UpdateCheckStatus.UpdateAvailable
+        if (!force && hasResult && now - prefs.getLong(UpdateCheckWorker.KEY_LAST_CHECK, 0L) < CHECK_INTERVAL_MS) return
+        prefs.edit { putLong(UpdateCheckWorker.KEY_LAST_CHECK, now) }
         _checking.value = true
+        _checkStatus.value = UpdateCheckStatus.Checking
         val appContext = context.applicationContext
         scope.launch {
             try {
@@ -64,7 +83,8 @@ object UpdateManager {
                     Log.w(TAG, "Could not read installed version", e)
                     ""
                 }
-                _availableUpdate.value = if (isVersionNewer(installed, latest.version)) {
+                val hasUpdate = isVersionNewer(installed, latest.version)
+                _availableUpdate.value = if (hasUpdate) {
                     AvailableUpdate(
                         version = latest.version,
                         notes = latest.notes.ifBlank { null },
@@ -73,11 +93,17 @@ object UpdateManager {
                 } else {
                     null
                 }
+                _checkStatus.value = if (hasUpdate) {
+                    UpdateCheckStatus.UpdateAvailable
+                } else {
+                    UpdateCheckStatus.UpToDate
+                }
             } catch (e: java.util.concurrent.CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.w(TAG, "Could not check for updates", e)
                 _availableUpdate.value = null
+                _checkStatus.value = UpdateCheckStatus.Failed
             } finally {
                 _checking.value = false
             }

@@ -26,7 +26,11 @@ class GlyphNotificationService : NotificationListenerService() {
 
     /** Last trigger time per Glyph, including when multiple packages map to it. */
     private val lastTriggerAt = HashMap<String, Long>()
-    private val postedKeys = HashSet<String>()
+    /** Recent eligible notification keys, bounded so a long-lived listener cannot grow forever. */
+    private val postedKeys = object : LinkedHashMap<String, Boolean>(64, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Boolean>?): Boolean =
+            size > MAX_POSTED_KEYS
+    }
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val mediaControllers = HashMap<MediaSession.Token, MediaController>()
@@ -64,10 +68,12 @@ class GlyphNotificationService : NotificationListenerService() {
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification, rankingMap: RankingMap?) {
-        val glyphId = TARGETS[sbn.packageName] ?: return
-        val update = !postedKeys.add(sbn.key)
-        if (update && sbn.notification.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0) return
+        val glyphId = glyphFor(sbn.packageName) ?: return
+        val isUpdate = sbn.key in postedKeys
+        val onlyAlertOnce = sbn.notification.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0
+        if (isUpdate && onlyAlertOnce) return
         if (!canAlert(sbn, rankingMap)) return
+        postedKeys[sbn.key] = true
         val now = SystemClock.elapsedRealtime()
         val last = lastTriggerAt[glyphId]
         if (last != null && now - last < BURST_WINDOW_MS && patternStore.activeNotificationId() == glyphId) return
@@ -81,13 +87,13 @@ class GlyphNotificationService : NotificationListenerService() {
      * stop it instead of playing out the full length. App-side cancels (edits, re-posts) don't count.
      */
     override fun onNotificationRemoved(sbn: StatusBarNotification, rankingMap: RankingMap?, reason: Int) {
-        val glyphId = TARGETS[sbn.packageName] ?: return
+        val glyphId = glyphFor(sbn.packageName) ?: return
         postedKeys.remove(sbn.key)
         if (reason != REASON_CLICK && reason != REASON_CANCEL && reason != REASON_CANCEL_ALL) return
         if (patternStore.activeNotificationId() != glyphId) return
         val stillShowing = runCatching {
             activeNotifications.any {
-                it.key != sbn.key && TARGETS[it.packageName] == glyphId && canAlert(it, rankingMap)
+                it.key != sbn.key && glyphFor(it.packageName) == glyphId && canAlert(it, rankingMap)
             }
         }.getOrNull() ?: return
         if (!stillShowing) {
@@ -95,6 +101,10 @@ class GlyphNotificationService : NotificationListenerService() {
             GlyphStatusWidget.refresh(applicationContext)
         }
     }
+
+    /** The user's own choice for an app wins over the built-in one. */
+    private fun glyphFor(packageName: String): String? =
+        patternStore.appGlyphs()[packageName] ?: TARGETS[packageName]
 
     /** Watches media session changes so the Media widget stays current instead of polling. */
     private fun listenForMediaSessions() {
@@ -161,6 +171,7 @@ class GlyphNotificationService : NotificationListenerService() {
 
     private companion object {
         const val BURST_WINDOW_MS = 1_500L
+        const val MAX_POSTED_KEYS = 256
 
         /** App package -> its notification Glyph id (an id in [GlyphPatterns.notificationIds]). */
         val TARGETS: Map<String, String> = mapOf(

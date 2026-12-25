@@ -7,6 +7,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import android.app.Activity
+import android.app.AlarmManager
 import android.content.ActivityNotFoundException
 import android.content.ContextWrapper
 import android.content.Intent
@@ -63,11 +64,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -114,7 +118,8 @@ internal fun GlobalSettingsScreen(
     availableUpdateVersion: String?,
     availableUpdateNotes: String?,
     isCheckingForUpdate: Boolean,
-    onCheckForUpdates: () -> Unit,
+    updateCheckStatus: UpdateCheckStatus,
+    onCheckForUpdates: (Boolean) -> Unit,
     onInstallUpdate: () -> Unit,
     updateProgress: UpdateProgress,
     onCancelUpdate: () -> Unit,
@@ -129,6 +134,10 @@ internal fun GlobalSettingsScreen(
     val colors = AppTheme.colors
     val glyphStore = remember { PatternStore(context) }
     var matrixModel by remember { mutableStateOf(glyphStore.glyphMatrixModel) }
+    var glyphBrightness by remember { mutableIntStateOf(glyphStore.brightness) }
+    var exactAlarmsAllowed by remember {
+        mutableStateOf(context.getSystemService(AlarmManager::class.java)?.canScheduleExactAlarms() == true)
+    }
     val temperatureUnit by SettingsRepository.temperatureUnitFlow(context)
         .collectAsState(initial = TemperatureUnit.CELSIUS)
     var locationGranted by remember {
@@ -139,16 +148,34 @@ internal fun GlobalSettingsScreen(
     }
     LifecycleResumeEffect(Unit) {
         locationGranted = WeatherLocationHelper.hasLocationPermission(context)
+        exactAlarmsAllowed = context.getSystemService(AlarmManager::class.java)?.canScheduleExactAlarms() == true
         onPauseOrDispose { }
     }
     var showReleaseNotes by remember(availableUpdateVersion) { mutableStateOf(false) }
+    var showReleaseHistory by remember { mutableStateOf(false) }
+    var manualUpdateCheck by remember { mutableStateOf(false) }
+    LaunchedEffect(updateCheckStatus, manualUpdateCheck) {
+        if (manualUpdateCheck && updateCheckStatus != UpdateCheckStatus.Checking &&
+            updateCheckStatus != UpdateCheckStatus.Idle
+        ) {
+            kotlinx.coroutines.delay(2_200)
+            val message = when (updateCheckStatus) {
+                UpdateCheckStatus.UpdateAvailable -> "New version $availableUpdateVersion is available."
+                UpdateCheckStatus.UpToDate -> "You’re already on the latest version."
+                UpdateCheckStatus.Failed -> "Couldn’t check for updates. Try again."
+                else -> null
+            }
+            if (message != null) Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            manualUpdateCheck = false
+        }
+    }
     val version = remember {
         context.packageManager.getPackageInfo(
             context.packageName,
             android.content.pm.PackageManager.PackageInfoFlags.of(0),
         ).versionName ?: "unknown"
     }
-    LaunchedEffect(Unit) { onCheckForUpdates() }
+    LaunchedEffect(Unit) { onCheckForUpdates(false) }
 
     // Backup: both run off the main thread; the message is shown only after the file work really finished.
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
@@ -216,32 +243,19 @@ internal fun GlobalSettingsScreen(
                         )
                     }
                 }
-                SettingsGroup("Glyph access") {
+                SettingsGroup("Wallpaper") {
                     SettingsRow(
-                        title = "Glyph interface",
-                        status = when (glyphEnabled) {
-                            true -> "ENABLED" to true
-                            false -> "OFF" to false
-                            null -> "UNKNOWN" to false
-                        },
-                        onClick = onOpenGlyphSettings,
-                        trailing = { SettingsAction("Open") },
+                        title = "Keep running while locked",
+                        trailing = { SettingsSwitch(wallpaperKeepRunningWhenLocked, onWallpaperKeepRunningChanged) },
                     )
                     SettingsRow(
-                        title = "Always-on Glyph Toy",
-                        status = when (alwaysOnActive) {
-                            true -> "ON" to true
-                            false -> "OFF" to false
-                            null -> "UNKNOWN" to false
-                        },
-                        onClick = onOpenToySettings,
-                        trailing = { SettingsAction("Open") },
+                        title = "Wallpaper sound",
+                        trailing = { SettingsSwitch(wallpaperSoundEnabled, onWallpaperSoundChanged) },
                     )
                     SettingsRow(
-                        title = "Notification access",
-                        status = (if (notificationAccessEnabled) "ALLOWED" else "OFF") to notificationAccessEnabled,
-                        onClick = onOpenNotificationSettings,
-                        trailing = { SettingsAction("Open") },
+                        title = "Sound while locked",
+                        subtitle = "Only applies when wallpaper sound is on",
+                        trailing = { SettingsSwitch(wallpaperSoundWhileLocked, onWallpaperSoundWhileLockedChanged) },
                     )
                 }
                 SettingsGroup("Weather") {
@@ -258,27 +272,6 @@ internal fun GlobalSettingsScreen(
                             },
                             isSelected = temperatureUnit == unit,
                             trailing = { SettingsRadio(temperatureUnit == unit) },
-                        )
-                    }
-                    SettingsRow(
-                        title = "Location access",
-                        status = (if (locationGranted) "ALLOWED" else "OFF") to locationGranted,
-                        onClick = if (locationGranted) null else requestLocationPermission,
-                        trailing = if (locationGranted) null else ({ SettingsAction("Allow") }),
-                    )
-                    if (!locationGranted) {
-                        SettingsRow(
-                            title = "App settings",
-                            subtitle = "Manage location permission in system settings",
-                            onClick = {
-                                context.startActivity(
-                                    Intent(
-                                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                        Uri.fromParts("package", context.packageName, null),
-                                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                                )
-                            },
-                            trailing = { SettingsAction("Open") },
                         )
                     }
                 }
@@ -301,7 +294,7 @@ internal fun GlobalSettingsScreen(
                     ).forEach { (value, label) ->
                         SettingsRow(
                             title = label,
-                            subtitle = "Restart Nothing Lab after changing the model.",
+                            subtitle = if (value == PatternStore.MODEL_AUTO) "Restart Nothing Lab after changing the model." else null,
                             onClick = {
                                 if (matrixModel != value) {
                                     glyphStore.glyphMatrixModel = value
@@ -313,20 +306,86 @@ internal fun GlobalSettingsScreen(
                             trailing = { SettingsRadio(matrixModel == value) },
                         )
                     }
+                    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+                        Text(
+                            "Glyph brightness • $glyphBrightness%",
+                            style = AppTheme.typography.section,
+                            color = colors.textPrimary,
+                        )
+                        Slider(
+                            value = glyphBrightness.toFloat(),
+                            onValueChange = { glyphBrightness = it.toInt().coerceIn(1, 100) },
+                            onValueChangeFinished = {
+                                if (glyphStore.brightness != glyphBrightness) {
+                                    glyphStore.brightness = glyphBrightness
+                                }
+                            },
+                            valueRange = 1f..100f,
+                            colors = SliderDefaults.colors(
+                                thumbColor = colors.primary,
+                                activeTrackColor = colors.primary,
+                                inactiveTrackColor = colors.cardBorder,
+                            ),
+                        )
+                    }
                 }
-                SettingsGroup("Wallpaper") {
+                SettingsGroup("Access") {
                     SettingsRow(
-                        title = "Keep running while locked",
-                        trailing = { SettingsSwitch(wallpaperKeepRunningWhenLocked, onWallpaperKeepRunningChanged) },
+                        title = "Glyph interface",
+                        subtitle = "Glyph Matrix",
+                        status = when (glyphEnabled) {
+                            true -> "On" to true
+                            false -> "Off" to false
+                            null -> "Unknown" to false
+                        },
+                        onClick = onOpenGlyphSettings,
                     )
                     SettingsRow(
-                        title = "Wallpaper sound",
-                        trailing = { SettingsSwitch(wallpaperSoundEnabled, onWallpaperSoundChanged) },
+                        title = "Always-on Glyph Toy",
+                        subtitle = "Glyph Matrix",
+                        status = when (alwaysOnActive) {
+                            true -> "On" to true
+                            false -> "Off" to false
+                            null -> "Unknown" to false
+                        },
+                        onClick = onOpenToySettings,
                     )
                     SettingsRow(
-                        title = "Sound while locked",
-                        subtitle = "Only applies when wallpaper sound is on",
-                        trailing = { SettingsSwitch(wallpaperSoundWhileLocked, onWallpaperSoundWhileLockedChanged) },
+                        title = "Notification access",
+                        subtitle = "Glyph notifications",
+                        status = (if (notificationAccessEnabled) "On" else "Off") to notificationAccessEnabled,
+                        onClick = onOpenNotificationSettings,
+                    )
+                    SettingsRow(
+                        title = "Location access",
+                        subtitle = if (locationGranted) "Weather · App info → Permissions" else "Weather · Tap to allow",
+                        status = (if (locationGranted) "On" else "Off") to locationGranted,
+                        onClick = if (locationGranted) {
+                            {
+                                context.startActivity(
+                                    Intent(
+                                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                        Uri.fromParts("package", context.packageName, null),
+                                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                )
+                                Toast.makeText(context, "Open Permissions, then Location.", Toast.LENGTH_SHORT).show()
+                            }
+                        } else requestLocationPermission,
+                    )
+                    SettingsRow(
+                        title = "Exact completion alarm",
+                        subtitle = "Focus Session",
+                        status = (if (exactAlarmsAllowed) "On" else "Off") to exactAlarmsAllowed,
+                        onClick = {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(
+                                        Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                                        Uri.fromParts("package", context.packageName, null),
+                                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                )
+                            }
+                        },
                     )
                 }
                 SettingsGroup("Backup") {
@@ -346,10 +405,13 @@ internal fun GlobalSettingsScreen(
                 SettingsGroup("About") {
                     SettingsRow(
                         title = "Version",
-                        subtitle = when {
-                            isCheckingForUpdate -> "Checking for updates…"
-                            availableUpdateVersion != null -> "Version $availableUpdateVersion is available"
-                            else -> "You’re up to date"
+                        subtitle = if (isCheckingForUpdate) "Checking for updates…" else null,
+                        onClick = if (isCheckingForUpdate) null else {
+                            {
+                                manualUpdateCheck = true
+                                onCheckForUpdates(true)
+                                Toast.makeText(context, "Checking for a new version…", Toast.LENGTH_SHORT).show()
+                            }
                         },
                         trailing = { SettingsValue("v$version") },
                     )
@@ -407,17 +469,8 @@ internal fun GlobalSettingsScreen(
                                 )
                             }
                         }
-                    } else if (!isCheckingForUpdate) {
-                        SettingsRow(
-                            title = "Check for updates",
-                            onClick = onCheckForUpdates,
-                            trailing = { SettingsAction("Check") },
-                        )
                     }
-                }
-                FeedbackGroup()
-                if (availableUpdateVersion != null && availableUpdateNotes != null) {
-                    SettingsGroup("Release notes") {
+                    if (availableUpdateVersion != null && availableUpdateNotes != null) {
                         SettingsRow(
                             title = "What's new in $availableUpdateVersion",
                             onClick = { showReleaseNotes = !showReleaseNotes },
@@ -432,9 +485,53 @@ internal fun GlobalSettingsScreen(
                             )
                         }
                     }
+                    SettingsRow(
+                        title = "Release history",
+                        subtitle = "What changed in each version",
+                        onClick = { showReleaseHistory = true },
+                        trailing = { SettingsAction("View") },
+                    )
+                }
+                FeedbackGroup()
+
+            }
+        }
+
+    if (showReleaseHistory) {
+        Dialog(
+            onDismissRequest = { showReleaseHistory = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(colors.background)
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .imePadding(),
+            ) {
+                BackButton(
+                    onClick = { showReleaseHistory = false },
+                    modifier = Modifier.padding(start = 18.dp),
+                )
+                Text(
+                    "Release history",
+                    style = AppTheme.typography.title,
+                    color = colors.textPrimary,
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
+                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 18.dp)
+                        .padding(bottom = 24.dp),
+                ) {
+                    ReleaseHistoryContent(ReleaseHistory.TEXT)
                 }
             }
         }
+    }
 }
 
 /**
@@ -558,6 +655,131 @@ private fun FeedbackGroup() {
     }
 }
 
+private data class ReleaseGroup(
+    val title: String,
+    val items: List<String>,
+)
+
+private data class ReleaseSection(
+    val version: String,
+    val date: String,
+    val groups: List<ReleaseGroup>,
+)
+
+private class ReleaseSectionDraft(
+    val version: String,
+    val date: String,
+) {
+    val groups = mutableListOf<ReleaseGroup>()
+    var currentGroupTitle: String? = null
+    val currentItems = mutableListOf<String>()
+
+    fun finishGroup() {
+        val title = currentGroupTitle
+        if (title != null && currentItems.isNotEmpty()) {
+            groups += ReleaseGroup(title, currentItems.toList())
+        }
+        currentItems.clear()
+    }
+
+    fun finish(): ReleaseSection {
+        finishGroup()
+        return ReleaseSection(version, date, groups.toList())
+    }
+}
+
+@Composable
+private fun ReleaseHistoryContent(markdown: String) {
+    val colors = AppTheme.colors
+    val sections = remember(markdown) { parseReleaseSections(markdown) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        sections.forEach { section ->
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(colors.surface)
+                    .border(1.dp, colors.divider, RoundedCornerShape(20.dp))
+                    .padding(horizontal = 16.dp, vertical = 15.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = "Version ${section.version}",
+                        style = AppTheme.typography.cardTitle,
+                        color = colors.textPrimary,
+                    )
+                    Text(
+                        text = section.date,
+                        style = AppTheme.typography.tag,
+                        color = colors.textMuted,
+                    )
+                }
+
+                section.groups.forEach { group ->
+                    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Text(
+                            text = group.title,
+                            style = AppTheme.typography.tag,
+                            color = colors.accent,
+                        )
+                        group.items.forEach { item ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.Top,
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .padding(top = 6.dp, end = 10.dp)
+                                        .size(5.dp)
+                                        .clip(RoundedCornerShape(50))
+                                        .background(colors.accent),
+                                )
+                                Text(
+                                    text = item,
+                                    style = AppTheme.typography.category,
+                                    color = colors.textSecondary,
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun parseReleaseSections(markdown: String): List<ReleaseSection> {
+    val header = Regex("""^\[?([0-9]+(?:\.[0-9]+)+)]?\s*-\s*(.+)$""")
+    val drafts = mutableListOf<ReleaseSectionDraft>()
+    var current: ReleaseSectionDraft? = null
+
+    markdown.lines().map { it.trim() }.filter { it.isNotEmpty() }.forEach { line ->
+        val cleanLine = line.trimStart('#', ' ').trim()
+        val match = header.matchEntire(cleanLine)
+        if (match != null) {
+            current?.let { drafts += it }
+            current = ReleaseSectionDraft(match.groupValues[1], match.groupValues[2])
+        } else {
+            val section = current ?: return@forEach
+            if (cleanLine.startsWith("- ") || cleanLine.startsWith("* ") || cleanLine.startsWith("• ")) {
+                section.currentItems += cleanLine.drop(2).trim()
+            } else {
+                section.finishGroup()
+                section.currentGroupTitle = cleanLine
+            }
+        }
+    }
+    current?.let { drafts += it }
+    return drafts.map { it.finish() }
+}
+
 /** GitHub release notes are markdown; show headings as plain lines and "- " items as bullets. */
 private fun releaseNotesText(markdown: String): String =
     markdown.lines()
@@ -622,41 +844,41 @@ private fun SettingsRow(
                     Modifier
                 },
             )
-            .heightIn(min = 56.dp)
-            .padding(vertical = 8.dp),
+            .heightIn(min = if (subtitle == null) 44.dp else 60.dp)
+            .padding(vertical = if (subtitle == null) 0.dp else 7.dp),
     ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(title, style = AppTheme.typography.subtitle.copy(fontWeight = FontWeight.Medium), color = colors.textPrimary)
-            if (status != null) {
-                StatusBadge(status.first, status.second)
-            } else if (subtitle != null) {
+            if (subtitle != null) {
                 Text(subtitle, style = AppTheme.typography.category, color = colors.textSecondary)
             }
         }
         if (trailing != null) {
             Spacer(Modifier.width(12.dp))
             trailing()
+        } else if (status != null) {
+            Spacer(Modifier.width(12.dp))
+            val statusColor = if (status.second) {
+                if (colors.isDark) androidx.compose.ui.graphics.Color(0xFF83D9A9)
+                else androidx.compose.ui.graphics.Color(0xFF167A45)
+            } else colors.alert
+            val statusBackground = if (status.second) {
+                if (colors.isDark) androidx.compose.ui.graphics.Color(0xFF193C2C)
+                else androidx.compose.ui.graphics.Color(0xFFDDF5E7)
+            } else colors.alert.copy(alpha = 0.1f)
+            val statusShape = RoundedCornerShape(8.dp)
+            Text(
+                status.first,
+                style = AppTheme.typography.category.copy(fontWeight = FontWeight.SemiBold),
+                color = statusColor,
+                modifier = Modifier
+                    .clip(statusShape)
+                    .background(statusBackground)
+                    .border(1.dp, statusColor.copy(alpha = 0.25f), statusShape)
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
+            )
         }
     }
-}
-
-@Composable
-private fun StatusBadge(label: String, positive: Boolean) {
-    val good = androidx.compose.ui.graphics.Color(0xFF167A45)
-    val goodSurface = androidx.compose.ui.graphics.Color(0xFFDDF5E7)
-    val bad = AppTheme.colors.alert
-    val badSurface = androidx.compose.ui.graphics.Color(0xFFFFE7E7)
-    val shape = RoundedCornerShape(4.dp)
-    Text(
-        text = label,
-        style = AppTheme.typography.category.copy(fontWeight = FontWeight.Bold),
-        color = if (positive) good else bad,
-        modifier = Modifier
-            .clip(shape)
-            .background(if (positive) goodSurface else badSurface)
-            .border(1.dp, if (positive) good.copy(alpha = 0.25f) else bad.copy(alpha = 0.25f), shape)
-            .padding(horizontal = 7.dp, vertical = 2.dp),
-    )
 }
 
 @Composable
@@ -673,6 +895,7 @@ private fun SettingsAction(text: String) {
 private fun SettingsSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
     val colors = AppTheme.colors
     Switch(
+        modifier = Modifier.height(44.dp),
         checked = checked,
         onCheckedChange = onChange,
         colors = SwitchDefaults.colors(

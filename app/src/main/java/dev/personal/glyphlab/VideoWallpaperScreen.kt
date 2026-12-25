@@ -158,7 +158,7 @@ fun VideoWallpaperScreen(
             top = dimensions.medium,
             bottom = dimensions.large * 2 + FloatingBarInset.value,
         ),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (wallpaperApplied) item(key = "active") {
             LibraryRow(

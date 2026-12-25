@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -30,12 +31,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import com.phoenix.nothingwidget.ui.components.PrimaryActionButton
 import com.phoenix.nothingwidget.ui.components.SecondaryActionButton
+import com.phoenix.nothingwidget.ui.data.ThemePreferences
 import com.phoenix.nothingwidget.ui.theme.AppTheme
 import com.phoenix.nothingwidget.ui.theme.NothingWidgetTheme
 import kotlinx.coroutines.Dispatchers
@@ -81,7 +84,10 @@ class TapAppActivity : ComponentActivity() {
         setResult(RESULT_CANCELED, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
         val app = applicationContext
         setContent {
-            NothingWidgetTheme {
+            val context = LocalContext.current
+            val themeMode by remember { ThemePreferences.themeModeFlow(context) }
+                .collectAsState(initial = ThemePreferences.initialThemeMode(context))
+            NothingWidgetTheme(themeMode = themeMode) {
                 val colors = AppTheme.colors
                 var chosen by remember { mutableStateOf(TapApp.get(app, id)) }
                 var query by remember { mutableStateOf("") }

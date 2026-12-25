@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="glyph_library"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_glyphs"
+        android:shortcutShortLabel="@string/shortcut_glyphs_short"
+        android:shortcutLongLabel="@string/shortcut_glyphs_long">
+        <intent
+            android:action="dev.personal.glyphlab.action.OPEN_GLYPHS"
+            android:targetPackage="dev.personal.glyphlab"
+            android:targetClass="dev.personal.glyphlab.NothingLabActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="wallpapers"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_wallpapers"
+        android:shortcutShortLabel="@string/shortcut_wallpapers_short"
+        android:shortcutLongLabel="@string/shortcut_wallpapers_long">
+        <intent
+            android:action="dev.personal.glyphlab.action.OPEN_WALLPAPERS"
+            android:targetPackage="dev.personal.glyphlab"
+            android:targetClass="dev.personal.glyphlab.NothingLabActivity" />
+    </shortcut>
+</shortcuts>
