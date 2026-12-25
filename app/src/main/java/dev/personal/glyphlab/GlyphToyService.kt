@@ -81,6 +81,8 @@ class GlyphToyService : Service() {
 
     /** Last frame sent to the matrix, to skip identical re-sends. Null forces the next send. */
     private var lastSentFrame: IntArray? = null
+    /** A frame sent as the toy stays up, under the app's own layer, until it is turned off. */
+    private var toyFrameShown = false
     /** Resolved once per settings change instead of reading brightness on every frame. */
     private var cachedIntensity = 0
 
@@ -279,7 +281,7 @@ class GlyphToyService : Service() {
                                 // The Carousel asked not to show while locked; clear the toy frame too.
                                 restartTick()
                             } else {
-                                disconnect(clearMatrix = false)
+                                disconnect()
                             }
                         }
                     }
@@ -305,7 +307,7 @@ class GlyphToyService : Service() {
             PatternStore.KEY_FOREGROUND_PREVIEW, PatternStore.KEY_FOREGROUND_PREVIEW_PID -> {
                 if (store.foregroundPreviewActive) {
                     // The SDK has one process-wide manager and callback. Release our binding before the app takes it.
-                    if (manager != null) disconnect(clearMatrix = false)
+                    if (manager != null) disconnect()
                 } else if (manager == null) {
                     connect()
                 } else {
@@ -376,7 +378,7 @@ class GlyphToyService : Service() {
     }
 
     private fun updateNotificationWakeLock(notification: String?) {
-        if (notification != null && systemToyBound) {
+        if (notification != null && (systemToyBound || widgetPlayback)) {
             val remaining = (store.notificationUntil - System.currentTimeMillis())
                 .coerceIn(0L, PatternStore.NOTIFICATION_DURATION_MS)
             if (remaining > 0L) wakeLock.acquire(remaining + WAKE_LOCK_SLACK_MS)
@@ -471,6 +473,8 @@ class GlyphToyService : Service() {
         releaseDisplayWakeLock()
         if (!store.foregroundPreviewActive) {
             runCatching { manager?.closeAppMatrix() }
+            runCatching { manager?.turnOff() }
+            toyFrameShown = false
         }
         if (systemToyBound) {
             restartTick()
@@ -535,7 +539,8 @@ class GlyphToyService : Service() {
         }
     }
 
-    private fun disconnect(clearMatrix: Boolean = true) {
+    /** Clears both layers: a frame left behind (often a notification's) would stay on the Glyph. */
+    private fun disconnect() {
         releaseDisplayWakeLock()
         tickHandler.removeCallbacks(tick)
         val current = manager
@@ -543,11 +548,9 @@ class GlyphToyService : Service() {
         registered = false
         lastSentFrame = null
         if (current != null) {
-            if (widgetPlayback) {
-                runCatching { current.closeAppMatrix() }
-            } else if (clearMatrix && systemToyBound) {
-                runCatching { current.turnOff() }.onFailure { Log.w(TAG, "Could not clear the Glyph", it) }
-            }
+            if (widgetPlayback) runCatching { current.closeAppMatrix() }
+            runCatching { current.turnOff() }.onFailure { Log.w(TAG, "Could not clear the Glyph", it) }
+            toyFrameShown = false
             runCatching { current.unInit() }.onFailure { Log.w(TAG, "Could not disconnect the Glyph", it) }
         }
     }
@@ -558,7 +561,16 @@ class GlyphToyService : Service() {
         if (registeredPhone3 != GlyphDevice.isPhone3(store)) return
         try {
             if (lastSentFrame?.contentEquals(frame) != true) {
-                if (widgetPlayback && screenInteractive) current.setAppMatrixFrame(frame) else current.setMatrixFrame(frame)
+                if (widgetPlayback && screenInteractive) {
+                    if (toyFrameShown) {
+                        current.turnOff()
+                        toyFrameShown = false
+                    }
+                    current.setAppMatrixFrame(frame)
+                } else {
+                    current.setMatrixFrame(frame)
+                    toyFrameShown = true
+                }
                 lastSentFrame = frame
             }
         } catch (e: Exception) {
