@@ -205,7 +205,7 @@ object GlyphListWidget : SimpleWidget {
         if (left <= 0L) return
         scheduleAutoShuffle(context, id, left)
         val app = context.applicationContext
-        runWidgetWork("GlyphListResume") { refresh(app) }
+        launchWidgetWork("GlyphListResume") { refresh(app) }
     }
 
     fun isAutoShuffleDue(context: Context, appWidgetId: Int): Boolean =
