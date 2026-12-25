@@ -94,7 +94,7 @@ Only Phone (4a) Pro has been tested on a real device so far. Have another Nothin
 | **Sky** | Moon Phase, Sunrise & Sunset |
 | **Notes and fun** | Quick Note, Daily Thought, Magic 8-Ball, Dice & Coin, Fidget Spinner, Bottle Flip |
 | **Games** | Tic-Tac-Toe, Connect 4, Memory Pairs, Rock Paper Scissors, Higher or Lower, 2048, Snake |
-| **Glyph** | Glyph Carousel: browse, activate and shuffle your Glyphs from the home screen, with a shuffle countdown and a Show when locked option; Glyph Status: the current notification, trigger or selected Glyph |
+| **Glyph** | Glyph Carousel: browse, activate and shuffle your Glyphs from the home screen, with a shuffle countdown, a Show when locked option and a turn-off time; Glyph Status: the current notification, trigger or selected Glyph |
 
 </details>
 

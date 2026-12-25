@@ -56,8 +56,7 @@ private val ActiveGreen = Color(0xFF22C55E)
  *
  * Tapping the card is the main action; long-press runs [onLongClick].
  */
-@OptIn(ExperimentalFoundationApi::class)
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun LibraryRow(
     title: String,

@@ -1,9 +1,11 @@
 package com.phoenix.nothingwidget.widgets.utility
 
+import android.app.TimePickerDialog
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.text.format.DateFormat
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
@@ -108,6 +110,7 @@ class GlyphListEditActivity : ComponentActivity() {
                 var everyMin by remember { mutableStateOf(GlyphListWidget.shuffleEveryMin(app, id)) }
                 var showWhenLocked by remember { mutableStateOf(GlyphListWidget.showWhenLocked(app, id)) }
                 var activated by remember { mutableStateOf(GlyphListWidget.isActive(app, id)) }
+                var offAt by remember { mutableStateOf(GlyphListWidget.offAt(app, id)) }
                 var intervalMenuOpen by remember { mutableStateOf(false) }
                 val shown = remember(query) {
                     val q = query.trim()
@@ -242,6 +245,35 @@ class GlyphListEditActivity : ComponentActivity() {
                         }
                         Switch(checked = showWhenLocked, onCheckedChange = { showWhenLocked = it })
                     }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            "Turn off at",
+                            style = AppTheme.typography.cardTitle,
+                            color = colors.textPrimary,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (offAt >= 0) {
+                            TextButton(onClick = {
+                                TimePickerDialog(
+                                    context,
+                                    { _, hour, minute -> offAt = hour * 60 + minute },
+                                    offAt / 60,
+                                    offAt % 60,
+                                    DateFormat.is24HourFormat(context),
+                                ).show()
+                            }) {
+                                val time = java.util.Calendar.getInstance().apply {
+                                    set(java.util.Calendar.HOUR_OF_DAY, offAt / 60)
+                                    set(java.util.Calendar.MINUTE, offAt % 60)
+                                }.time
+                                Text(DateFormat.getTimeFormat(context).format(time))
+                            }
+                        }
+                        Switch(checked = offAt >= 0, onCheckedChange = { offAt = if (it) 0 else -1 })
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         SecondaryActionButton(
                             text = if (activated) "Deactivate" else "Activate",
@@ -276,8 +308,9 @@ class GlyphListEditActivity : ComponentActivity() {
                                 val chosen = selected.takeUnless { it.size == all.size }
                                 val interval = everyMin
                                 val locked = showWhenLocked
+                                val off = offAt
                                 launchWidgetWork("GlyphListEdit") {
-                                    GlyphListWidget.saveSettings(app, id, chosen, interval, locked)
+                                    GlyphListWidget.saveSettings(app, id, chosen, interval, locked, off)
                                     // Saving applies to a running Carousel but never turns one on.
                                     if (GlyphListWidget.isActive(app, id)) {
                                         GlyphListWidget.currentId(app, id)?.let { GlyphListWidget.activate(app, id, it) }

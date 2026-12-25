@@ -101,6 +101,7 @@ object GlyphListWidget : SimpleWidget {
     const val ACTION_NEXT = "com.phoenix.nothingwidget.widgets.utility.GLYPH_NEXT"
     const val ACTION_ACTIVATE = "com.phoenix.nothingwidget.widgets.utility.GLYPH_ACTIVATE"
     const val ACTION_AUTO_SHUFFLE = "com.phoenix.nothingwidget.widgets.utility.GLYPH_AUTO_SHUFFLE"
+    const val ACTION_AUTO_OFF = "com.phoenix.nothingwidget.widgets.utility.GLYPH_AUTO_OFF"
 
     private data class ThumbnailKey(val id: String, val phone3: Boolean, val size: Int)
 
@@ -150,15 +151,58 @@ object GlyphListWidget : SimpleWidget {
         ids: Set<String>?,
         everyMin: Int,
         showWhenLocked: Boolean,
+        offAt: Int,
     ) {
         SimpleWidgetReceiver.state(context).edit {
             if (ids == null) remove("gl_ids_$appWidgetId") else putStringSet("gl_ids_$appWidgetId", ids)
             putInt("gl_every_$appWidgetId", everyMin)
             putBoolean("gl_show_locked_$appWidgetId", showWhenLocked)
+            putInt("gl_off_at_$appWidgetId", offAt)
+            remove("gl_off_due_$appWidgetId")
         }
         if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
             scheduleAutoShuffle(context, appWidgetId)
+            scheduleAutoOff(context, appWidgetId)
         }
+    }
+
+    /** Time of day, in minutes after midnight, the Carousel turns itself off; -1 = never. */
+    fun offAt(context: Context, appWidgetId: Int): Int =
+        SimpleWidgetReceiver.state(context).getInt("gl_off_at_$appWidgetId", -1)
+
+    /** Keeps an already pending turn-off time, so browsing can't push a late one to tomorrow. */
+    fun scheduleAutoOff(context: Context, appWidgetId: Int) {
+        val alarms = context.getSystemService(AlarmManager::class.java) ?: return
+        val intent = SimpleWidgetReceiver.actionIntent(context, GlyphListReceiver::class.java, ACTION_AUTO_OFF, appWidgetId)
+        val minutes = offAt(context, appWidgetId)
+        if (minutes < 0 || PatternStore(context).carouselSession(appWidgetId) == null) {
+            alarms.cancel(intent)
+            return
+        }
+        val state = SimpleWidgetReceiver.state(context)
+        val due = state.getLong("gl_off_due_$appWidgetId", 0L).takeIf { it > 0L }
+            ?: Calendar.getInstance().run {
+                set(Calendar.HOUR_OF_DAY, minutes / 60)
+                set(Calendar.MINUTE, minutes % 60)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+                if (timeInMillis <= System.currentTimeMillis()) add(Calendar.DAY_OF_MONTH, 1)
+                timeInMillis
+            }
+        state.edit { putLong("gl_off_due_$appWidgetId", due) }
+        if (alarms.canScheduleExactAlarms()) {
+            alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, due, intent)
+        } else {
+            alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, due, intent)
+        }
+    }
+
+    fun turnOffIfDue(context: Context, appWidgetId: Int) {
+        val state = SimpleWidgetReceiver.state(context)
+        val due = state.getLong("gl_off_due_$appWidgetId", 0L)
+        if (due == 0L || System.currentTimeMillis() < due) return
+        state.edit { remove("gl_off_due_$appWidgetId") }
+        if (PatternStore(context).carouselSession(appWidgetId) != null) deactivate(context)
     }
 
     private val shuffleTimer = Handler(Looper.getMainLooper())
@@ -281,11 +325,16 @@ object GlyphListWidget : SimpleWidget {
         if (GlyphDevice.isInterfaceEnabled(context) == false) {
             return "Turn on Glyph Interface to show this Glyph."
         }
+        // A fresh activation starts its own turn-off time.
+        if (PatternStore(context).carouselSession(appWidgetId) == null) {
+            SimpleWidgetReceiver.state(context).edit { remove("gl_off_due_$appWidgetId") }
+        }
         if (!PatternStore(context).selectFromCarousel(appWidgetId, id)) {
             return "This Glyph is unavailable for the selected phone model."
         }
         GlyphToyService.showFromCarousel(context)
         scheduleAutoShuffle(context, appWidgetId)
+        scheduleAutoOff(context, appWidgetId)
         return null
     }
 
@@ -369,7 +418,8 @@ class GlyphListReceiver : SimpleWidgetReceiver() {
     override fun onWidgetAction(context: Context, intent: Intent, appWidgetId: Int): Boolean {
         val action = intent.action
         if (action != GlyphListWidget.ACTION_PREV && action != GlyphListWidget.ACTION_NEXT &&
-            action != GlyphListWidget.ACTION_AUTO_SHUFFLE && action != GlyphListWidget.ACTION_ACTIVATE
+            action != GlyphListWidget.ACTION_AUTO_SHUFFLE && action != GlyphListWidget.ACTION_ACTIVATE &&
+            action != GlyphListWidget.ACTION_AUTO_OFF
         ) return false
         val app = context.applicationContext
         runWidgetWork("GlyphListReceiver") {
@@ -379,6 +429,7 @@ class GlyphListReceiver : SimpleWidgetReceiver() {
             when (action) {
                 GlyphListWidget.ACTION_PREV -> GlyphListWidget.step(app, appWidgetId, -1)
                 GlyphListWidget.ACTION_NEXT -> GlyphListWidget.step(app, appWidgetId, 1)
+                GlyphListWidget.ACTION_AUTO_OFF -> GlyphListWidget.turnOffIfDue(app, appWidgetId)
                 GlyphListWidget.ACTION_AUTO_SHUFFLE -> {
                     if (!GlyphListWidget.isAutoShuffleDue(app, appWidgetId)) return@runWidgetWork
                     GlyphListWidget.scheduleAutoShuffle(app, appWidgetId)
@@ -407,7 +458,10 @@ class GlyphListReceiver : SimpleWidgetReceiver() {
     // Alarms are lost on reboot / app update; those also call onUpdate, so restart the timers there.
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         super.onUpdate(context, manager, ids)
-        ids.forEach { GlyphListWidget.scheduleAutoShuffle(context, it) }
+        ids.forEach {
+            GlyphListWidget.scheduleAutoShuffle(context, it)
+            GlyphListWidget.scheduleAutoOff(context, it)
+        }
     }
 
     override fun onDeleted(context: Context, ids: IntArray) {

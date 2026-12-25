@@ -66,7 +66,7 @@ Always use `X.Y` in this template, never a real version number. Release automati
 - Glyph Quick Settings tile to turn your current Glyph off and back on.
 - Notification Glyphs for any installed app, with the Glyph you choose.
 - Quiet hours for trigger Glyphs. Notification Glyphs are not affected.
-- Glyph Carousel: auto-shuffle countdown, a Show when locked option, and a Favorites only button.
+- Glyph Carousel: auto-shuffle countdown, a Show when locked option, a Favorites only button, and a time to turn itself off.
 - Long-press the app icon to jump to Glyphs or Wallpaper.
 - Release history screen in Settings.
 - Glyph brightness slider in Settings (1 to 100%) to control how bright the rear Glyph lights up.
