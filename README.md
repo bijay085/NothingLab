@@ -30,7 +30,7 @@ Free and open source. No ads, no account, no tracking.
 
 - **41 home screen widgets** in the Nothing dot style: clocks, calendars, weather, battery, progress trackers, notes, media controls and 7 mini games.
 - **Live wallpapers** from your own photos, videos and GIFs, for the home and lock screen, with Smart crop and battery-saving playback.
-- **Over 110 Glyph Matrix animations** for Phone (3) and Phone (4a) Pro, plus a live Glyph clock, notification Glyphs for 34 apps, a charging Glyph and Always-on Glyph.
+- **Over 110 Glyph Matrix animations** for Phone (3) and Phone (4a) Pro, plus a live Glyph clock, notification Glyphs for 34 built-in apps plus any app you add, a Quick Settings tile, a charging Glyph and Always-on Glyph.
 - **Your own Glyph animations**, imported as JSON files.
 - **Backup and restore** for your Glyph and wallpaper settings.
 - **In-app updates** with release notes.
@@ -52,6 +52,7 @@ Only download APKs from this repository's [Releases page](https://github.com/bij
 - **Add a widget:** long-press your home screen, open **Widgets**, find **Nothing Lab** and drag a widget onto the screen. Long-press it later to change its settings.
 - **Set a live wallpaper:** open Nothing Lab, choose a photo, video or GIF, preview it and apply it to your home or lock screen.
 - **Play a Glyph (Phone (3) and Phone (4a) Pro):** open the **Glyph** screen, preview an animation and allow Glyph Matrix access when asked.
+- **Shortcuts:** long-press the app icon to jump to Glyphs or Wallpaper.
 
 ## Compatibility
 
@@ -93,7 +94,7 @@ Only Phone (4a) Pro has been tested on a real device so far. Have another Nothin
 | **Sky** | Moon Phase, Sunrise & Sunset |
 | **Notes and fun** | Quick Note, Daily Thought, Magic 8-Ball, Dice & Coin, Fidget Spinner, Bottle Flip |
 | **Games** | Tic-Tac-Toe, Connect 4, Memory Pairs, Rock Paper Scissors, Higher or Lower, 2048, Snake |
-| **Glyph** | Glyph Carousel: step or shuffle through your Glyph animations from the home screen, optionally on a timer; Glyph Status: the current notification, trigger or selected Glyph |
+| **Glyph** | Glyph Carousel: browse, activate and shuffle your Glyphs from the home screen, with a shuffle countdown and a Show when locked option; Glyph Status: the current notification, trigger or selected Glyph |
 
 </details>
 
@@ -117,8 +118,9 @@ Available on Phone (3) and Phone (4a) Pro.
 |---|---|
 | Animation library | About 90 original Glyphs per phone, each drawn separately for that phone's matrix: animated loops (Spinner, Fire, Hourglass, Gear, Rain, Wi-Fi, Butterfly and more), still designs (Heart, Star, Cat, Robot and more) and a hero set (Spider, Spider Web, Bat, Reactor). Filter by Animated, Static, Notification or Trigger, preview them live, and save favorites. |
 | Real-time Clock | An analog clock Glyph drawn from the current time, updated every minute. |
-| Notification Glyphs | A Glyph for 34 apps (messaging, mail, social, video, shopping and payments) that plays when the app notifies you. Needs notification access. Ongoing notifications, notification bursts and silent notifications are skipped, and the Glyph stops when you open or dismiss the notification. |
-| Trigger Glyphs | Glyphs for Work, Coffee/Tea, Cigarette Puff, Weight Training, Night Night and Water reminder. |
+| Notification Glyphs | A Glyph for 34 apps (messaging, mail, social, video, shopping and payments) that plays when the app notifies you. Needs notification access. Ongoing notifications, notification bursts and silent notifications are skipped, and the Glyph stops when you open or dismiss the notification. You can also give any other installed app one of your Glyphs. |
+| Trigger Glyphs | Glyphs for Work, Coffee/Tea, Cigarette Puff, Weight Training, Night Night and Water reminder. Quiet hours keep triggers dark; notification Glyphs are not affected. Notification Glyphs come before triggers, and both override your selected Glyph. |
+| Quick Settings tile | Turn your current Glyph off and back on from the notification shade. |
 | Always-on Glyph | Keep an animation running while idle, where Always-on Glyph Toy is supported, with brightness control. |
 | Charging Glyph | Show a battery that fills row by row during charging and stops at your chosen level. |
 | Custom animations | Import your own JSON animations into the library. |
@@ -212,7 +214,9 @@ Row 13:  5 LEDs          ● ● ● ● ●
 
 - Check Glyph Matrix, Always-on Glyph Toy, and notification permissions.
 - Select your phone model manually or use automatic detection.
-- Check for updates, view release notes, and install new versions.
+- Set Glyph brightness from 1 to 100%.
+- Allow exact alarms so Focus Session ends on time.
+- Check for updates, view release notes and release history, and install new versions.
 - Export and restore Glyph and wallpaper settings.
 
 ## Privacy and permissions
