@@ -578,15 +578,19 @@ class PatternStore(context: Context) {
         private const val KEY_CHARGING_ENABLED = "charging_trigger_enabled"
         private const val KEY_CHARGING_LIMIT = "charging_limit"
 
-        /** Scheduled triggers in priority order: when several are active, the first one shows. */
+        /**
+         * Scheduled triggers in priority order: when several are active, the first one shows. Short
+         * reminders come first and interrupt charging; the long Work and Night Night windows come
+         * last and give way to it, or they would hide both for hours.
+         */
         private val SCHEDULED_TRIGGERS: Map<String, ScheduledTrigger> = linkedMapOf(
-            "work_notification_trigger" to ScheduledTrigger("work_trigger_enabled", "work_schedule", "09:00-17:00", true),
             "coffee_trigger" to ScheduledTrigger("coffee_trigger_enabled", "coffee_schedule", "07:00-07:30", true),
             "cigarette_puff_trigger" to ScheduledTrigger("cigarette_trigger_enabled", "cigarette_schedule", "07:00-07:30", true),
-            "weight_training_trigger" to ScheduledTrigger("weight_training_trigger_enabled", "weight_training_schedule", "06:00-07:00", false),
+            "weight_training_trigger" to ScheduledTrigger("weight_training_trigger_enabled", "weight_training_schedule", "06:00-07:00", true),
+            "water_reminder_trigger" to ScheduledTrigger("water_trigger_enabled", "water_schedule", "10:00-10:30", true),
+            "reminder_trigger" to ScheduledTrigger("reminder_trigger_enabled", "reminder_schedule", "12:00-12:15", true),
+            "work_notification_trigger" to ScheduledTrigger("work_trigger_enabled", "work_schedule", "09:00-17:00", false),
             "night_night_trigger" to ScheduledTrigger("night_night_trigger_enabled", "night_night_schedule", "21:00-05:00", false),
-            "water_reminder_trigger" to ScheduledTrigger("water_trigger_enabled", "water_schedule", "10:00-10:30", false),
-            "reminder_trigger" to ScheduledTrigger("reminder_trigger_enabled", "reminder_schedule", "12:00-12:15", false),
         )
 
         /** Whether scheduled trigger [id] also hides the charging view while it shows. */

@@ -83,6 +83,9 @@ Always use `X.Y` in this template, never a real version number. Release automati
 - Glyph auto-shuffle no longer wakes the phone while the screen is off.
 - Wallpaper files over 256 MB and unreadable files now show a clear message instead of a technical error.
 - Widget setup screens now follow the app's theme.
+- The Charging trigger now comes back after Nothing OS's own charging animation, and Work and Night Night no longer hide it.
+- Work hours no longer hide shorter reminders set inside them.
+- Trigger cards with several schedule labels no longer stretch.
 
 ## [0.4] - 2026-12-17
 

@@ -37,7 +37,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * The Always-on Glyph Toy. Each tick picks what belongs on the matrix, in this order:
- * notification, scheduled trigger, charging view, the selected design. It sends that frame and
+ * notification, short reminder, charging view, Work or Night Night, the selected design. It sends that frame and
  * sleeps until something can change.
  *
  * - With the screen off the CPU sleeps and Handler delays stop. The AOD minute event and
@@ -130,7 +130,8 @@ class GlyphToyService : Service() {
             }
             // Paused by the lock: only a notification or trigger may still light the Glyph.
             if (pausedForLock && store.activeNotificationId() == null &&
-                activeTrigger(System.currentTimeMillis()) == null
+                activeTrigger(System.currentTimeMillis()) == null &&
+                !store.chargingTriggerActive(batteryState)
             ) {
                 runCatching { manager?.turnOff() }
                 lastSentFrame = null
@@ -235,6 +236,8 @@ class GlyphToyService : Service() {
         brokenAnimations.clear()
     }
 
+    private val repaint = Runnable { restartTick() }
+
     private val systemReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             when (intent?.action) {
@@ -246,6 +249,12 @@ class GlyphToyService : Service() {
                         chargingShown = charging
                         restartTick(forceFrame = false)
                     }
+                }
+                Intent.ACTION_POWER_CONNECTED, Intent.ACTION_POWER_DISCONNECTED -> {
+                    // Nothing OS draws its own charging animation over ours and doesn't say when it
+                    // ends, and an unchanged frame is never re-sent. So repaint a few times.
+                    tickHandler.removeCallbacks(repaint)
+                    REPAINT_AFTER_POWER_MS.forEach { tickHandler.postDelayed(repaint, it) }
                 }
                 Intent.ACTION_SCREEN_ON -> {
                     releaseDisplayWakeLock()
@@ -496,6 +505,8 @@ class GlyphToyService : Service() {
         if (!receiverRegistered) {
             screenInteractive = getSystemService(PowerManager::class.java)?.isInteractive == true
             val filter = IntentFilter(Intent.ACTION_BATTERY_CHANGED).apply {
+                addAction(Intent.ACTION_POWER_CONNECTED)
+                addAction(Intent.ACTION_POWER_DISCONNECTED)
                 addAction(Intent.ACTION_SCREEN_ON)
                 addAction(Intent.ACTION_SCREEN_OFF)
                 addAction(Intent.ACTION_USER_PRESENT)
@@ -733,6 +744,7 @@ class GlyphToyService : Service() {
         const val MIN_FRAME_MS = 16L
         const val TRIGGER_CACHE_MS = 5_000L
         const val CHARGING_BLINK_MS = 500L
+        private val REPAINT_AFTER_POWER_MS = longArrayOf(3_000L, 6_000L, 10_000L)
         const val MINUTE_MS = 60_000L
         const val MINUTE_ALIGN_SLACK_MS = 50L
         const val WAKE_LOCK_SLACK_MS = 1_000L
