@@ -138,6 +138,8 @@ internal fun GlobalSettingsScreen(
     var exactAlarmsAllowed by remember {
         mutableStateOf(context.getSystemService(AlarmManager::class.java)?.canScheduleExactAlarms() == true)
     }
+    var showEssentialKey by remember { mutableStateOf(false) }
+    var essentialKeyAccess by remember { mutableStateOf(isEssentialKeyServiceEnabled(context)) }
     val temperatureUnit by SettingsRepository.temperatureUnitFlow(context)
         .collectAsState(initial = TemperatureUnit.CELSIUS)
     var locationGranted by remember {
@@ -149,6 +151,7 @@ internal fun GlobalSettingsScreen(
     LifecycleResumeEffect(Unit) {
         locationGranted = WeatherLocationHelper.hasLocationPermission(context)
         exactAlarmsAllowed = context.getSystemService(AlarmManager::class.java)?.canScheduleExactAlarms() == true
+        essentialKeyAccess = isEssentialKeyServiceEnabled(context)
         onPauseOrDispose { }
     }
     var showReleaseNotes by remember(availableUpdateVersion) { mutableStateOf(false) }
@@ -328,6 +331,14 @@ internal fun GlobalSettingsScreen(
                             ),
                         )
                     }
+                }
+                SettingsGroup("Essential Key") {
+                    SettingsRow(
+                        title = "Press actions",
+                        subtitle = "Single, double and long press",
+                        status = (if (essentialKeyAccess) "On" else "Off") to essentialKeyAccess,
+                        onClick = { showEssentialKey = true },
+                    )
                 }
                 SettingsGroup("Access") {
                     SettingsRow(
@@ -531,6 +542,15 @@ internal fun GlobalSettingsScreen(
                 }
             }
         }
+    }
+
+    if (showEssentialKey) {
+        EssentialKeySettingsDialog(
+            onDismiss = {
+                showEssentialKey = false
+                essentialKeyAccess = isEssentialKeyServiceEnabled(context)
+            },
+        )
     }
 }
 
@@ -794,7 +814,7 @@ private fun releaseNotesText(markdown: String): String =
         }
 
 @Composable
-private fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
+internal fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
     val colors = AppTheme.colors
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
@@ -818,7 +838,7 @@ private fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> 
 }
 
 @Composable
-private fun SettingsRow(
+internal fun SettingsRow(
     title: String,
     subtitle: String? = null,
     status: Pair<String, Boolean>? = null,
@@ -887,7 +907,7 @@ private fun SettingsValue(text: String) {
 }
 
 @Composable
-private fun SettingsAction(text: String) {
+internal fun SettingsAction(text: String) {
     Text(text, style = AppTheme.typography.button, color = AppTheme.colors.primary)
 }
 
@@ -909,7 +929,7 @@ private fun SettingsSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
 }
 
 @Composable
-private fun SettingsRadio(selected: Boolean) {
+internal fun SettingsRadio(selected: Boolean) {
     val colors = AppTheme.colors
     Box(
         contentAlignment = Alignment.Center,

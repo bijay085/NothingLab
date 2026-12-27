@@ -1,6 +1,6 @@
 # Nothing Lab
 
-**Customize your Nothing phone with home screen widgets, live wallpapers, and Glyph Matrix animations.**
+**Customize your Nothing phone with home screen widgets, live wallpapers, Glyph Matrix animations, and Essential Key remapping.**
 
 [![Latest release](https://img.shields.io/github/v/release/bijay085/NothingLab)](https://github.com/bijay085/NothingLab/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
@@ -16,15 +16,19 @@ Free and open source. No ads, no account, no tracking.
 > **Upgrading from an older version?** Uninstall it first, then install the latest release. Earlier Glyph animations were removed. [Read the update](#important-update).
 
 <p align="center">
-  <img src="docs/screenshots/widgets.png" alt="Widget library" width="250">
+  <img src="docs/screenshots/widgets.png" alt="Widget library" width="195">
   &nbsp;
-  <img src="docs/screenshots/settings.png" alt="Settings" width="250">
+  <img src="docs/screenshots/glyph-library.png" alt="Glyph library" width="195">
+  &nbsp;
+  <img src="docs/screenshots/essential-key.png" alt="Essential Key settings" width="195">
+  &nbsp;
+  <img src="docs/screenshots/settings.png" alt="Settings" width="195">
 </p>
-<p align="center"><sub>Nothing Lab on Phone (4a) Pro</sub></p>
+<p align="center"><sub>Nothing Lab on Phone (4a) Pro: widgets, Glyph library, Essential Key, and settings</sub></p>
 
 ## Contents
 
-[At a glance](#at-a-glance) · [Installation](#installation) · [Compatibility](#compatibility) · [Features](#features) · [Privacy](#privacy-and-permissions) · [FAQ](#faq) · [Contributing](#contributing) · [Build from source](#build-from-source)
+[At a glance](#at-a-glance) · [Installation](#installation) · [Compatibility](#compatibility) · [Features](#features) · [Essential Key](#essential-key) · [Privacy](#privacy-and-permissions) · [FAQ](#faq) · [Contributing](#contributing) · [Build from source](#build-from-source)
 
 ## At a glance
 
@@ -32,7 +36,9 @@ Free and open source. No ads, no account, no tracking.
 - **Live wallpapers** from your own photos, videos and GIFs, for the home and lock screen, with Smart crop and battery-saving playback.
 - **Over 110 Glyph Matrix animations** for Phone (3) and Phone (4a) Pro, plus a live Glyph clock, notification Glyphs for 34 built-in apps plus any app you add, a Quick Settings tile, a charging Glyph and Always-on Glyph.
 - **Your own Glyph animations**, imported as JSON files.
-- **Backup and restore** for your Glyph and wallpaper settings.
+- **Essential Key remapping** for supported Nothing phones: assign single, double, and long press actions, and turn Nothing OS key apps off or back on from the phone with guided Wireless debugging setup.
+- **Backup and restore** for your Glyph, wallpaper, and Essential Key settings.
+- **Four appearances:** System, Dark, Light, and OLED Black.
 - **In-app updates** with release notes.
 - **Private by design**: no account, no ads, no tracking. Your data stays on your phone.
 
@@ -52,6 +58,7 @@ Only download APKs from this repository's [Releases page](https://github.com/bij
 - **Add a widget:** long-press your home screen, open **Widgets**, find **Nothing Lab** and drag a widget onto the screen. Long-press it later to change its settings.
 - **Set a live wallpaper:** open Nothing Lab, choose a photo, video or GIF, preview it and apply it to your home or lock screen.
 - **Play a Glyph (Phone (3) and Phone (4a) Pro):** open the **Glyph** screen, preview an animation and allow Glyph Matrix access when asked.
+- **Remap the Essential Key:** open **Settings**, find **Essential Key**, tap **Press actions**, turn on **Accessibility access**, then choose **Single press**, **Double press**, and **Long press**.
 - **Shortcuts:** long-press the app icon to jump to Glyphs or Wallpaper.
 
 ## Compatibility
@@ -73,7 +80,7 @@ Widgets and live wallpapers should work on every Nothing phone running Android 1
 
 Nothing Lab's Glyph features support only the Glyph Matrix on Phone (3) and Phone (4a) Pro.
 
-The app automatically detects your phone and loads animations for its matrix. You can override the model in **Settings**.
+Essential Key tools depend on Nothing OS's Essential Key apps. The **Nothing OS Essential Key** row appears only when those apps are found. The Essential Key remapper and setup have been tested on Phone (4a) Pro only; other Nothing models are not yet tested. The app automatically detects your phone and loads animations for its matrix. You can override the model in **Settings**.
 
 Only Phone (4a) Pro has been tested on a real device so far. Have another Nothing phone? [Share your results](CONTRIBUTING.md#device-testing).
 
@@ -82,6 +89,17 @@ Only Phone (4a) Pro has been tested on a real device so far. Have another Nothin
 ### Home screen widgets
 
 41 widgets designed in the Nothing dot style, with in-app previews and customization options for many widgets. Long-press a widget on your home screen to open its settings.
+
+- Browse every widget in the app with a live preview, size, and labels such as Resizable, Live, Interactive, and Game.
+- Search widgets, filter by group, and mark favorites with the heart.
+- Tap **Edit** on a supported widget to change its options in the app, or long-press a placed widget on your home screen.
+
+<p align="center">
+  <img src="docs/screenshots/widgets.png" alt="Widget library" width="320">
+  &nbsp;
+  <img src="docs/screenshots/widget-editor.png" alt="Glyph Carousel widget settings" width="320">
+</p>
+<p align="center"><sub>Browse the widget library and customize widgets such as Glyph Carousel</sub></p>
 
 <details>
 <summary>View all 41 widgets</summary>
@@ -116,7 +134,7 @@ Available on Phone (3) and Phone (4a) Pro.
 
 | Feature | What it does |
 |---|---|
-| Animation library | About 90 original Glyphs per phone, each drawn separately for that phone's matrix: animated loops (Spinner, Fire, Hourglass, Gear, Rain, Wi-Fi, Butterfly and more), still designs (Heart, Star, Cat, Robot and more) and a hero set (Spider, Spider Web, Bat, Reactor). Filter by Animated, Static, Notification or Trigger, preview them live, and save favorites. |
+| Animation library | Over 110 original Glyphs per phone, each drawn separately for that phone's matrix: animated loops, still designs, and a hero set including Spider, Spider Web, Bat, and Reactor. Filter by All, Favorites, Animated, Static, or My Glyphs, preview them live, and save favorites. |
 | Real-time Clock | An analog clock Glyph drawn from the current time, updated every minute. |
 | Notification Glyphs | A Glyph for 34 apps (messaging, mail, social, video, shopping and payments) that plays when the app notifies you. Needs notification access. Ongoing notifications, notification bursts and silent notifications are skipped, and the Glyph stops when you open or dismiss the notification. You can also give any other installed app one of your Glyphs. |
 | Trigger Glyphs | Glyphs for Work, Coffee/Tea, Cigarette Puff, Weight Training, Night Night and Water reminder. Quiet hours keep triggers dark; notification Glyphs are not affected. Order when several are active: notifications, short reminders, Charging, Work, Night Night, then your selected Glyph. |
@@ -126,6 +144,13 @@ Available on Phone (3) and Phone (4a) Pro.
 | Custom animations | Import your own JSON animations into the library. |
 
 If Settings detects a phone that is not a Phone (3) or Phone (4a) Pro, it shows a note not to use the Glyph features. Choosing a model by hand in Settings hides that note.
+
+<p align="center">
+  <img src="docs/screenshots/glyph-library.png" alt="Glyph library" width="320">
+  &nbsp;
+  <img src="docs/screenshots/glyph-preview.png" alt="Previewing a Glyph" width="320">
+</p>
+<p align="center"><sub>Browse, filter, and preview Glyphs in the library</sub></p>
 
 See the [important update](#important-update) for details on removed animations and trigger features.
 
@@ -210,18 +235,124 @@ Row 13:  5 LEDs          ● ● ● ● ●
 
 </details>
 
+### Essential Key
+
+Available on Nothing phones with the Essential Key and Nothing OS's Essential Key apps. Tested on Phone (4a) Pro; other models are not yet verified.
+
+Nothing Lab can replace the Essential Key actions with your own choices. It needs **Accessibility access** to recognize the key.
+
+<p align="center">
+  <img src="docs/screenshots/essential-key.png" alt="Essential Key settings" width="225">
+  &nbsp;
+  <img src="docs/screenshots/essential-key-setup.png" alt="Nothing OS key apps setup" width="225">
+  &nbsp;
+  <img src="docs/screenshots/essential-key-guided.png" alt="Guided on-phone setup" width="225">
+</p>
+<p align="center"><sub>Essential Key settings, the Nothing OS key apps list, and guided setup on the phone</sub></p>
+
+| Gesture | What you can do |
+|---|---|
+| Single press | Open camera, turn the flashlight on or off, change the ringer, take a screenshot, open the notification shade or quick settings, go back, go home, show recent apps, start split screen, lock the screen, open the power menu, and more |
+| Double press | Assign a second action |
+| Long press | Assign a third action |
+
+**Actions you can choose**
+
+- Do nothing
+- Open camera
+- Flashlight on / off
+- Ringer: sound / vibrate
+- Take screenshot
+- Notification shade
+- Quick settings
+- Back
+- Home
+- Recent apps
+- Split screen
+- Lock screen
+- Power menu
+- Play / pause
+- Next track
+- Open an app
+
+For **Open an app**, pick any installed app from the list.
+
+<p align="center">
+  <img src="docs/screenshots/essential-key-actions.png" alt="Choose an Essential Key press action" width="240">
+</p>
+<p align="center"><sub>Choose an action for Single press, Double press, and Long press</sub></p>
+
+#### Set up the Essential Key from scratch
+
+1. Open Nothing Lab, tap the **Settings** icon, scroll to **Essential Key**, and tap **Press actions**.
+2. Under **Setup**, tap **Accessibility access** and turn on **Nothing Lab Essential Key**. If Android greys out the switch, open Nothing Lab's App info, open the menu, choose **Allow restricted settings**, then try again.
+3. Go back to Essential Key. Under **Press actions**, tap **Single press**, **Double press**, and **Long press** and choose what each one should do. If you choose **Open an app**, pick the app.
+4. Return to **Setup** and check **Nothing OS Essential Key**:
+   - **Active** means Nothing OS still opens its own screens first. Tap it and use the guided setup below to turn off Nothing OS's key apps.
+   - **Inactive** means Nothing OS key apps are off and your press actions handle the key.
+5. Press the Essential Key once to test. If a Nothing OS screen opens first, the Nothing OS key apps are still active. Tap **Nothing OS Essential Key** and turn them off.
+6. To let Nothing OS handle the key again, tap **Nothing OS Essential Key** and follow the guided setup to turn its key apps back on.
+
+You can change press actions at any time without repeating Wireless debugging setup.
+
+#### Make press actions replace Nothing OS
+
+Nothing OS opens its own Essential Key screens before Nothing Lab's actions unless Nothing OS key apps stop handling the key. Open **Settings**, tap **Press actions** under **Essential Key**, then use these setup rows:
+
+- **Accessibility access**: turn this on so Nothing Lab recognizes the Essential Key. If Android greys out the switch, open Nothing Lab's App info, open the menu, and choose **Allow restricted settings**.
+- **Nothing OS Essential Key**: shows **Active** while Nothing OS still handles the key first, and **Inactive** after its key apps are turned off. The row explains what each state means for your press actions.
+- **Press actions**: tap each gesture to choose its action.
+
+When **Nothing OS Essential Key** is **Active**, tap it and choose **Continue on this phone** to turn off Nothing OS key apps. When it is **Inactive**, tap it and choose **Continue on this phone** to turn them back on. The setup lists each Nothing OS key app and its status before changing anything: **Will be disabled**, **Already disabled**, **Will be enabled**, **Already enabled**, or **Not installed**. Nothing is uninstalled.
+
+#### Guided setup on the phone (no computer)
+
+Use this after turning on **Accessibility access** and choosing your press actions.
+
+<details>
+<summary>Step-by-step: turn Nothing OS key apps off or back on</summary>
+
+1. Open **Settings**, tap **Press actions** under **Essential Key**, then tap **Nothing OS Essential Key**.
+2. Tap **Continue on this phone**.
+3. Allow **Nearby devices** and **Notifications** when Android asks. On Android 17, Nearby devices lets Nothing Lab find Wireless debugging on this phone. Notifications show the pairing prompt.
+4. If Developer options is off, tap **Open About phone**, find **About phone**, and tap **Build number** 7 times. Return to Nothing Lab; the steps update automatically.
+5. Tap **Open settings**. In Settings, open **System > Developer options > Wireless debugging**. Turn on **Wireless debugging**, then tap **Pair device with pairing code**. Wait for the Nothing Lab notification to change to **Enter pairing code**.
+6. Pull down notifications, tap **Reply**, and enter the 6-digit code shown in Wireless debugging.
+7. Keep Wireless debugging on for a moment while Nothing Lab pairs, finds the port automatically, turns the key apps off or back on, and shows the result. A notification appears when it finishes. You can then turn Wireless debugging off.
+
+</details>
+
+**Notes**
+
+- Disabling Nothing OS key apps turns off their Essential Key actions and screens until you turn them back on from **Nothing OS Essential Key**. Nothing is uninstalled.
+- While Nothing OS key apps remain active, Nothing OS opens its own screens first and your press actions do not fully replace it.
+- Guided setup needs Wi-Fi. After pairing, the phone remembers the connection, so turning the key apps back on usually needs no pairing code. If Android asks for a new pairing code, follow the same steps again.
+- The pairing key stays in private app storage and is not included in backups.
+- **Other setup options** contains advanced alternatives: Shizuku, if it is installed and running, and ADB commands for a computer. For Shizuku, open it, allow Nothing Lab, then tap **Check again**.
+- If notifications or local network access are denied, or port detection is unavailable, choose **Use split-screen setup instead** and enter the pairing code and ports manually in split screen.
+- If setup stops, open Nothing Lab and tap **Nothing OS Essential Key** again. After a successful setup, Nothing Lab shows a result notification and the setup screen closes.
+- **Turn Nothing OS key apps back on:** open **Settings > Press actions > Nothing OS Essential Key** when it is **Inactive**, tap **Continue on this phone**, and turn on **Wireless debugging** when guided. Since pairing is remembered, it usually finishes without a new pairing code. Nothing OS's own screens return when the key apps are back on.
+
 ### Settings and backup
 
+- Choose **System**, **Dark**, **Light**, or **OLED Black** appearance.
+- Show Essential Key controls: turn on **Accessibility access**, see whether Nothing OS or Nothing Lab handles the Essential Key, and turn Nothing OS key apps off or back on from the phone.
 - Check Glyph Matrix, Always-on Glyph Toy, and notification permissions.
 - Select your phone model manually or use automatic detection.
 - Set Glyph brightness from 1 to 100%.
 - Allow exact alarms so Focus Session ends on time.
 - Check for updates, view release notes and release history, and install new versions.
-- Export and restore Glyph and wallpaper settings.
+- Save settings to a file and restore them later. This includes Glyph, wallpaper, and Essential Key settings. Widget settings, wallpaper media, and the Wireless debugging pairing are not included.
+- Send feedback from Settings. It opens a public GitHub issue in your browser with your message filled in. Don't include personal information.
+
+<p align="center">
+  <img src="docs/screenshots/settings.png" alt="Nothing Lab settings" width="320">
+</p>
+<p align="center"><sub>Appearance, Glyph and wallpaper options, permissions, updates, backup, and Essential Key all live in Settings</sub></p>
 
 ## Privacy and permissions
 
-Nothing Lab has no account or server. Settings, Glyph selections, and wallpapers remain on your device. Internet access is used only for optional weather data and GitHub update checks. Android's automatic app backup is disabled.
+Nothing Lab has no account or server. Settings, Glyph selections, wallpapers, and Essential Key preferences remain on your device. Internet access is used for optional weather data and GitHub update checks. During Essential Key setup, Nothing Lab talks only to this phone's own Wireless debugging service and local network, and does not send pairing codes or commands anywhere. Android's automatic app backup is disabled.
 
 Permissions are requested only when you enable a feature that needs them.
 
@@ -231,6 +362,8 @@ Permissions are requested only when you enable a feature that needs them.
 | Feature | Permission |
 |---|---|
 | Glyph animations | Glyph Matrix access |
+| Essential Key remapper | Accessibility access |
+| Essential Key setup on this phone | Notifications and Nearby devices (Android 17); Wireless debugging is turned on by you in Settings |
 | Update alerts | Notifications |
 | Wallpapers and image picking | Media access |
 | Weather widget | Location |
@@ -238,18 +371,32 @@ Permissions are requested only when you enable a feature that needs them.
 | Media Now Playing widget | Notification access |
 | Quick Actions widget | Camera and flashlight |
 
+Optional Shizuku setup uses Shizuku's own approval prompt. Nearby devices on Android 17 covers local network discovery between Nothing Lab and this phone's Wireless debugging service.
+
 </details>
 
 ## FAQ
 
 **Will it work on my Nothing phone?**
-Widgets and live wallpapers work on any Nothing phone with Android 14 or newer. Glyph features work only on Phone (3) and Phone (4a) Pro. See [Compatibility](#compatibility).
+Widgets and live wallpapers work on any Nothing phone with Android 14 or newer. Glyph features work only on Phone (3) and Phone (4a) Pro. Essential Key tools require Nothing OS's Essential Key apps and have been tested on Phone (4a) Pro only. See [Compatibility](#compatibility).
+
+**Why does Nothing OS still open its own screen when I press the Essential Key?**
+Nothing OS key apps are still handling the key. Open **Settings**, tap **Press actions** under **Essential Key**, then tap **Nothing OS Essential Key** and turn its key apps off with the guided setup. Make sure **Accessibility access** is on and choose your actions under **Press actions**.
+
+**Do I need a computer to set up the Essential Key?**
+No. Guided setup uses Wireless debugging in Settings and a notification reply for the 6-digit code. You need Wi-Fi, and on Android 17 you need to allow Nearby devices and Notifications. A computer is only needed for the optional ADB commands under **Other setup options**. Shizuku is another optional advanced route.
+
+**Will turning off Nothing OS key apps remove Essential Space or Recorder?**
+No. The apps are disabled, not uninstalled. Their Essential Key screens and actions stay off until you turn the key apps back on from **Nothing OS Essential Key**.
+
+**Are Essential Key settings included in backups?**
+Yes. Backup and restore includes your chosen press actions and app choices. The Wireless debugging pairing stays on this phone and is not included in backups.
 
 **Will live wallpapers drain my battery?**
 Not much. Like any live wallpaper, a video or GIF uses some extra battery while it plays, but Nothing Lab pauses playback whenever the wallpaper is not visible, so nothing runs while your screen is off or an app is open. For the lowest battery use, choose a still image.
 
 **How do I keep my settings when reinstalling?**
-Export your Glyph and wallpaper settings in **Settings** and restore them after installing. Backups do not include widget settings or the wallpaper media itself.
+Export your Glyph, wallpaper, and Essential Key settings in **Settings** and restore them after installing. Backups do not include widget settings, the wallpaper media itself, or the Wireless debugging pairing.
 
 ## Important update
 
@@ -285,7 +432,7 @@ Uninstall your locally signed build before switching to an official release. Gly
 <summary>Project structure</summary>
 
 ```text
-app/src/main/java/dev/personal/glyphlab/       Glyph library, parser, renderer, triggers, wallpaper
+app/src/main/java/dev/personal/glyphlab/       Glyph library, parser, renderer, triggers, Essential Key, settings, wallpaper
 app/src/main/java/com/phoenix/nothingwidget/   Widgets and their settings
 app/src/main/assets/glyph/                     Glyph animations for Phone (4a) Pro
 app/src/main/assets/glyph_phone3/              Glyph animations for Phone (3)

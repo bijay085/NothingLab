@@ -16,8 +16,8 @@ android {
         applicationId = "dev.personal.glyphlab"
         minSdk = 34
         targetSdk = 37
-        versionCode = 15
-        versionName = "0.5"
+        versionCode = 16
+        versionName = "0.6"
     }
 
     compileOptions {
@@ -68,6 +68,11 @@ dependencies {
     // Installs the packaged baseline profile before first launch (faster cold start, fewer jank frames).
     implementation("androidx.profileinstaller:profileinstaller:1.4.1")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
+    implementation("dev.rikka.shizuku:api:13.1.5")
+    implementation("dev.rikka.shizuku:provider:13.1.5")
+    implementation("com.github.MuntashirAkon:libadb-android:3.1.1")
+    implementation("org.bouncycastle:bcpkix-jdk15to18:1.81")
+    implementation("org.lsposed.hiddenapibypass:hiddenapibypass:6.2")
     implementation("androidx.datastore:datastore-preferences:1.3.0")
     implementation("androidx.work:work-runtime-ktx:2.12.0")
     implementation("com.google.android.gms:play-services-location:21.4.0")

@@ -5,6 +5,9 @@
 -keep interface com.nothing.ketchum.** { *; }
 -dontwarn com.nothing.ketchum.**
 
+# libadb uses SPAKE2 through JNI; the native library registers these methods by original class and method names.
+-keep class io.github.muntashirakon.crypto.spake2.** { *; }
+
 # Keep line numbers in release crash stack traces (file names are still obfuscated).
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile

@@ -60,6 +60,16 @@ Always use `X.Y` in this template, never a real version number. Release automati
 
 ---
 
+## [0.6] - 2026-12-27
+
+### Newly Added
+- Essential Key remapper: choose an action for single press, double press, and long press, including camera, flashlight, screenshot, ringer, navigation, media controls, and opening an app. Enable Accessibility access in Essential Key settings to use it.
+- Turn Nothing OS key apps off or back on from the phone with a guided Wireless debugging setup. Pairing uses a notification reply, ports are detected automatically, and no computer is needed. Shizuku and ADB options are available under other setup options.
+- Essential Key actions and app choices are included in settings backup and restore.
+
+### Fixes
+- None.
+
 ## [0.5] - 2026-12-25
 
 ### Newly Added

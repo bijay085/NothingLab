@@ -15,8 +15,9 @@ import java.util.zip.ZipOutputStream
  * Saves the app's own settings to a JSON file the user picks and restores them from one.
  *
  * Covers the Glyph settings (selected Glyph, favourites, notification and trigger designs, brightness,
- * custom pattern and imported animation library) and the wallpaper options. Per-widget settings are not
- * included: they belong to widget ids that change when widgets are re-added, so they can't be restored.
+ * custom pattern and imported animation library), the Essential Key remapper and the wallpaper
+ * options. Per-widget settings are not included: they belong to widget ids that change when widgets
+ * are re-added, so they can't be restored.
  * The wallpaper picture itself is not included either, only how it is shown.
  */
 object SettingsBackup {
@@ -29,7 +30,7 @@ object SettingsBackup {
     private const val MAX_RESTORE_GLYPHS = 64
     private const val MAX_RESTORE_TOTAL_BYTES = MAX_BACKUP_BYTES
 
-    private val FILES = listOf("personal_glyph_v2", "wallpaper_asset")
+    private val FILES = listOf("personal_glyph_v2", "wallpaper_asset", EssentialKeyStore.FILE_NAME)
 
     /** Not portable: the revision belongs to the animation file on this phone; the mime type to the stored picture. */
     private val SKIP = setOf(
