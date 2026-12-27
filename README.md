@@ -11,10 +11,6 @@ Free and open source. No ads, no account, no tracking.
 
 **[Download the latest APK](https://github.com/bijay085/NothingLab/releases/latest)** · [Report a bug or request a feature](https://github.com/bijay085/NothingLab/issues/new/choose)
 
-
-> [!IMPORTANT]
-> **Upgrading from an older version?** Uninstall it first, then install the latest release. Earlier Glyph animations were removed. [Read the update](#important-update).
-
 <p align="center">
   <img src="docs/screenshots/widgets.png" alt="Widget library" width="195">
   &nbsp;
@@ -151,8 +147,6 @@ If Settings detects a phone that is not a Phone (3) or Phone (4a) Pro, it shows 
   <img src="docs/screenshots/glyph-preview.png" alt="Previewing a Glyph" width="320">
 </p>
 <p align="center"><sub>Browse, filter, and preview Glyphs in the library</sub></p>
-
-See the [important update](#important-update) for details on removed animations and trigger features.
 
 #### Import custom Glyph animations
 
@@ -397,12 +391,6 @@ Not much. Like any live wallpaper, a video or GIF uses some extra battery while 
 
 **How do I keep my settings when reinstalling?**
 Export your Glyph, wallpaper, and Essential Key settings in **Settings** and restore them after installing. Backups do not include widget settings, the wallpaper media itself, or the Wireless debugging pairing.
-
-## Important update
-
-Due to issues with previous releases, all earlier Glyph animations, notification Glyphs and trigger features were permanently removed and will not return. Nothing Lab now ships only its own original Glyphs, drawn by the generator scripts in `tools/glyph_generator`, plus any that community creators contribute with permission.
-
-Older releases have already been removed from this repository, and version numbers were reset, so current releases show lower version numbers than the old ones. Please uninstall any older version of Nothing Lab and install the [latest release](https://github.com/bijay085/NothingLab/releases/latest).
 
 ## Contributing
 
