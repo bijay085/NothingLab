@@ -76,9 +76,22 @@ Widgets and live wallpapers should work on every Nothing phone running Android 1
 
 Nothing Lab's Glyph features support only the Glyph Matrix on Phone (3) and Phone (4a) Pro.
 
-Essential Key tools depend on Nothing OS's Essential Key apps. The **Nothing OS Essential Key** row appears only when those apps are found. The Essential Key remapper and setup have been tested on Phone (4a) Pro only; other Nothing models are not yet tested. The app automatically detects your phone and loads animations for its matrix. You can override the model in **Settings**.
+#### Essential Key compatibility
 
-Only Phone (4a) Pro has been tested on a real device so far. Have another Nothing phone? [Share your results](CONTRIBUTING.md#device-testing).
+Nothing Lab's Essential Key tools require a phone with the Essential Key and Nothing OS's Essential Key apps. The **Nothing OS Essential Key** row appears only when those apps are found. The Essential Key remapper and setup have been tested on Phone (4a) Pro only. Nothing has also used the Essential Key on other models, but support in Nothing Lab is not yet verified there:
+
+| Device | Essential Key remapper |
+|---|---|
+| Nothing Phone (4a) Pro | Tested |
+| Nothing Phone (3) | Not yet tested |
+| Nothing Phone (3a) series | Not yet tested |
+| Nothing Phone (4a) | Not yet tested |
+| CMF Phone 2 Pro | Not yet tested |
+| Other Nothing or CMF phones | Not verified. Requires the phone's Essential Key and Nothing OS's Essential Key apps |
+
+The app automatically detects your phone and loads animations for its matrix. You can override the model in **Settings**.
+
+Only Phone (4a) Pro has been tested on a real device so far, including the Essential Key remapper. Have another Nothing phone? [Share your results](CONTRIBUTING.md#device-testing).
 
 ## Features
 
@@ -231,7 +244,7 @@ Row 13:  5 LEDs          ● ● ● ● ●
 
 ### Essential Key
 
-Available on Nothing phones with the Essential Key and Nothing OS's Essential Key apps. Tested on Phone (4a) Pro; other models are not yet verified.
+Available on Nothing phones with the Essential Key and Nothing OS's Essential Key apps. Tested on Phone (4a) Pro only; support on other Essential Key phones is not yet verified. See [Essential Key compatibility](#essential-key-compatibility).
 
 Nothing Lab can replace the Essential Key actions with your own choices. It needs **Accessibility access** to recognize the key.
 
@@ -372,7 +385,7 @@ Optional Shizuku setup uses Shizuku's own approval prompt. Nearby devices on And
 ## FAQ
 
 **Will it work on my Nothing phone?**
-Widgets and live wallpapers work on any Nothing phone with Android 14 or newer. Glyph features work only on Phone (3) and Phone (4a) Pro. Essential Key tools require Nothing OS's Essential Key apps and have been tested on Phone (4a) Pro only. See [Compatibility](#compatibility).
+Widgets and live wallpapers work on any Nothing phone with Android 14 or newer. Glyph features work only on Phone (3) and Phone (4a) Pro. Essential Key tools require the phone's Essential Key and Nothing OS's Essential Key apps. They have been tested on Phone (4a) Pro only; other Essential Key models are not yet tested. See [Compatibility](#compatibility).
 
 **Why does Nothing OS still open its own screen when I press the Essential Key?**
 Nothing OS key apps are still handling the key. Open **Settings**, tap **Press actions** under **Essential Key**, then tap **Nothing OS Essential Key** and turn its key apps off with the guided setup. Make sure **Accessibility access** is on and choose your actions under **Press actions**.
