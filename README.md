@@ -47,6 +47,15 @@ Free and open source. Source code is available on GitHub under the Nothing Lab L
 
 For future updates, open **Settings** in the app to check for new releases, read the changelog, and install updates.
 
+### If Play Protect blocks the install
+
+Nothing Lab is installed from GitHub, not the Play Store, so Play Protect may warn or block the APK. Please try:
+
+- Open the downloaded APK and tap **More details > Install anyway**.
+- If that option does not appear, open **Play Store > profile icon > Play Protect > Settings** and temporarily turn off scanning.
+- Install Nothing Lab, then turn scanning back on.
+- If it still fails, please send a screenshot through [GitHub Issues](https://github.com/bijay085/NothingLab/issues/new/choose).
+
 Only download APKs from this repository's [Releases page](https://github.com/bijay085/NothingLab/releases). See [SECURITY.md](SECURITY.md) for download verification. Newly published releases may take a few minutes to include the APK.
 
 Official release APKs use reproducible CI builds: every release `.apk` is compiled automatically by GitHub Actions directly from the public repository workflows in [.github/workflows/](https://github.com/bijay085/NothingLab/tree/master/.github/workflows) (`auto-release.yml` and `release-apk.yml`). Release builds are produced in CI from the tagged source, not compiled locally or uploaded manually by the maintainer. Each release APK also gets a GitHub build provenance attestation; verify it with `gh attestation verify NothingLab-vX.Y.apk --repo bijay085/NothingLab`. Users can inspect the public workflow and build from the same source.
