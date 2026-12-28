@@ -101,7 +101,7 @@ object DiceWidget : SimpleWidget {
     fun build(context: Context, appWidgetId: Int, dice: Int, heads: Boolean): RemoteViews =
         RemoteViews(context.packageName, R.layout.widget_dice).apply {
             setTextViewText(R.id.dice_value, dice.toString())
-            setTextViewText(R.id.coin_value, if (heads) "HEADS" else "TAILS")
+            setTextViewText(R.id.coin_value, if (heads) "Heads" else "Tails")
             setOnClickPendingIntent(
                 R.id.dice_box,
                 SimpleWidgetReceiver.actionIntent(context, DiceReceiver::class.java, ACTION_ROLL, appWidgetId),

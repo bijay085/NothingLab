@@ -39,7 +39,7 @@ object CalendarAgendaRenderer {
     fun build(context: Context): RemoteViews {
         val now = Calendar.getInstance()
         val month = now.get(Calendar.MONTH)
-        val monthTitle = DateFormatSymbols().months[month].uppercase(Locale.getDefault())
+        val monthTitle = DateFormatSymbols().months[month]
         val today = now.get(Calendar.DAY_OF_MONTH)
         val dayOfWeekIndex = (now.get(Calendar.DAY_OF_WEEK) + 5) % 7
         val firstOfWeek = (now.clone() as Calendar).apply {
@@ -54,7 +54,7 @@ object CalendarAgendaRenderer {
             Calendar.DAY_OF_WEEK,
             Calendar.LONG,
             Locale.getDefault(),
-        )?.uppercase(Locale.getDefault()).orEmpty()
+        )?.orEmpty()
         return RemoteViews(context.packageName, R.layout.widget_calendar_agenda).apply {
             setTextViewText(R.id.agenda_day_big, today.toString().padStart(2, '0'))
             setTextViewText(R.id.agenda_month, monthTitle)

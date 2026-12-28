@@ -145,15 +145,15 @@ object Game2048Widget : SimpleWidget {
         views.setTextViewText(
             R.id.g48_status,
             when {
-                over -> "NO MOVES LEFT · TAP HERE TO REPLAY"
-                reached -> "2048! KEEP GOING"
-                else -> "REACH 2048"
+                over -> "No moves left · tap here to replay"
+                reached -> "2048! Keep going"
+                else -> "Reach 2048"
             },
         )
         views.setTextColor(R.id.g48_status, if (over) COLOR_ACCENT else if (reached) PUZZLE_GOOD else PUZZLE_MUTED)
         views.setTextViewText(
             R.id.g48_score,
-            "SCORE ${prefs.getInt("g48_score_$id", 0)} · BEST ${prefs.getInt("g48_best_$id", 0)}",
+            "Score ${prefs.getInt("g48_score_$id", 0)} · best ${prefs.getInt("g48_best_$id", 0)}",
         )
         for (i in CELLS.indices) {
             val exp = board[i]
@@ -375,14 +375,14 @@ object SnakeWidget : SimpleWidget {
         views.setTextViewText(
             R.id.sn_status,
             when {
-                over -> "GAME OVER · TAP HERE TO REPLAY"
-                running -> "MOVING · TAP AN ARROW TO TURN"
-                score == 0 && body == startSnake() -> "TAP AN ARROW TO START"
-                else -> "PAUSED · TAP AN ARROW TO KEEP GOING"
+                over -> "Game over · tap here to replay"
+                running -> "Moving · tap an arrow to turn"
+                score == 0 && body == startSnake() -> "Tap an arrow to start"
+                else -> "Paused · tap an arrow to keep going"
             },
         )
         views.setTextColor(R.id.sn_status, if (over) COLOR_ACCENT else PUZZLE_MUTED)
-        views.setTextViewText(R.id.sn_score, "SCORE $score · BEST ${prefs.getInt("sn_best_$id", 0)}")
+        views.setTextViewText(R.id.sn_score, "Score $score · best ${prefs.getInt("sn_best_$id", 0)}")
         views.setOnClickPendingIntent(
             R.id.sn_status,
             if (over) SimpleWidgetReceiver.actionIntent(context, SnakeReceiver::class.java, ACTION_NEW, id) else null,

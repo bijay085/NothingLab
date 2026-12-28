@@ -28,7 +28,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="serif"
                 android:includeFontPadding="false"
-                android:text="2026 PROGRESS"
+                android:text="2026 progress"
                 android:textColor="#A5A5A5"
                 android:textSize="12sp" />
 
@@ -51,7 +51,7 @@
             android:layout_height="wrap_content"
             android:fontFamily="serif"
             android:includeFontPadding="false"
-            android:text="21 DAYS LEFT"
+            android:text="21 days left"
             android:textColor="#A5A5A5"
             android:textSize="12sp" />
     </LinearLayout>

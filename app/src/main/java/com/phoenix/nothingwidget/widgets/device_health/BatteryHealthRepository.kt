@@ -120,9 +120,9 @@ object BatteryHealthRepository {
     private fun statusDetailLabel(status: Int, plugged: Int): String = when (status) {
         BatteryManager.BATTERY_STATUS_FULL -> "Full"
         BatteryManager.BATTERY_STATUS_CHARGING -> when (plugged) {
-            BatteryManager.BATTERY_PLUGGED_AC -> "Fast Charging"
-            BatteryManager.BATTERY_PLUGGED_USB -> "Normal Charging"
-            BatteryManager.BATTERY_PLUGGED_WIRELESS -> "Wireless Charging"
+            BatteryManager.BATTERY_PLUGGED_AC -> "Fast charging"
+            BatteryManager.BATTERY_PLUGGED_USB -> "Normal charging"
+            BatteryManager.BATTERY_PLUGGED_WIRELESS -> "Wireless charging"
             else -> "Charging"
         }
         BatteryManager.BATTERY_STATUS_DISCHARGING,

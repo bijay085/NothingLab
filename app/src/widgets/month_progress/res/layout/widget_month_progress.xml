@@ -20,7 +20,7 @@
             android:layout_height="wrap_content"
             android:fontFamily="serif"
             android:includeFontPadding="false"
-            android:text="DECEMBER"
+            android:text="December"
             android:textColor="#A5A5A5"
             android:textSize="12sp" />
 
@@ -43,7 +43,7 @@
             android:layout_marginTop="4dp"
             android:fontFamily="serif"
             android:includeFontPadding="false"
-            android:text="21 DAYS LEFT"
+            android:text="21 days left"
             android:textColor="#A5A5A5"
             android:textSize="12sp" />
     </LinearLayout>

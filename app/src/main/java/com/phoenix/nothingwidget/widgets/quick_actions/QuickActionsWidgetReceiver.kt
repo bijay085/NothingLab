@@ -83,7 +83,7 @@ class QuickActionsWidgetReceiver : AppWidgetProvider() {
                 app.startActivity(QuickActionsPermissionActivity.intent(app))
             } catch (error: Exception) {
                 Log.e(TAG, "Permission activity failed", error)
-                toast(app, "Allow Camera to use the flashlight")
+                toast(app, "Allow camera to use the flashlight")
             }
             return
         }

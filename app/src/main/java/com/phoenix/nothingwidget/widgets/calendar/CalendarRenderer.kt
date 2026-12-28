@@ -32,7 +32,7 @@ object CalendarRenderer {
         val now = Calendar.getInstance()
         val month = now.get(Calendar.MONTH)
         val year = now.get(Calendar.YEAR)
-        val monthTitle = DateFormatSymbols().months[month].uppercase()
+        val monthTitle = DateFormatSymbols().months[month]
         val calendar = Calendar.getInstance().apply {
             set(Calendar.DAY_OF_MONTH, 1)
         }
@@ -102,7 +102,7 @@ object CalendarRenderer {
                 },
             )
             setTextViewText(R.id.calendar_month, monthTitle)
-            setTextViewText(R.id.calendar_today, "TODAY ${today.toString().padStart(2, '0')}")
+            setTextViewText(R.id.calendar_today, "Today ${today.toString().padStart(2, '0')}")
             setTextViewText(R.id.calendar_year, year.toString())
             dayViewIds.forEachIndexed { index, viewId ->
                 setTextViewText(viewId, calendarDays[index])

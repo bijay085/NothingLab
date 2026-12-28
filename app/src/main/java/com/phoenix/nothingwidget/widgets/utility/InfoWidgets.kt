@@ -42,7 +42,7 @@ object StorageWidget : SimpleWidget {
         }
         val ramUsed = memory.totalMem - memory.availMem
         return RemoteViews(context.packageName, R.layout.widget_storage).apply {
-            setTextViewText(R.id.st_storage_title, "STORAGE  ${gb(storageUsed)} / ${gb(storageTotal)} GB")
+            setTextViewText(R.id.st_storage_title, "Storage  ${gb(storageUsed)} / ${gb(storageTotal)} GB")
             setTextViewText(R.id.st_storage_bar, usageBar(storageUsed, storageTotal))
             setTextViewText(R.id.st_ram_title, "RAM  ${gb(ramUsed)} / ${gb(memory.totalMem)} GB")
             setTextViewText(R.id.st_ram_bar, usageBar(ramUsed, memory.totalMem))
@@ -112,7 +112,7 @@ object NextEventWidget : SimpleWidget {
     }
 
     private fun countdown(event: Event, now: Long): String {
-        if (event.begin <= now) return "NOW"
+        if (event.begin <= now) return "Now"
         val minutes = ((event.begin - now) / 60_000).toInt().coerceAtLeast(1)
         return if (minutes >= 60) "IN ${minutes / 60}H ${minutes % 60}M" else "IN ${minutes}M"
     }

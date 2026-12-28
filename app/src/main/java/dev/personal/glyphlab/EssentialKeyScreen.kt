@@ -1,13 +1,17 @@
 package dev.personal.glyphlab
 
 import android.Manifest
+import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.database.ContentObserver
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -21,6 +25,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -30,7 +35,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -53,9 +57,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -65,12 +71,14 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.phoenix.nothingwidget.ui.components.BackButton
 import com.phoenix.nothingwidget.ui.components.PrimaryActionButton
+import com.phoenix.nothingwidget.ui.components.SecondaryActionButton
 import com.phoenix.nothingwidget.ui.theme.AppTheme
 import io.github.muntashirakon.adb.android.AdbMdns
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import rikka.shizuku.Shizuku
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Settings page for the Essential Key: turn on the accessibility service,
@@ -84,7 +92,8 @@ internal fun EssentialKeySettingsDialog(onDismiss: () -> Unit) {
     val packageManager = context.packageManager
 
     var accessOn by remember { mutableStateOf(isEssentialKeyServiceEnabled(context)) }
-    var stockStates by remember { mutableStateOf(defaultKeyAppStates(context)) }
+    var dndAccess by remember { mutableStateOf(hasDndAccess(context)) }
+    var stockStates by remember { mutableStateOf(allKeyAppStates(context)) }
     var stockBusy by remember { mutableStateOf(false) }
     var stockOpToRun by remember { mutableStateOf<StockKeyAppOperation?>(null) }
     var pendingStockOp by remember { mutableStateOf<StockKeyAppOperation?>(null) }
@@ -98,21 +107,68 @@ internal fun EssentialKeySettingsDialog(onDismiss: () -> Unit) {
     var appPackages by remember {
         mutableStateOf(EssentialGesture.entries.associateWith { store.appPackage(it) })
     }
-    val appLabels = remember(appPackages) {
-        appPackages.values.filterNotNull().distinct().associateWith { packageName ->
-            appLabel(packageManager, packageName)
+    var lockedActionsEnabled by remember { mutableStateOf(store.lockedActionsEnabled) }
+    var lockedActions by remember {
+        mutableStateOf(EssentialGesture.entries.associateWith { store.lockedAction(it) })
+    }
+    val appLabels by produceState<Map<String, String>>(
+        initialValue = emptyMap(),
+        key1 = appPackages,
+    ) {
+        value = withContext(Dispatchers.IO) {
+            appPackages.values.filterNotNull().distinct()
+                .associateWith { packageName -> appLabel(packageManager, packageName) }
         }
     }
     var actionPickerFor by remember { mutableStateOf<EssentialGesture?>(null) }
+    var actionPickerLocked by remember { mutableStateOf(false) }
     var appPickerFor by remember { mutableStateOf<EssentialGesture?>(null) }
+    val dndNeededActions = if (lockedActionsEnabled) {
+        actions.values + lockedActions.values
+    } else {
+        actions.values
+    }
+    val needsDndAccess = dndNeededActions.any {
+        it == EssentialAction.RINGER_CYCLE || it == EssentialAction.DND_TOGGLE
+    }
 
     val stockInstalled = stockStates.values.any { it != DefaultKeyAppState.MISSING }
-    val stockActive = stockStates.values.any { it == DefaultKeyAppState.ENABLED }
+    val recorderInstalled = defaultKeyApps.any {
+        stockStates[it.packageName] != DefaultKeyAppState.MISSING
+    }
+    val stockActive = stockKeyAppsFor(StockKeyAppOperation.DISABLE, stockStates).isNotEmpty()
     val stockAction = if (stockActive) StockKeyAppOperation.DISABLE else StockKeyAppOperation.RESTORE
+    val canTurnOffAll = stockKeyAppsFor(StockKeyAppOperation.DISABLE_ALL, stockStates).isNotEmpty()
+    val fullDisableApplied = allKeyApps.any { app ->
+        defaultKeyApps.none { it.packageName == app.packageName } &&
+            stockStates[app.packageName] == DefaultKeyAppState.DISABLED
+    }
 
     fun openAccessibilitySettings() {
+        store.waitingForAccessibility = true
         if (!launchActivity(context, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))) {
+            store.waitingForAccessibility = false
             Toast.makeText(context, "Open Settings, then Accessibility.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    fun openActionPicker(gesture: EssentialGesture, locked: Boolean) {
+        accessOn = isEssentialKeyServiceEnabled(context)
+        if (!accessOn) {
+            Toast.makeText(
+                context,
+                "Essential Key access is off. Tap Accessibility access in Setup and enable Nothing Lab Essential Key.",
+                Toast.LENGTH_LONG,
+            ).show()
+            return
+        }
+        actionPickerLocked = locked
+        actionPickerFor = gesture
+    }
+
+    fun openDndAccessSettings() {
+        if (!launchActivity(context, Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))) {
+            Toast.makeText(context, "Open Settings, then Do Not Disturb access.", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -138,8 +194,43 @@ internal fun EssentialKeySettingsDialog(onDismiss: () -> Unit) {
 
     LifecycleResumeEffect(Unit) {
         accessOn = isEssentialKeyServiceEnabled(context)
-        stockStates = defaultKeyAppStates(context)
+        dndAccess = hasDndAccess(context)
+        stockStates = allKeyAppStates(context)
+        if (store.waitingForAccessibility) {
+            if (accessOn) {
+                store.waitingForAccessibility = false
+                Toast.makeText(
+                    context.applicationContext,
+                    "Accessibility access is on. Continue with the next step.",
+                    Toast.LENGTH_LONG,
+                ).show()
+            } else {
+                store.waitingForAccessibility = false
+            }
+        }
         onPauseOrDispose { }
+    }
+
+    DisposableEffect(Unit) {
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                accessOn = isEssentialKeyServiceEnabled(context)
+            }
+        }
+        val resolver = context.contentResolver
+        resolver.registerContentObserver(
+            Settings.Secure.getUriFor(Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES),
+            false,
+            observer,
+        )
+        resolver.registerContentObserver(
+            Settings.Secure.getUriFor(Settings.Secure.ACCESSIBILITY_ENABLED),
+            false,
+            observer,
+        )
+        onDispose {
+            resolver.unregisterContentObserver(observer)
+        }
     }
 
     DisposableEffect(Unit) {
@@ -172,9 +263,9 @@ internal fun EssentialKeySettingsDialog(onDismiss: () -> Unit) {
         val error = withContext(Dispatchers.IO) { applyStockKeyAppOperation(context, operation) }
         stockBusy = false
         stockOpToRun = null
-        stockStates = defaultKeyAppStates(context)
+        stockStates = allKeyAppStates(context)
         val message = when {
-            error != null -> "Could not update Nothing OS key apps: $error"
+            error != null -> "Could not update Nothing OS Essential apps: $error"
             else -> stockKeyAppsResultMessage(operation)
         }
         Toast.makeText(context, message, Toast.LENGTH_LONG).show()
@@ -205,37 +296,37 @@ internal fun EssentialKeySettingsDialog(onDismiss: () -> Unit) {
                 SettingsGroup("Setup") {
                     SettingsRow(
                         title = "Accessibility access",
-                        subtitle = "Essential Key access",
+                        subtitle = "Lets Nothing Lab detect key presses",
                         status = (if (accessOn) "On" else "Off") to accessOn,
                         onClick = { openAccessibilitySettings() },
                     )
+                    if (needsDndAccess) {
+                        SettingsRow(
+                            title = "Do not disturb access",
+                            subtitle = "Needed for silent mode and do not disturb",
+                            status = (if (dndAccess) "On" else "Off") to dndAccess,
+                            onClick = { openDndAccessSettings() },
+                        )
+                    }
                     if (stockInstalled) {
                         SettingsRow(
-                            title = "Nothing OS Essential Key",
+                            title = if (recorderInstalled) "Essential Recorder" else "Default key handler",
                             subtitle = when {
-                                stockBusy -> "Updating Nothing OS key apps…"
-                                stockActive -> "Nothing OS still opens its own screens first. Turn off its key apps to use your press actions."
-                                else -> "Nothing OS key apps are off. Your press actions now handle the key."
+                                stockBusy -> "Updating Essential apps…"
+                                stockActive -> "Turn off to use your custom actions."
+                                fullDisableApplied -> "Tap to restore disabled Essential apps."
+                                else -> "Tap to restore the default key action."
                             },
                             status = when {
                                 stockBusy -> "Working" to true
-                                stockActive -> "Active" to false
-                                else -> "Inactive" to true
+                                stockActive -> "On" to false
+                                else -> "Off" to true
                             },
                             onClick = if (stockBusy) null else {
                                 { requestStockOp(stockAction) }
                             },
                         )
                     }
-                }
-
-                if (!accessOn) {
-                    Text(
-                        "If Android greys out the switch, open App info, tap the menu and choose Allow restricted settings.",
-                        style = AppTheme.typography.category,
-                        color = colors.textMuted,
-                        modifier = Modifier.padding(horizontal = 4.dp),
-                    )
                 }
 
                 SettingsGroup("Press actions") {
@@ -247,9 +338,91 @@ internal fun EssentialKeySettingsDialog(onDismiss: () -> Unit) {
                                 packageName = appPackages[gesture],
                                 appLabels = appLabels,
                             ),
-                            onClick = { actionPickerFor = gesture },
-                            trailing = { SettingsAction("Change") },
+                            onClick = { openActionPicker(gesture, locked = false) },
+                            trailing = {
+                                Text(
+                                    "Change",
+                                    style = AppTheme.typography.button,
+                                    color = if (accessOn) colors.primary else colors.textMuted,
+                                )
+                            },
                         )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .background(colors.divider),
+                    )
+                    SettingsRow(
+                        title = "Lock screen shortcuts",
+                        subtitle = "Use a separate set of press actions",
+                        trailing = {
+                            SettingsSwitch(lockedActionsEnabled) { enabled ->
+                                store.lockedActionsEnabled = enabled
+                                lockedActionsEnabled = enabled
+                                if (enabled) {
+                                    lockedActions = EssentialGesture.entries.associateWith { store.lockedAction(it) }
+                                }
+                            }
+                        },
+                    )
+                }
+
+                if (lockedActionsEnabled) {
+                    SettingsGroup("When locked") {
+                        EssentialGesture.entries.forEach { gesture ->
+                            SettingsRow(
+                                title = gesture.label,
+                                subtitle = actionSummary(
+                                    action = lockedActions[gesture] ?: EssentialAction.DO_NOTHING,
+                                    packageName = null,
+                                    appLabels = appLabels,
+                                ),
+                                onClick = { openActionPicker(gesture, locked = true) },
+                                trailing = {
+                                Text(
+                                    "Change",
+                                    style = AppTheme.typography.button,
+                                    color = if (accessOn) colors.primary else colors.textMuted,
+                                )
+                            },
+                            )
+                        }
+                    }
+                }
+
+                if (stockInstalled && canTurnOffAll) {
+                    SettingsGroup("Troubleshooting") {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(
+                                "If Essential screens still open, you can disable the entire suite. The apps stay installed.",
+                                style = AppTheme.typography.category,
+                                color = colors.textSecondary,
+                            )
+                            val fallbackShape = RoundedCornerShape(12.dp)
+                            TextButton(
+                                onClick = { requestStockOp(StockKeyAppOperation.DISABLE_ALL) },
+                                enabled = !stockBusy,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 44.dp)
+                                    .clip(fallbackShape)
+                                    .background(colors.alert.copy(alpha = 0.08f))
+                                    .border(1.dp, colors.alert.copy(alpha = 0.28f), fallbackShape),
+                            ) {
+                                Text(
+                                    "Turn off all Essential apps",
+                                    style = AppTheme.typography.button,
+                                    color = colors.alert,
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -257,10 +430,19 @@ internal fun EssentialKeySettingsDialog(onDismiss: () -> Unit) {
     }
 
     actionPickerFor?.let { gesture ->
+        val currentAction = if (actionPickerLocked) {
+            lockedActions[gesture]
+        } else {
+            actions[gesture]
+        } ?: EssentialAction.DO_NOTHING
         ChoiceDialog(
-            title = "${gesture.label} action",
-            options = EssentialAction.entries,
-            selected = actions[gesture] ?: EssentialAction.DO_NOTHING,
+            title = if (actionPickerLocked) {
+                "${gesture.label} action while locked"
+            } else {
+                "${gesture.label} action"
+            },
+            options = if (actionPickerLocked) EssentialAction.lockedEntries else EssentialAction.entries,
+            selected = currentAction,
             label = { it.label },
             onDismiss = { actionPickerFor = null },
             onPick = { action ->
@@ -268,9 +450,23 @@ internal fun EssentialKeySettingsDialog(onDismiss: () -> Unit) {
                     actionPickerFor = null
                     appPickerFor = gesture
                 } else {
-                    store.setAction(gesture, action)
-                    actions = actions + (gesture to action)
+                    if (actionPickerLocked) {
+                        store.setLockedAction(gesture, action)
+                        lockedActions = lockedActions + (gesture to action)
+                    } else {
+                        store.setAction(gesture, action)
+                        actions = actions + (gesture to action)
+                    }
                     actionPickerFor = null
+                    if ((action == EssentialAction.RINGER_CYCLE ||
+                            action == EssentialAction.DND_TOGGLE) && !dndAccess
+                    ) {
+                        Toast.makeText(
+                            context,
+                            "Allow Do Not Disturb access in Setup to use this action.",
+                            Toast.LENGTH_LONG,
+                        ).show()
+                    }
                 }
             },
         )
@@ -306,6 +502,11 @@ internal fun EssentialKeySettingsDialog(onDismiss: () -> Unit) {
                 )
                 wirelessForOp = operation
             },
+            onSwitchToAll = if (operation == StockKeyAppOperation.DISABLE) {
+                { setupForOp = StockKeyAppOperation.DISABLE_ALL }
+            } else {
+                null
+            },
         )
     }
 
@@ -315,7 +516,7 @@ internal fun EssentialKeySettingsDialog(onDismiss: () -> Unit) {
             onDismiss = { wirelessForOp = null },
             onApplied = {
                 wirelessForOp = null
-                stockStates = defaultKeyAppStates(context)
+                stockStates = allKeyAppStates(context)
                 Toast.makeText(
                     context,
                     stockKeyAppsResultMessage(operation),
@@ -336,7 +537,7 @@ internal fun EssentialKeySettingsDialog(onDismiss: () -> Unit) {
             onDismiss = { manualForOp = null },
             onApplied = {
                 manualForOp = null
-                stockStates = defaultKeyAppStates(context)
+                stockStates = allKeyAppStates(context)
                 Toast.makeText(
                     context,
                     stockKeyAppsResultMessage(operation),
@@ -354,10 +555,11 @@ private fun StockKeySetupDialog(
     onDismiss: () -> Unit,
     onTryAgain: () -> Unit,
     onUseWireless: () -> Unit,
+    onSwitchToAll: (() -> Unit)?,
 ) {
     val context = LocalContext.current
     val colors = AppTheme.colors
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(24.dp)
     val canOpenShizuku = remember {
         runCatching { context.packageManager.getLaunchIntentForPackage(SHIZUKU_PACKAGE) != null }
             .getOrDefault(false)
@@ -366,26 +568,49 @@ private fun StockKeySetupDialog(
     val appsToChange = remember(states, operation) {
         stockKeyAppsFor(operation, states)
     }
-    val commands = remember(appsToChange) {
+    val hasRecorder = defaultKeyApps.any {
+        states[it.packageName] != DefaultKeyAppState.MISSING
+    }
+    val otherAppsOn = allKeyApps.any { app ->
+        defaultKeyApps.none { it.packageName == app.packageName } &&
+            states[app.packageName] == DefaultKeyAppState.ENABLED
+    }
+    val commands = remember(appsToChange, operation) {
         appsToChange.map { app ->
-            when (operation) {
-                StockKeyAppOperation.DISABLE ->
-                    "adb shell pm disable-user --user 0 ${app.packageName}"
-                StockKeyAppOperation.RESTORE ->
-                    "adb shell pm enable --user 0 ${app.packageName}"
+            if (operation.isDisable) {
+                "adb shell pm disable-user --user 0 ${app.packageName}"
+            } else {
+                "adb shell pm enable --user 0 ${app.packageName}"
             }
         }
     }
+    val overline = when (operation) {
+        StockKeyAppOperation.DISABLE -> null
+        StockKeyAppOperation.DISABLE_ALL -> "Fallback"
+        StockKeyAppOperation.RESTORE -> "Restore"
+    }
+    val overlineColor = if (operation == StockKeyAppOperation.DISABLE_ALL) {
+        colors.alert
+    } else {
+        colors.textMuted
+    }
     val title = when (operation) {
-        StockKeyAppOperation.DISABLE -> "Turn off Nothing OS key apps"
-        StockKeyAppOperation.RESTORE -> "Turn Nothing OS key apps back on"
+        StockKeyAppOperation.DISABLE -> "Turn off Essential Recorder"
+        StockKeyAppOperation.DISABLE_ALL -> "Turn off all Essential apps"
+        StockKeyAppOperation.RESTORE -> "Turn Nothing OS Essential apps back on"
     }
     val body = when (operation) {
-        StockKeyAppOperation.DISABLE ->
-            "Nothing Lab's press actions work on their own only after Nothing OS's key apps stop opening their own screens. The apps below are only disabled, not uninstalled."
+        StockKeyAppOperation.DISABLE -> if (hasRecorder) {
+            "Essential Space, Essential Apps, and Essential Intelligence stay on.\nNothing is uninstalled."
+        } else {
+            "Turns off the Nothing OS Essential app that handles the Essential Key.\nNothing is uninstalled."
+        }
+        StockKeyAppOperation.DISABLE_ALL ->
+            "Use this only if Nothing Essential screens still open after Essential Recorder is off. The apps stay installed."
         StockKeyAppOperation.RESTORE ->
-            "Turn Nothing OS's key apps back on so Nothing OS opens its own screens again. Nothing Lab's accessibility access stays on."
+            "Nothing Essential screens return when the key is pressed. Accessibility access stays on."
     }
+    val listShape = RoundedCornerShape(14.dp)
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -393,107 +618,156 @@ private fun StockKeySetupDialog(
     ) {
         Column(
             modifier = Modifier
-                .padding(horizontal = 24.dp)
+                .padding(horizontal = 20.dp)
                 .fillMaxWidth()
                 .clip(shape)
                 .background(colors.surface)
                 .border(1.dp, colors.divider, shape)
-                .padding(vertical = 10.dp),
+                .padding(vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text(
-                text = title,
-                style = AppTheme.typography.section,
-                color = colors.textPrimary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 18.dp).padding(top = 6.dp, bottom = 8.dp),
-            )
+            Column(
+                modifier = Modifier.padding(horizontal = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                if (overline != null) {
+                    Text(
+                        text = overline,
+                        style = AppTheme.typography.tag.copy(fontWeight = FontWeight.SemiBold),
+                        color = overlineColor,
+                    )
+                }
+                Text(
+                    text = title,
+                    style = AppTheme.typography.section,
+                    color = colors.textPrimary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(body, style = AppTheme.typography.subtitle, color = colors.textSecondary)
+            }
+
             Column(
                 modifier = Modifier
-                    .heightIn(max = 460.dp)
+                    .heightIn(max = 420.dp)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 18.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                    .padding(horizontal = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(body, style = AppTheme.typography.category, color = colors.textSecondary)
-                Text(
-                    "Nothing OS key apps",
-                    style = AppTheme.typography.cardTitle,
-                    color = colors.textPrimary,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    defaultKeyApps.forEach { app ->
-                        val state = states[app.packageName] ?: DefaultKeyAppState.MISSING
-                        val status = when (state) {
-                            DefaultKeyAppState.ENABLED -> if (operation == StockKeyAppOperation.DISABLE) {
-                                "Will be disabled"
-                            } else {
-                                "Already enabled"
-                            }
-                            DefaultKeyAppState.DISABLED -> if (operation == StockKeyAppOperation.RESTORE) {
-                                "Will be enabled"
-                            } else {
-                                "Already disabled"
-                            }
-                            DefaultKeyAppState.MISSING -> "Not installed"
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(listShape)
+                        .background(colors.backgroundMuted)
+                        .border(1.dp, colors.divider, listShape),
+                ) {
+                    allKeyApps.forEachIndexed { index, app ->
+                        if (index > 0) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(1.dp)
+                                    .background(colors.divider),
+                            )
                         }
-                        val changes = (operation == StockKeyAppOperation.DISABLE &&
-                            state == DefaultKeyAppState.ENABLED) ||
-                            (operation == StockKeyAppOperation.RESTORE &&
-                                state == DefaultKeyAppState.DISABLED)
+                        val state = states[app.packageName] ?: DefaultKeyAppState.MISSING
+                        val installed = state != DefaultKeyAppState.MISSING
+                        val appTarget = appsToChange.any { it.packageName == app.packageName }
+                        val status = when {
+                            !installed -> "Not installed"
+                            operation == StockKeyAppOperation.RESTORE -> {
+                                if (state == DefaultKeyAppState.DISABLED) "Will be turned on" else "Already on"
+                            }
+                            operation == StockKeyAppOperation.DISABLE_ALL -> {
+                                if (state == DefaultKeyAppState.ENABLED) "Will be turned off" else "Already off"
+                            }
+                            appTarget -> "Will be turned off"
+                            state == DefaultKeyAppState.DISABLED -> "Already off"
+                            else -> "Stays on"
+                        }
+                        val labelColor = when {
+                            !installed -> colors.textMuted
+                            operation == StockKeyAppOperation.DISABLE && !appTarget -> colors.textSecondary
+                            else -> colors.textPrimary
+                        }
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .then(
+                                    if (installed) {
+                                        Modifier.clickable(role = Role.Button) {
+                                            if (!openPackageInfo(context, app.packageName)) {
+                                                Toast.makeText(
+                                                    context,
+                                                    "Could not open App info.",
+                                                    Toast.LENGTH_SHORT,
+                                                ).show()
+                                            }
+                                        }
+                                    } else {
+                                        Modifier
+                                    },
+                                )
+                                .padding(horizontal = 12.dp, vertical = 11.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
                                 app.label,
-                                style = AppTheme.typography.subtitle,
-                                color = colors.textPrimary,
+                                style = AppTheme.typography.subtitle.copy(fontWeight = FontWeight.Medium),
+                                color = labelColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f),
                             )
                             Text(
                                 status,
-                                style = AppTheme.typography.category,
-                                color = if (changes) colors.primary else colors.textMuted,
+                                style = AppTheme.typography.category.copy(
+                                    fontWeight = if (appTarget) FontWeight.Medium else FontWeight.Normal,
+                                ),
+                                color = if (appTarget) colors.textPrimary else colors.textMuted,
+                                maxLines = 1,
                             )
+                            if (installed) {
+                                Text(
+                                    "›",
+                                    style = AppTheme.typography.cardTitle,
+                                    color = colors.textMuted,
+                                )
+                            }
                         }
                     }
                 }
+
                 if (appsToChange.isEmpty()) {
                     Text(
-                        if (operation == StockKeyAppOperation.DISABLE) {
-                            "All Nothing OS key apps are already disabled. Close this screen."
-                        } else {
-                            "All Nothing OS key apps are already enabled. Close this screen."
+                        when (operation) {
+                            StockKeyAppOperation.DISABLE -> if (hasRecorder) {
+                                "Essential Recorder is already off."
+                            } else {
+                                "Nothing OS Essential apps are already off."
+                            }
+                            StockKeyAppOperation.DISABLE_ALL -> "All Essential apps are already off."
+                            StockKeyAppOperation.RESTORE -> "All Essential apps are already on."
                         },
-                        style = AppTheme.typography.category,
+                        style = AppTheme.typography.subtitle,
                         color = colors.textSecondary,
                     )
                 } else {
-                    Text(
-                        if (operation == StockKeyAppOperation.DISABLE) {
-                            "Continue on this phone to turn these apps off. Keep Wi-Fi on during setup."
-                        } else {
-                            "Continue on this phone to turn these apps back on. Keep Wi-Fi on during setup."
-                        },
-                        style = AppTheme.typography.category,
-                        color = colors.textSecondary,
-                    )
-                    PrimaryActionButton(
-                        text = "Continue on this phone",
-                        onClick = onUseWireless,
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
-                    )
-                    TextButton(
-                        onClick = { showOtherWays = !showOtherWays },
-                        modifier = Modifier.align(Alignment.End),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Text(
-                            if (showOtherWays) "Hide other options" else "Other setup options",
-                            style = AppTheme.typography.button,
-                            color = colors.primary,
+                        PrimaryActionButton(
+                            text = "Continue on this phone",
+                            onClick = onUseWireless,
+                            modifier = Modifier.weight(1.15f),
+                        )
+                        SecondaryActionButton(
+                            text = if (showOtherWays) "Hide PC / laptop" else "Use PC / laptop",
+                            onClick = { showOtherWays = !showOtherWays },
+                            modifier = Modifier.weight(0.85f),
+                            accent = false,
                         )
                     }
                     if (showOtherWays) {
@@ -518,28 +792,53 @@ private fun StockKeySetupDialog(
                                         }
                                     },
                                 ) {
-                                    Text("Open Shizuku", style = AppTheme.typography.button, color = colors.primary)
+                                    Text("Open Shizuku", style = AppTheme.typography.button, color = colors.textSecondary)
                                 }
                                 TextButton(onClick = onTryAgain) {
-                                    Text("Check again", style = AppTheme.typography.button, color = colors.primary)
+                                    Text("Check again", style = AppTheme.typography.button, color = colors.textSecondary)
                                 }
                             }
                         }
                         if (commands.isNotEmpty()) {
-                            AdbCommands("From a computer with ADB", commands)
+                            AdbCommands(commands)
+                        }
+                    }
+                    if (operation == StockKeyAppOperation.DISABLE && onSwitchToAll != null && otherAppsOn) {
+                        Text(
+                            "If Nothing Essential screens still open after this step, use the full turn off:",
+                            style = AppTheme.typography.category,
+                            color = colors.textMuted,
+                            modifier = Modifier.padding(horizontal = 2.dp),
+                        )
+                        val fallbackShape = RoundedCornerShape(12.dp)
+                        TextButton(
+                            onClick = onSwitchToAll,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 44.dp)
+                                .clip(fallbackShape)
+                                .background(colors.alert.copy(alpha = 0.08f))
+                                .border(1.dp, colors.alert.copy(alpha = 0.28f), fallbackShape),
+                        ) {
+                            Text(
+                                "Turn off all Essential apps",
+                                style = AppTheme.typography.button,
+                                color = colors.alert,
+                            )
                         }
                     }
                 }
             }
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 8.dp, end = 8.dp, top = 8.dp),
+                    .padding(horizontal = 12.dp),
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 TextButton(onClick = onDismiss) {
-                    Text("Close", style = AppTheme.typography.button, color = colors.primary)
+                    Text("Close", style = AppTheme.typography.button, color = colors.textSecondary)
                 }
             }
         }
@@ -555,9 +854,11 @@ private fun OnDeviceKeySetupDialog(
 ) {
     val context = LocalContext.current
     val colors = AppTheme.colors
+    val store = remember { EssentialKeyStore(context) }
     val stage by OnDevicePairingSession.stage.collectAsState()
     val message by OnDevicePairingSession.message.collectAsState()
     val requiresCode by OnDevicePairingSession.requiresCode.collectAsState()
+    val wirelessDebuggingDetected by OnDevicePairingSession.wirelessDebuggingOn.collectAsState()
 
     var localNetworkGranted by remember {
         mutableStateOf(
@@ -573,6 +874,8 @@ private fun OnDeviceKeySetupDialog(
         )
     }
     var developerOptionsOn by remember { mutableStateOf(areDeveloperOptionsEnabled(context)) }
+    var wirelessDebuggingSetting by remember { mutableStateOf(areWirelessDebuggingEnabled(context)) }
+    val wirelessDebuggingOn = wirelessDebuggingDetected || wirelessDebuggingSetting
     fun refreshPermissions() {
         localNetworkGranted = Build.VERSION.SDK_INT < 37 ||
             context.checkSelfPermission(Manifest.permission.ACCESS_LOCAL_NETWORK) ==
@@ -580,6 +883,8 @@ private fun OnDeviceKeySetupDialog(
         notificationsGranted = context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
             PackageManager.PERMISSION_GRANTED
         developerOptionsOn = areDeveloperOptionsEnabled(context)
+        wirelessDebuggingSetting = areWirelessDebuggingEnabled(context)
+        OnDevicePairingSession.updateWirelessDebugging(wirelessDebuggingSetting)
     }
     fun missingPermissions(): Array<String> {
         val missing = mutableListOf<String>()
@@ -607,29 +912,141 @@ private fun OnDeviceKeySetupDialog(
     }
     LifecycleResumeEffect(Unit) {
         refreshPermissions()
+        if (store.waitingForDeveloperOptions) {
+            if (areDeveloperOptionsEnabled(context)) {
+                store.waitingForDeveloperOptions = false
+                Toast.makeText(
+                    context.applicationContext,
+                    "Developer options is on. Continue with the next step.",
+                    Toast.LENGTH_LONG,
+                ).show()
+            } else {
+                store.waitingForDeveloperOptions = false
+            }
+        }
+        if (store.waitingForWirelessDebugging) {
+            if (areWirelessDebuggingEnabled(context)) {
+                store.waitingForWirelessDebugging = false
+                Toast.makeText(
+                    context.applicationContext,
+                    "Wireless debugging is on. Go back to Nothing Lab for the next instruction.",
+                    Toast.LENGTH_LONG,
+                ).show()
+                if (OnDevicePairingSession.requiresCode.value) {
+                    OnDevicePairingService.stop(context)
+                }
+            } else {
+                store.waitingForWirelessDebugging = false
+            }
+        }
         onPauseOrDispose { }
     }
-    LaunchedEffect(stage) {
-        if (stage == OnDevicePairingStage.SUCCESS) onApplied()
+    DisposableEffect(Unit) {
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                val enabled = areDeveloperOptionsEnabled(context)
+                developerOptionsOn = enabled
+                if (!store.waitingForDeveloperOptions) return
+                if (!enabled) return
+                store.waitingForDeveloperOptions = false
+                Toast.makeText(
+                    context.applicationContext,
+                    "Developer options is on. Go back to Nothing Lab for the next instruction.",
+                    Toast.LENGTH_LONG,
+                ).show()
+            }
+        }
+        context.contentResolver.registerContentObserver(
+            Settings.Global.getUriFor(Settings.Global.DEVELOPMENT_SETTINGS_ENABLED),
+            false,
+            observer,
+        )
+        onDispose { context.contentResolver.unregisterContentObserver(observer) }
     }
-
+    DisposableEffect(Unit) {
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                val enabled = areWirelessDebuggingEnabled(context)
+                wirelessDebuggingSetting = enabled
+                OnDevicePairingSession.updateWirelessDebugging(enabled)
+                if (!store.waitingForWirelessDebugging) return
+                if (!enabled) return
+                store.waitingForWirelessDebugging = false
+                Toast.makeText(
+                    context.applicationContext,
+                    "Wireless debugging is on. Go back to Nothing Lab for the next instruction.",
+                    Toast.LENGTH_LONG,
+                ).show()
+                if (OnDevicePairingSession.requiresCode.value) {
+                    OnDevicePairingService.stop(context)
+                }
+            }
+        }
+        context.contentResolver.registerContentObserver(
+            Settings.Global.getUriFor("adb_wifi_enabled"),
+            false,
+            observer,
+        )
+        onDispose { context.contentResolver.unregisterContentObserver(observer) }
+    }
     val permissionsReady = localNetworkGranted && notificationsGranted
     val inProgress = stage == OnDevicePairingStage.PAIRING ||
         stage == OnDevicePairingStage.CONNECTING ||
         stage == OnDevicePairingStage.APPLYING
     val title = when (operation) {
-        StockKeyAppOperation.DISABLE -> "Turn off Nothing OS key apps"
-        StockKeyAppOperation.RESTORE -> "Turn Nothing OS key apps back on"
+        StockKeyAppOperation.DISABLE -> "Turn off Essential Recorder"
+        StockKeyAppOperation.DISABLE_ALL -> "Turn off all Essential apps"
+        StockKeyAppOperation.RESTORE -> "Turn Nothing OS Essential apps back on"
     }
     val body = when (operation) {
         StockKeyAppOperation.DISABLE ->
-            "Nothing Lab's press actions can work on their own only after Nothing OS's key apps stop opening their own screens. The apps are only disabled, not uninstalled."
+            "Turn it off and enable accessibility access to use your press actions.\nNothing is uninstalled."
+        StockKeyAppOperation.DISABLE_ALL ->
+            "Use this only if Nothing Essential screens still open with Essential Recorder off. The apps stay installed."
         StockKeyAppOperation.RESTORE ->
-            "Turn Nothing OS's key apps back on so Nothing OS opens its own screens again. Nothing Lab's accessibility access stays on."
+            "Nothing Essential screens return when the key is pressed. Accessibility access stays on."
+    }
+    val showDeveloperStep = permissionsReady && !developerOptionsOn
+    val showWirelessStep = permissionsReady && developerOptionsOn
+    val pairingCodeReady = requiresCode &&
+        stage != OnDevicePairingStage.IDLE &&
+        stage != OnDevicePairingStage.WAITING
+    val pairingStep = pairingCodeReady || (requiresCode && wirelessDebuggingOn)
+    val wirelessPairedReady = !requiresCode && wirelessDebuggingOn
+    val heading = when {
+        !permissionsReady -> "Allow two permissions"
+        showDeveloperStep -> "Turn on the developer option"
+        showWirelessStep -> when {
+            pairingCodeReady -> "Enter pairing code"
+            pairingStep -> "Start pairing"
+            wirelessPairedReady -> "Connecting to this phone"
+            else -> "Turn on wireless debugging"
+        }
+        else -> title
+    }
+    val lead = when {
+        !permissionsReady ->
+            "Nearby devices finds Wireless debugging. Notifications shows the pairing prompt and result."
+        showDeveloperStep || showWirelessStep -> null
+        else -> body
+    }
+    val totalSteps = 3
+    val currentStep = when {
+        showDeveloperStep -> 1
+        showWirelessStep -> if (pairingStep || wirelessPairedReady) 3 else 2
+        else -> null
+    }
+    LaunchedEffect(permissionsReady, developerOptionsOn, wirelessDebuggingOn) {
+        if (permissionsReady && developerOptionsOn && wirelessDebuggingOn && !requiresCode &&
+            (OnDevicePairingSession.stage.value == OnDevicePairingStage.IDLE ||
+                OnDevicePairingSession.stage.value == OnDevicePairingStage.WAITING)
+        ) {
+            OnDevicePairingService.start(context, operation, quiet = true)
+        }
     }
     val dismiss = {
         OnDevicePairingService.stop(context)
-        onDismiss()
+        if (stage == OnDevicePairingStage.SUCCESS) onApplied() else onDismiss()
     }
 
     Dialog(
@@ -650,21 +1067,46 @@ private fun OnDeviceKeySetupDialog(
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 18.dp)
                     .padding(top = 12.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 BackButton(onClick = dismiss)
-                Text(title, style = AppTheme.typography.title, color = colors.textPrimary)
-                Text(body, style = AppTheme.typography.category, color = colors.textSecondary)
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (currentStep != null) {
+                        val progressColor = if (colors.isDark) {
+                            Color(0xFFFFD54F)
+                        } else {
+                            Color(0xFFC98A00)
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Text(
+                                "$currentStep of $totalSteps",
+                                style = AppTheme.typography.cardTitle,
+                                color = progressColor,
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                repeat(totalSteps) { index ->
+                                    Box(
+                                        modifier = Modifier
+                                            .size(width = 26.dp, height = 5.dp)
+                                            .clip(RoundedCornerShape(3.dp))
+                                            .background(
+                                                if (index < currentStep) progressColor else colors.divider,
+                                            ),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    Text(heading, style = AppTheme.typography.title, color = colors.textPrimary)
+                    if (lead != null) {
+                        Text(lead, style = AppTheme.typography.subtitle, color = colors.textSecondary)
+                    }
+                }
 
                 if (!permissionsReady) {
-                    SettingsGroup("Allow access") {
-                        Text(
-                            "Allow Nearby devices and Notifications for Nothing Lab so it can find Wireless debugging and show the code prompt.",
-                            style = AppTheme.typography.category,
-                            color = colors.textSecondary,
-                            modifier = Modifier.padding(vertical = 10.dp),
-                        )
-                    }
                     PrimaryActionButton(
                         text = "Allow access",
                         enabled = missingPermissions().isNotEmpty(),
@@ -674,38 +1116,42 @@ private fun OnDeviceKeySetupDialog(
                         },
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    TextButton(
+                    SecondaryActionButton(
+                        text = "Open app settings",
                         onClick = { openAppSettings(context) },
-                        modifier = Modifier.align(Alignment.End),
-                    ) {
-                        Text("Open app settings", style = AppTheme.typography.button, color = colors.primary)
-                    }
+                        modifier = Modifier.fillMaxWidth(),
+                        accent = false,
+                    )
                     Text(
-                        "If the allow prompt does not appear, allow both permissions in app settings.",
-                        style = AppTheme.typography.category,
+                        "If no prompt appears, allow both in app settings.",
+                        style = AppTheme.typography.subtitle,
                         color = colors.textMuted,
+                        modifier = Modifier.padding(horizontal = 4.dp),
                     )
                 } else if (!developerOptionsOn) {
-                    SettingsGroup("Developer options is off") {
+                    SetupCard {
                         SetupStep(
                             number = 1,
-                            title = "Open About phone",
-                            text = "Tap the button below, then find About phone.",
+                            title = "Open about phone",
+                            text = "Tap the button below.",
                         )
                         SetupStep(
                             number = 2,
-                            title = "Tap Build number 7 times",
-                            text = "Developer options will unlock. Enter your screen lock if asked.",
+                            title = "Tap build number 7 times",
+                            text = "Enter your screen lock if Android asks.",
+                            showDividerAbove = true,
                         )
                         SetupStep(
                             number = 3,
-                            title = "Come back to Nothing Lab",
-                            text = "Then tap Open settings again to continue.",
+                            title = "Return to Nothing Lab",
+                            text = "The next step appears automatically.",
+                            showDividerAbove = true,
                         )
                     }
                     PrimaryActionButton(
-                        text = "Open About phone",
+                        text = "Open about phone",
                         onClick = {
+                            store.waitingForDeveloperOptions = true
                             if (openAboutPhone(context)) {
                                 Toast.makeText(
                                     context,
@@ -713,6 +1159,7 @@ private fun OnDeviceKeySetupDialog(
                                     Toast.LENGTH_LONG,
                                 ).show()
                             } else {
+                                store.waitingForDeveloperOptions = false
                                 Toast.makeText(
                                     context,
                                     "Open Settings > About phone, then tap Build number 7 times.",
@@ -723,112 +1170,123 @@ private fun OnDeviceKeySetupDialog(
                         modifier = Modifier.fillMaxWidth(),
                     )
                 } else {
-                    SettingsGroup(if (requiresCode) "Three quick steps" else "Two quick steps") {
-                        SetupStep(
-                            number = 1,
-                            title = "Open Wireless debugging",
-                            text = "Tap Open settings below, then go to System > Developer options > Wireless debugging.",
-                        )
-                        if (requiresCode) {
-                            SetupStep(
-                                number = 2,
-                                title = "Start pairing",
-                                text = "Turn on Wireless debugging, then tap Pair device with pairing code.",
-                            )
+                    SetupCard {
+                        if (pairingStep) {
                             SetupStep(
                                 number = 3,
-                                title = "Enter the code",
-                                text = "Pull down notifications and tap Reply on the Nothing Lab notification. Enter the 6-digit code shown in Settings.",
+                                title = if (pairingCodeReady) "Enter pairing code" else "Start pairing",
+                                text = if (pairingCodeReady) {
+                                    "Reply to the Nothing Lab notification with the Wi-Fi pairing code."
+                                } else {
+                                    "Open Wireless debugging, then tap Pair device with pairing code."
+                                },
+                            )
+                        } else if (wirelessPairedReady) {
+                            SetupStep(
+                                number = 3,
+                                title = "Already paired",
+                                text = "This phone is already paired with Nothing Lab.",
                             )
                         } else {
                             SetupStep(
+                                number = 1,
+                                title = "Open developer options",
+                                text = "Tap Open Developer options below, then open Wireless debugging.",
+                            )
+                            SetupStep(
                                 number = 2,
-                                title = "Turn on Wireless debugging",
-                                text = "Nothing Lab finishes the rest automatically. No pairing code is needed.",
+                                title = "Turn on wireless debugging",
+                                text = if (requiresCode) {
+                                    "Turn it on in Developer options."
+                                } else {
+                                    "Nothing Lab connects automatically. No pairing code is needed."
+                                },
+                                showDividerAbove = true,
                             )
                         }
                     }
 
                     when (stage) {
-                        OnDevicePairingStage.READY -> Text(
-                            "Pairing code requested. Pull down notifications and reply with the code shown in Settings.",
-                            style = AppTheme.typography.category,
-                            color = colors.textSecondary,
-                        )
-                        OnDevicePairingStage.WAITING -> Text(
-                            message ?: if (requiresCode) {
-                                "Waiting for Wireless debugging..."
-                            } else {
-                                "Waiting for Wireless debugging. Nothing Lab finishes automatically once it is on."
-                            },
-                            style = AppTheme.typography.category,
-                            color = if (message != null) colors.alert else colors.textSecondary,
-                        )
-                        OnDevicePairingStage.PAIRING,
-                        OnDevicePairingStage.CONNECTING,
-                        OnDevicePairingStage.APPLYING -> Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                color = colors.primary,
-                                strokeWidth = 2.dp,
+                        OnDevicePairingStage.READY -> Unit
+                        OnDevicePairingStage.IDLE -> if (wirelessPairedReady) {
+                            SetupStatusCard("Connecting to this phone...", showProgress = true)
+                        }
+                        OnDevicePairingStage.WAITING -> when {
+                            message != null -> SetupStatusCard(message!!, isError = true)
+                            showWirelessStep && wirelessPairedReady -> SetupStatusCard(
+                                "Connecting to this phone...",
+                                showProgress = true,
                             )
-                            Text(
-                                when (stage) {
-                                    OnDevicePairingStage.PAIRING -> "Pairing with this phone..."
-                                    OnDevicePairingStage.CONNECTING -> "Finishing up on this phone..."
-                                    else -> if (operation == StockKeyAppOperation.DISABLE) {
-                                        "Turning off Nothing OS key apps..."
-                                    } else {
-                                        "Turning Nothing OS key apps back on..."
-                                    }
-                                },
-                                style = AppTheme.typography.category,
-                                color = colors.textSecondary,
+                            showWirelessStep && requiresCode && wirelessDebuggingOn -> SetupStatusCard(
+                                "Wireless debugging is on.",
                             )
                         }
-                        OnDevicePairingStage.FAILED -> Text(
-                            message ?: "Couldn't finish setup.",
-                            style = AppTheme.typography.category,
-                            color = colors.alert,
+                        OnDevicePairingStage.PAIRING,
+                        OnDevicePairingStage.CONNECTING,
+                        OnDevicePairingStage.APPLYING -> SetupStatusCard(
+                            text = when (stage) {
+                                OnDevicePairingStage.PAIRING -> "Pairing with this phone..."
+                                OnDevicePairingStage.CONNECTING -> "Finishing up on this phone..."
+                                else -> when (operation) {
+                                    StockKeyAppOperation.DISABLE -> "Turning off Essential Recorder..."
+                                    StockKeyAppOperation.DISABLE_ALL -> "Turning off all Essential apps..."
+                                    StockKeyAppOperation.RESTORE -> "Turning Nothing OS Essential apps back on..."
+                                }
+                            },
+                            showProgress = true,
                         )
-                        OnDevicePairingStage.CANCELLED -> Text(
-                            "Pairing stopped.",
-                            style = AppTheme.typography.category,
-                            color = colors.textSecondary,
+                        OnDevicePairingStage.FAILED -> SetupStatusCard(
+                            message ?: "Couldn't finish setup. Try again.",
+                            isError = true,
                         )
-                        OnDevicePairingStage.SUCCESS,
-                        OnDevicePairingStage.IDLE -> Unit
+                        OnDevicePairingStage.CANCELLED -> SetupStatusCard(
+                            "Pairing stopped. Open Developer options to try again.",
+                        )
+                        OnDevicePairingStage.SUCCESS -> SetupStatusCard(
+                            stockKeyAppsResultMessage(operation),
+                            isSuccess = true,
+                        )
                     }
 
+                    val hidePrimaryAction = inProgress ||
+                        stage == OnDevicePairingStage.SUCCESS ||
+                        (wirelessPairedReady &&
+                            stage != OnDevicePairingStage.FAILED &&
+                            stage != OnDevicePairingStage.CANCELLED)
+                    if (!hidePrimaryAction) {
                     PrimaryActionButton(
                         text = when (stage) {
                             OnDevicePairingStage.FAILED,
                             OnDevicePairingStage.CANCELLED -> "Try again"
-                            else -> "Open settings"
+                            else -> "Open developer options"
                         },
-                        enabled = !inProgress,
                         onClick = {
-                            OnDevicePairingService.start(context, operation)
-                            val hint = if (requiresCode) {
-                                "In Settings, open Developer options > Wireless debugging."
-                            } else {
-                                "In Settings, turn on Wireless debugging."
+                            OnDevicePairingService.start(context, operation, quiet = !requiresCode)
+                            val waitsForWireless = !pairingStep && !wirelessDebuggingOn
+                            if (waitsForWireless) {
+                                store.waitingForWirelessDebugging = true
+                            }
+                            val hint = when {
+                                pairingCodeReady -> "Pull down notifications to enter the code."
+                                pairingStep -> "Open Wireless debugging, then tap Pair device with pairing code."
+                                else -> "Opening Developer options. Enable Wireless debugging."
                             }
                             if (openDeveloperOptions(context)) {
-                                Toast.makeText(context, hint, Toast.LENGTH_LONG).show()
+                                Toast.makeText(context, hint, Toast.LENGTH_SHORT).show()
                             } else {
+                                if (waitsForWireless) {
+                                    store.waitingForWirelessDebugging = false
+                                }
                                 Toast.makeText(
                                     context,
-                                    "Open Settings > Developer options > Wireless debugging.",
+                                    "Open Settings > System > Developer options > Wireless debugging.",
                                     Toast.LENGTH_LONG,
                                 ).show()
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    }
                 }
 
                 TextButton(
@@ -836,44 +1294,154 @@ private fun OnDeviceKeySetupDialog(
                         OnDevicePairingService.stop(context)
                         onUseManual()
                     },
-                    enabled = !inProgress,
-                    modifier = Modifier.align(Alignment.End),
+                    enabled = !inProgress && stage != OnDevicePairingStage.SUCCESS,
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
                 ) {
-                    Text("Use split-screen setup instead", style = AppTheme.typography.button, color = colors.primary)
+                    Text(
+                        "Use split-screen setup instead",
+                        style = AppTheme.typography.button,
+                        color = colors.textSecondary,
+                    )
                 }
 
-                Text(
-                    "When setup finishes, you can turn Wireless debugging off.",
-                    style = AppTheme.typography.category,
-                    color = colors.textMuted,
-                )
+                if (permissionsReady && developerOptionsOn) {
+                    Text(
+                        "You can turn Wireless debugging and Developer options off after setup.",
+                        style = AppTheme.typography.subtitle,
+                        color = colors.textMuted,
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun SetupStep(number: Int, title: String, text: String) {
+private fun SetupCard(
+    title: String? = null,
+    description: String? = null,
+    content: @Composable () -> Unit = {},
+) {
     val colors = AppTheme.colors
+    val shape = RoundedCornerShape(20.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(colors.surface)
+            .border(1.dp, colors.divider, shape)
+            .padding(horizontal = 16.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        if (title != null) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(title, style = AppTheme.typography.section, color = colors.textPrimary)
+                if (description != null) {
+                    Text(description, style = AppTheme.typography.subtitle, color = colors.textSecondary)
+                }
+            }
+        }
+        content()
+    }
+}
+
+@Composable
+private fun SetupStatusCard(
+    text: String,
+    isError: Boolean = false,
+    isSuccess: Boolean = false,
+    showProgress: Boolean = false,
+) {
+    val colors = AppTheme.colors
+    val shape = RoundedCornerShape(14.dp)
+    val successColor = if (colors.isDark) Color(0xFF83D9A9) else Color(0xFF167A45)
+    val accent = when {
+        isError -> colors.alert
+        isSuccess -> successColor
+        else -> colors.textSecondary
+    }
+    val container = when {
+        isError -> colors.alert.copy(alpha = 0.08f)
+        isSuccess -> successColor.copy(alpha = 0.10f)
+        else -> colors.backgroundMuted
+    }
+    val border = when {
+        isError -> colors.alert.copy(alpha = 0.28f)
+        isSuccess -> successColor.copy(alpha = 0.28f)
+        else -> colors.divider
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 9.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.Top,
+            .clip(shape)
+            .background(container)
+            .border(1.dp, border, shape)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .size(28.dp)
-                .clip(CircleShape)
-                .background(colors.primary.copy(alpha = 0.14f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text("$number", style = AppTheme.typography.button, color = colors.primary)
+        if (showProgress) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(18.dp),
+                color = colors.primary,
+                strokeWidth = 2.dp,
+            )
         }
-        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(title, style = AppTheme.typography.cardTitle, color = colors.primary)
-            Text(text, style = AppTheme.typography.category, color = colors.textSecondary)
+        Text(
+            text,
+            style = AppTheme.typography.subtitle,
+            color = accent,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
+private fun SetupStep(
+    number: Int,
+    title: String,
+    text: String,
+    showDividerAbove: Boolean = false,
+) {
+    val colors = AppTheme.colors
+    Column(modifier = Modifier.fillMaxWidth()) {
+        if (showDividerAbove) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp)
+                    .height(1.dp)
+                    .background(colors.divider),
+            )
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 7.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(colors.primary.copy(alpha = 0.12f))
+                    .padding(horizontal = 8.dp, vertical = 5.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    "Step $number",
+                    style = AppTheme.typography.tag.copy(fontWeight = FontWeight.SemiBold),
+                    color = colors.primary,
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(title, style = AppTheme.typography.cardTitle, color = colors.textPrimary)
+                Text(text, style = AppTheme.typography.subtitle, color = colors.textSecondary)
+            }
         }
     }
 }
@@ -921,17 +1489,21 @@ private fun OnDeviceManualSetupDialog(
     val pairingValid = code.length == 6 && pairingPortValue != null
     val connectValid = connectPortValue != null
     val title = when (operation) {
-        StockKeyAppOperation.DISABLE -> "Turn off Nothing OS key apps"
-        StockKeyAppOperation.RESTORE -> "Turn Nothing OS key apps back on"
+        StockKeyAppOperation.DISABLE -> "Turn off Essential Recorder"
+        StockKeyAppOperation.DISABLE_ALL -> "Turn off all Essential apps"
+        StockKeyAppOperation.RESTORE -> "Turn Nothing OS Essential apps back on"
     }
     val body = when (operation) {
         StockKeyAppOperation.DISABLE ->
-            "Nothing Lab will disable Nothing OS's key apps from this phone using Wireless debugging. Keep Wi-Fi connected. Nothing is uninstalled."
+            "Uses this phone's Wireless debugging. Keep Wi-Fi on.\nNothing is uninstalled."
+        StockKeyAppOperation.DISABLE_ALL ->
+            "Uses this phone's Wireless debugging to turn off every Essential app. Keep Wi-Fi on.\nNothing is uninstalled."
         StockKeyAppOperation.RESTORE ->
-            "Nothing Lab will turn Nothing OS's key apps back on from this phone using Wireless debugging. Keep Wi-Fi connected."
+            "Uses this phone's Wireless debugging. Keep Wi-Fi on."
     }
 
     fun pair() {
+        if (busy) return
         val port = pairingPortValue ?: return
         scope.launch {
             busy = true
@@ -954,6 +1526,7 @@ private fun OnDeviceManualSetupDialog(
     }
 
     fun runOperation(port: Int) {
+        if (busy) return
         scope.launch {
             busy = true
             error = null
@@ -978,6 +1551,7 @@ private fun OnDeviceManualSetupDialog(
     }
 
     DisposableEffect(paired, localNetworkGranted) {
+        val discoveryActive = AtomicBoolean(true)
         if (!localNetworkGranted) {
             onDispose { }
         } else if (paired) {
@@ -987,6 +1561,7 @@ private fun OnDeviceManualSetupDialog(
             ) { _, port ->
                 if (port > 0) {
                     scope.launch {
+                        if (!discoveryActive.get()) return@launch
                         val value = port.toString()
                         connectPort = value
                         lastDetectedConnectPort = value
@@ -995,7 +1570,10 @@ private fun OnDeviceManualSetupDialog(
                 }
             }
             discovery.start()
-            onDispose { discovery.stop() }
+            onDispose {
+                discoveryActive.set(false)
+                discovery.stop()
+            }
         } else {
             val discovery = AdbMdns(
                 context.applicationContext,
@@ -1003,12 +1581,16 @@ private fun OnDeviceManualSetupDialog(
             ) { _, port ->
                 if (port > 0) {
                     scope.launch {
+                        if (!discoveryActive.get()) return@launch
                         pairingPort = port.toString()
                     }
                 }
             }
             discovery.start()
-            onDispose { discovery.stop() }
+            onDispose {
+                discoveryActive.set(false)
+                discovery.stop()
+            }
         }
     }
 
@@ -1115,7 +1697,7 @@ private fun OnDeviceManualSetupDialog(
                         enabled = !busy,
                         modifier = Modifier.align(Alignment.End),
                     ) {
-                        Text("Already paired? Continue", style = AppTheme.typography.button, color = colors.primary)
+                        Text("Already paired? Continue", style = AppTheme.typography.button, color = colors.textSecondary)
                     }
                 } else {
                     Text(
@@ -1144,6 +1726,7 @@ private fun OnDeviceManualSetupDialog(
                         text = when {
                             busy -> "Connecting…"
                             operation == StockKeyAppOperation.DISABLE -> "Connect and turn off"
+                            operation == StockKeyAppOperation.DISABLE_ALL -> "Connect and turn off all"
                             else -> "Connect and restore"
                         },
                         enabled = connectValid && !busy,
@@ -1166,7 +1749,7 @@ private fun OnDeviceManualSetupDialog(
                         enabled = !busy,
                         modifier = Modifier.align(Alignment.End),
                     ) {
-                        Text("Pair again", style = AppTheme.typography.button, color = colors.primary)
+                        Text("Pair again", style = AppTheme.typography.button, color = colors.textSecondary)
                     }
                 }
 
@@ -1182,7 +1765,7 @@ private fun OnDeviceManualSetupDialog(
                         },
                         modifier = Modifier.align(Alignment.End),
                     ) {
-                        Text("Allow port detection", style = AppTheme.typography.button, color = colors.primary)
+                        Text("Allow port detection", style = AppTheme.typography.button, color = colors.textSecondary)
                     }
                 }
 
@@ -1279,13 +1862,14 @@ private suspend fun runOnDeviceKeyOperation(
     } catch (error: kotlinx.coroutines.CancellationException) {
         throw error
     } catch (_: Throwable) {
-        OnDeviceAdbException("Could not update Nothing OS key apps.")
+        OnDeviceAdbException("Could not update Nothing OS Essential apps.")
     }
 }
 
 private fun launchActivity(context: Context, intent: Intent): Boolean =
     runCatching {
-        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(intent)
     }.isSuccess
 
 private fun openShizuku(context: Context): Boolean {
@@ -1307,18 +1891,29 @@ private fun areDeveloperOptionsEnabled(context: Context): Boolean =
         0,
     ) != 0
 
+private fun areWirelessDebuggingEnabled(context: Context): Boolean =
+    Settings.Global.getInt(
+        context.contentResolver,
+        "adb_wifi_enabled",
+        0,
+    ) != 0
+
 private fun openAppSettings(context: Context): Boolean =
+    openPackageInfo(context, context.packageName)
+
+private fun openPackageInfo(context: Context, packageName: String): Boolean =
     launchActivity(
         context,
         Intent(
             Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-            Uri.fromParts("package", context.packageName, null),
+            Uri.fromParts("package", packageName, null),
         ),
     )
 
 private fun stockKeyAppsResultMessage(operation: StockKeyAppOperation): String = when (operation) {
-    StockKeyAppOperation.DISABLE -> "Nothing OS key apps are off. Your press actions now work."
-    StockKeyAppOperation.RESTORE -> "Nothing OS key apps are back on."
+    StockKeyAppOperation.DISABLE -> "The default key handler is off."
+    StockKeyAppOperation.DISABLE_ALL -> "All Nothing OS Essential apps are off."
+    StockKeyAppOperation.RESTORE -> "Nothing OS Essential apps are back on."
 }
 
 private fun actionSummary(
@@ -1340,13 +1935,13 @@ private fun appLabel(packageManager: PackageManager, packageName: String): Strin
 }.getOrNull()?.takeIf { it.isNotBlank() } ?: packageName
 
 @Composable
-private fun AdbCommands(title: String, commands: List<String>) {
+private fun AdbCommands(commands: List<String>) {
     val context = LocalContext.current
     val colors = AppTheme.colors
     val text = commands.joinToString("\n")
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
-            title,
+            "From a computer with ADB",
             style = AppTheme.typography.category,
             color = colors.textSecondary,
         )
@@ -1376,7 +1971,7 @@ private fun AdbCommands(title: String, commands: List<String>) {
             },
             modifier = Modifier.align(Alignment.End),
         ) {
-            Text("Copy commands", style = AppTheme.typography.button, color = colors.primary)
+            Text("Copy commands", style = AppTheme.typography.button, color = colors.textSecondary)
         }
     }
 }
@@ -1390,13 +1985,29 @@ private fun <T> ChoiceDialog(
     onDismiss: () -> Unit,
     onPick: (T) -> Unit,
 ) {
+    var query by remember { mutableStateOf("") }
+    val filteredOptions = options.filter { label(it).contains(query.trim(), ignoreCase = true) }
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         PickerCard(title = title, onDismiss = onDismiss) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                placeholder = { Text("Search actions") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp),
+            )
+            if (filteredOptions.isEmpty()) {
+                Text(
+                    "No matching actions",
+                    color = AppTheme.colors.textSecondary,
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
+                )
+            }
             LazyColumn(modifier = Modifier.heightIn(max = 430.dp)) {
-                items(options) { option ->
+                items(filteredOptions) { option ->
                     PickerRow(
                         text = label(option),
                         selected = option == selected,
@@ -1489,7 +2100,7 @@ private fun PickerCard(
             onClick = onDismiss,
             modifier = Modifier.align(Alignment.End).padding(end = 8.dp),
         ) {
-            Text(dismissLabel, style = AppTheme.typography.button, color = colors.primary)
+            Text(dismissLabel, style = AppTheme.typography.button, color = colors.textSecondary)
         }
     }
 }

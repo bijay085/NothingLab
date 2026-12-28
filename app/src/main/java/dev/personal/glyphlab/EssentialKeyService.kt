@@ -2,8 +2,12 @@ package dev.personal.glyphlab
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
+import android.app.KeyguardManager
+import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.Rect
+import android.hardware.camera2.CameraAccessException
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.media.AudioManager
@@ -14,6 +18,8 @@ import android.os.VibratorManager
 import android.provider.MediaStore
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityWindowInfo
+import android.widget.Toast
 
 /**
  * Recognizes the Essential Key while it is pressed and runs the action chosen for the gesture.
@@ -29,6 +35,9 @@ class EssentialKeyService : AccessibilityService() {
     private val vibrator by lazy(LazyThreadSafetyMode.NONE) {
         (getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
     }
+    private val keyguard by lazy(LazyThreadSafetyMode.NONE) {
+        getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
+    }
 
     private var cameraManager: CameraManager? = null
     private var torchCameraId: String? = null
@@ -38,6 +47,9 @@ class EssentialKeyService : AccessibilityService() {
     private var keyDown = false
     private var longPressFired = false
     private var taps = 0
+    private var openPanel: SystemPanel? = null
+
+    private enum class SystemPanel { NOTIFICATIONS, QUICK_SETTINGS }
 
     private val torchCallback = object : CameraManager.TorchCallback() {
         override fun onTorchModeChanged(cameraId: String, enabled: Boolean) {
@@ -67,6 +79,14 @@ class EssentialKeyService : AccessibilityService() {
         super.onServiceConnected()
         requestKeyFiltering()
         scanCode = store.scanCode
+        if (store.waitingForAccessibility) {
+            store.waitingForAccessibility = false
+            Toast.makeText(
+                this,
+                "Accessibility access is on. Go back to Nothing Lab for the next instruction.",
+                Toast.LENGTH_LONG,
+            ).show()
+        }
         val manager = getSystemService(Context.CAMERA_SERVICE) as? CameraManager
         cameraManager = manager
         torchCameraId = manager?.let(::findTorchCamera)
@@ -75,9 +95,10 @@ class EssentialKeyService : AccessibilityService() {
 
     private fun requestKeyFiltering() {
         val current = serviceInfo ?: return
-        val flag = AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS
-        if ((current.flags and flag) == 0) {
-            current.flags = current.flags or flag
+        val flags = AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS or
+            AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+        if ((current.flags and flags) != flags) {
+            current.flags = current.flags or flags
             serviceInfo = current
         }
     }
@@ -98,7 +119,7 @@ class EssentialKeyService : AccessibilityService() {
 
         when (event.action) {
             KeyEvent.ACTION_DOWN -> {
-                if (event.repeatCount > 0) return true
+                if (event.repeatCount > 0 || keyDown) return true
                 handler.removeCallbacks(singleTapRunnable)
                 handler.removeCallbacks(longPressRunnable)
                 keyDown = true
@@ -107,6 +128,11 @@ class EssentialKeyService : AccessibilityService() {
             }
 
             KeyEvent.ACTION_UP -> {
+                if (event.isCanceled) {
+                    clearPendingGestures()
+                    return true
+                }
+                if (!keyDown) return true
                 keyDown = false
                 handler.removeCallbacks(longPressRunnable)
                 if (longPressFired) {
@@ -138,35 +164,47 @@ class EssentialKeyService : AccessibilityService() {
     }
 
     private fun perform(gesture: EssentialGesture) {
-        val action = store.action(gesture)
+        val useLocked = keyguard?.isKeyguardLocked == true && store.lockedActionsEnabled
+        val action = if (useLocked) store.lockedAction(gesture) else store.action(gesture)
         if (action == EssentialAction.DO_NOTHING) return
         haptic()
         when (action) {
             EssentialAction.DO_NOTHING -> Unit
+            EssentialAction.LAUNCH_APP -> {
+                store.appPackage(gesture)?.let(::launchApp)
+            }
             EssentialAction.OPEN_CAMERA -> openCamera()
             EssentialAction.TORCH -> toggleTorch()
             EssentialAction.RINGER -> toggleRinger()
+            EssentialAction.RINGER_CYCLE -> cycleRinger()
+            EssentialAction.DND_TOGGLE -> toggleDnd()
             EssentialAction.SCREENSHOT ->
                 performGlobalAction(AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT)
-            EssentialAction.SHADE ->
-                performGlobalAction(AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS)
-            EssentialAction.QUICK_SETTINGS ->
-                performGlobalAction(AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS)
+            EssentialAction.SHADE -> togglePanel(SystemPanel.NOTIFICATIONS)
+            EssentialAction.QUICK_SETTINGS -> togglePanel(SystemPanel.QUICK_SETTINGS)
+            EssentialAction.ASSISTANT -> openAssistant()
+            EssentialAction.VOICE_RECORDER -> openVoiceRecorder()
+            EssentialAction.OPEN_WIFI_SETTINGS -> openSettingsPage("android.settings.WIFI_SETTINGS")
+            EssentialAction.OPEN_BLUETOOTH_SETTINGS -> openSettingsPage("android.settings.BLUETOOTH_SETTINGS")
+            EssentialAction.OPEN_SOUND_SETTINGS -> openSettingsPage("android.settings.SOUND_SETTINGS")
+            EssentialAction.OPEN_DISPLAY_SETTINGS -> openSettingsPage("android.settings.DISPLAY_SETTINGS")
+            EssentialAction.OPEN_BATTERY_SETTINGS -> openSettingsPage("android.settings.BATTERY_SAVER_SETTINGS")
+            EssentialAction.OPEN_ACCESSIBILITY_SETTINGS -> openSettingsPage("android.settings.ACCESSIBILITY_SETTINGS")
             EssentialAction.BACK ->
                 performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
             EssentialAction.HOME ->
                 performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
             EssentialAction.RECENTS ->
                 performGlobalAction(AccessibilityService.GLOBAL_ACTION_RECENTS)
-            EssentialAction.SPLIT_SCREEN ->
-                performGlobalAction(AccessibilityService.GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN)
             EssentialAction.LOCK_SCREEN ->
                 performGlobalAction(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN)
             EssentialAction.POWER_MENU ->
                 performGlobalAction(AccessibilityService.GLOBAL_ACTION_POWER_DIALOG)
             EssentialAction.PLAY_PAUSE -> sendMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+            EssentialAction.PREVIOUS_TRACK -> sendMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
             EssentialAction.NEXT_TRACK -> sendMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT)
-            EssentialAction.LAUNCH_APP -> store.appPackage(gesture)?.let(::launchApp)
+            EssentialAction.VOLUME_UP -> adjustVolume(AudioManager.ADJUST_RAISE)
+            EssentialAction.VOLUME_DOWN -> adjustVolume(AudioManager.ADJUST_LOWER)
         }
     }
 
@@ -191,9 +229,15 @@ class EssentialKeyService : AccessibilityService() {
         val manager = cameraManager ?: return
         val cameraId = torchCameraId ?: return
         val next = !torchOn
-        attempt {
+        try {
             manager.setTorchMode(cameraId, next)
             torchOn = next
+        } catch (_: CameraAccessException) {
+            Toast.makeText(this, "Could not access the flashlight. Try again.", Toast.LENGTH_SHORT).show()
+        } catch (_: SecurityException) {
+            Toast.makeText(this, "Allow camera access for Nothing Lab to use the flashlight.", Toast.LENGTH_LONG).show()
+        } catch (_: IllegalArgumentException) {
+            Toast.makeText(this, "Flashlight is unavailable on this device.", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -208,6 +252,109 @@ class EssentialKeyService : AccessibilityService() {
         }
     }
 
+    private fun cycleRinger() {
+        val manager = audio ?: return
+        val current = manager.ringerMode
+        val canSilence = hasDndAccess(this)
+        val next = when (current) {
+            AudioManager.RINGER_MODE_NORMAL -> AudioManager.RINGER_MODE_VIBRATE
+            AudioManager.RINGER_MODE_VIBRATE -> if (canSilence) {
+                AudioManager.RINGER_MODE_SILENT
+            } else {
+                AudioManager.RINGER_MODE_NORMAL
+            }
+            else -> AudioManager.RINGER_MODE_NORMAL
+        }
+        if (current == AudioManager.RINGER_MODE_VIBRATE && !canSilence) {
+            Toast.makeText(
+                this,
+                "Allow Do Not Disturb access in Nothing Lab to use silent mode.",
+                Toast.LENGTH_SHORT,
+            ).show()
+        }
+        attempt { manager.ringerMode = next }
+    }
+
+    private fun adjustVolume(direction: Int) {
+        val manager = audio ?: return
+        attempt {
+            manager.adjustStreamVolume(
+                AudioManager.STREAM_MUSIC,
+                direction,
+                AudioManager.FLAG_SHOW_UI,
+            )
+        }
+    }
+
+    private fun toggleDnd() {
+        val manager = getSystemService(NotificationManager::class.java) ?: return
+        if (!hasDndAccess(this)) {
+            Toast.makeText(
+                this,
+                "Allow Do Not Disturb access in Nothing Lab settings.",
+                Toast.LENGTH_SHORT,
+            ).show()
+            return
+        }
+        attempt {
+            val enabling = manager.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_ALL
+            manager.setInterruptionFilter(
+                if (enabling) {
+                    NotificationManager.INTERRUPTION_FILTER_PRIORITY
+                } else {
+                    NotificationManager.INTERRUPTION_FILTER_ALL
+                },
+            )
+        }
+    }
+
+    private fun openAssistant() {
+        if (tryStartActivity(Intent(Intent.ACTION_ASSIST).addCategory(Intent.CATEGORY_DEFAULT))) return
+        if (!tryStartActivity(Intent(Intent.ACTION_VOICE_COMMAND))) {
+            Toast.makeText(this, "No assistant found.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun openVoiceRecorder() {
+        if (!tryStartActivity(Intent(MediaStore.Audio.Media.RECORD_SOUND_ACTION))) {
+            Toast.makeText(this, "No voice recorder found.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun openSettingsPage(action: String) {
+        if (!tryStartActivity(Intent(action))) {
+            Toast.makeText(this, "Could not open settings.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun togglePanel(panel: SystemPanel) {
+        if (isSystemPanelOpen()) {
+            if (openPanel == null || openPanel == panel) {
+                if (performGlobalAction(AccessibilityService.GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE)) {
+                    openPanel = null
+                    return
+                }
+            }
+        }
+        val action = when (panel) {
+            SystemPanel.NOTIFICATIONS -> AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS
+            SystemPanel.QUICK_SETTINGS -> AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS
+        }
+        if (performGlobalAction(action)) openPanel = panel
+    }
+
+    private fun isSystemPanelOpen(): Boolean {
+        val active = windows.firstOrNull { it.isActive } ?: return false
+        if (active.type != AccessibilityWindowInfo.TYPE_SYSTEM) return false
+        val root = active.root ?: return false
+        if (root.packageName?.toString() != "com.android.systemui") return false
+        val bounds = Rect()
+        root.getBoundsInScreen(bounds)
+        val display = resources.displayMetrics
+        return bounds.width() >= display.widthPixels * 0.9f &&
+            bounds.height() >= display.heightPixels * 0.5f
+    }
+
     private fun sendMediaKey(keyCode: Int) {
         val manager = audio ?: return
         attempt {
@@ -217,8 +364,10 @@ class EssentialKeyService : AccessibilityService() {
     }
 
     private fun launchApp(packageName: String) {
-        val intent = packageManager.getLaunchIntentForPackage(packageName) ?: return
-        tryStartActivity(intent)
+        val intent = packageManager.getLaunchIntentForPackage(packageName)
+        if (intent == null || !tryStartActivity(intent)) {
+            Toast.makeText(this, "Could not open the selected app. Choose another app.", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun haptic() {

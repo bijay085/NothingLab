@@ -16,6 +16,7 @@ import android.provider.Settings
 import com.phoenix.nothingwidget.ui.rememberWeatherLocationPermissionRequester
 import com.phoenix.nothingwidget.ui.settings.FeedbackFilter
 import com.phoenix.nothingwidget.ui.components.PrimaryActionButton
+import com.phoenix.nothingwidget.ui.components.SecondaryActionButton
 import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
@@ -235,6 +236,14 @@ internal fun GlobalSettingsScreen(
         ) {
             BackButton(onClick = onDismiss)
             Text("Settings", style = AppTheme.typography.title, color = colors.textPrimary)
+            SettingsGroup("Essential Key") {
+                SettingsRow(
+                    title = "Press actions",
+                    subtitle = "Single, double and long press",
+                    status = (if (essentialKeyAccess) "On" else "Off") to essentialKeyAccess,
+                    onClick = { showEssentialKey = true },
+                )
+            }
             SettingsGroup("Appearance") {
                     AppThemeMode.entries.forEach { mode ->
                         SettingsRow(
@@ -332,17 +341,9 @@ internal fun GlobalSettingsScreen(
                         )
                     }
                 }
-                SettingsGroup("Essential Key") {
-                    SettingsRow(
-                        title = "Press actions",
-                        subtitle = "Single, double and long press",
-                        status = (if (essentialKeyAccess) "On" else "Off") to essentialKeyAccess,
-                        onClick = { showEssentialKey = true },
-                    )
-                }
                 SettingsGroup("Access") {
                     SettingsRow(
-                        title = "Glyph interface",
+                        title = "Glyph Interface",
                         subtitle = "Glyph Matrix",
                         status = when (glyphEnabled) {
                             true -> "On" to true
@@ -369,7 +370,7 @@ internal fun GlobalSettingsScreen(
                     )
                     SettingsRow(
                         title = "Location access",
-                        subtitle = if (locationGranted) "Weather · App info → Permissions" else "Weather · Tap to allow",
+                        subtitle = if (locationGranted) "Weather · App info → Permissions" else "Weather · tap to allow",
                         status = (if (locationGranted) "On" else "Off") to locationGranted,
                         onClick = if (locationGranted) {
                             {
@@ -385,7 +386,7 @@ internal fun GlobalSettingsScreen(
                     )
                     SettingsRow(
                         title = "Exact completion alarm",
-                        subtitle = "Focus Session",
+                        subtitle = "Focus session",
                         status = (if (exactAlarmsAllowed) "On" else "Off") to exactAlarmsAllowed,
                         onClick = {
                             runCatching {
@@ -572,7 +573,7 @@ private fun FeedbackGroup() {
     val canSend = validation == null
     SettingsGroup("Feedback") {
         Text(
-            "Tell me what to fix or add. Sending opens a public GitHub issue in your browser, so you need a GitHub account. Don't include personal info.",
+            "Tell me what to fix or add. Send on GitHub opens a public issue in your browser and needs a GitHub account. Send email opens your email app with the message ready to send. Don't include personal info.",
             style = AppTheme.typography.category,
             color = colors.textSecondary,
             modifier = Modifier.padding(top = 10.dp, bottom = 8.dp),
@@ -653,27 +654,57 @@ private fun FeedbackGroup() {
                 }
             }
         }
-        PrimaryActionButton(
-            text = "Send",
-            enabled = canSend,
-            onClick = {
-                error = validation
-                if (validation == null) {
-                    val url = "https://github.com/bijay085/NothingLab/issues/new?labels=feedback&title=" +
-                        Uri.encode("Feedback") + "&body=" + Uri.encode(text.trim())
-                    try {
-                        context.startActivity(
-                            Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                        )
-                    } catch (_: ActivityNotFoundException) {
-                        error = "No browser found to open GitHub."
-                    }
-                }
-            },
+        Row(
             modifier = Modifier.fillMaxWidth(),
-        )
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PrimaryActionButton(
+                text = "Send on GitHub",
+                enabled = canSend,
+                onClick = {
+                    error = validation
+                    if (validation == null) {
+                        val url = "https://github.com/bijay085/NothingLab/issues/new?labels=feedback&title=" +
+                            Uri.encode("Feedback") + "&body=" + Uri.encode(text.trim())
+                        try {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        } catch (_: ActivityNotFoundException) {
+                            error = "No browser found to open GitHub."
+                        }
+                    }
+                },
+                modifier = Modifier.weight(1f),
+            )
+            SecondaryActionButton(
+                text = "Send email",
+                onClick = {
+                    error = validation
+                    if (validation == null) {
+                        val intent = Intent(
+                            Intent.ACTION_SENDTO,
+                            Uri.fromParts("mailto", FEEDBACK_EMAIL, null),
+                        ).apply {
+                            putExtra(Intent.EXTRA_SUBJECT, "Nothing Lab feedback")
+                            putExtra(Intent.EXTRA_TEXT, text.trim())
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        try {
+                            context.startActivity(intent)
+                        } catch (_: ActivityNotFoundException) {
+                            error = "No email app found."
+                        }
+                    }
+                },
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
 }
+
+private const val FEEDBACK_EMAIL = "bijaykorala003@gmail.com"
 
 private data class ReleaseGroup(
     val title: String,
@@ -912,7 +943,7 @@ internal fun SettingsAction(text: String) {
 }
 
 @Composable
-private fun SettingsSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SettingsSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
     val colors = AppTheme.colors
     Switch(
         modifier = Modifier.height(44.dp),

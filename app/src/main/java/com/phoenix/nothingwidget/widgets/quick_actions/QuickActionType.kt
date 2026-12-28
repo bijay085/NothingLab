@@ -16,11 +16,11 @@ enum class QuickActionType(
     val choiceLabel: String,
     @param:DrawableRes val iconRes: Int,
 ) {
-    QR_SCANNER("qr_scanner", "QR Scan", "QR Scanner", R.drawable.quick_actions_ic_qr),
+    QR_SCANNER("qr_scanner", "QR scan", "QR scanner", R.drawable.quick_actions_ic_qr),
     FLASHLIGHT("flashlight", "Flash", "Flashlight", R.drawable.quick_actions_ic_flashlight),
     CAMERA("camera", "Camera", "Camera", R.drawable.quick_actions_ic_camera),
     SCREENSHOT("screenshot", "Shot", "Screenshot", R.drawable.quick_actions_ic_screenshot),
-    SCREEN_RECORDER("screen_recorder", "Record", "Screen Recorder", R.drawable.quick_actions_ic_record),
+    SCREEN_RECORDER("screen_recorder", "Record", "Screen recorder", R.drawable.quick_actions_ic_record),
     CALCULATOR("calculator", "Calc", "Calculator", R.drawable.quick_actions_ic_calculator),
     NOTES("notes", "Notes", "Notes", R.drawable.quick_actions_ic_notes),
     CALENDAR("calendar", "Calendar", "Calendar", R.drawable.quick_actions_ic_calendar),

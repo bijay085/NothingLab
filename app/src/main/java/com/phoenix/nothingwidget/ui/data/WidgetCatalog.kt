@@ -93,12 +93,12 @@ object WidgetCatalog {
         // current time here made every widget permanently appear as newly introduced.
         // Update this value only when a genuinely new widget batch is added.
         val catalogAddedAtMillis = 1793470500000L // 2026-11-01T00:00:00+05:45
-        // Month Progress was added later, so it (alone) shows under "Newly Introduced".
+        // Month Progress was added later, so it (alone) shows under "Newly introduced".
         val monthProgressAddedAtMillis = 1797358500000L // 2026-12-16T00:00:00+05:45
         return listOf(
             WidgetItem(
                 id = ID_ROUND_CLOCK,
-                name = "Round Clock",
+                name = "Round clock",
                 category = WidgetCategory.Clock,
                 metadata = WidgetMetadata.read(context, R.xml.round_clock_meta),
                 addedAtMillis = catalogAddedAtMillis,
@@ -109,7 +109,7 @@ object WidgetCatalog {
             ),
             WidgetItem(
                 id = ID_RECTANGULAR_CLOCK,
-                name = "Rectangular Clock",
+                name = "Rectangular clock",
                 category = WidgetCategory.Clock,
                 metadata = WidgetMetadata.read(context, R.xml.rectangular_clock_meta),
                 addedAtMillis = catalogAddedAtMillis,
@@ -131,7 +131,7 @@ object WidgetCatalog {
             ),
             WidgetItem(
                 id = ID_SCREEN_TIME,
-                name = "Screen Time",
+                name = "Screen time",
                 category = WidgetCategory.System,
                 metadata = WidgetMetadata.read(context, R.xml.screen_time_meta),
                 addedAtMillis = catalogAddedAtMillis,
@@ -142,7 +142,7 @@ object WidgetCatalog {
             ),
             WidgetItem(
                 id = ID_SCREEN_TIME_LARGE,
-                name = "Screen Time Large",
+                name = "Screen time large",
                 category = WidgetCategory.System,
                 metadata = WidgetMetadata.read(context, R.xml.screen_time_large_meta),
                 addedAtMillis = catalogAddedAtMillis,
@@ -154,7 +154,7 @@ object WidgetCatalog {
 
             WidgetItem(
                 id = ID_QUICK_ACTIONS,
-                name = "Quick Actions",
+                name = "Quick actions",
                 category = WidgetCategory.System,
                 metadata = WidgetMetadata.read(context, R.xml.quick_actions_meta),
                 addedAtMillis = catalogAddedAtMillis,
@@ -165,7 +165,7 @@ object WidgetCatalog {
             ),
             WidgetItem(
                 id = ID_DEVICE_HEALTH,
-                name = "Device Health",
+                name = "Device health",
                 category = WidgetCategory.System,
                 metadata = WidgetMetadata.read(context, R.xml.device_health_meta),
                 addedAtMillis = catalogAddedAtMillis,
@@ -176,7 +176,7 @@ object WidgetCatalog {
             ),
             WidgetItem(
                 id = ID_FIDGET_SPINNER,
-                name = "Fidget Spinner",
+                name = "Fidget spinner",
                 category = WidgetCategory.Character,
                 metadata = WidgetMetadata.read(context, R.xml.fidget_spinner_meta),
                 addedAtMillis = catalogAddedAtMillis,
@@ -187,7 +187,7 @@ object WidgetCatalog {
             ),
             WidgetItem(
                 id = ID_BOTTLE_FLIP,
-                name = "Bottle Flip",
+                name = "Bottle flip",
                 category = WidgetCategory.Character,
                 metadata = WidgetMetadata.read(context, R.xml.bottle_flip_meta),
                 addedAtMillis = catalogAddedAtMillis,
@@ -209,7 +209,7 @@ object WidgetCatalog {
             ),
             WidgetItem(
                 id = ID_CALENDAR_AGENDA,
-                name = "Agenda Calendar",
+                name = "Agenda calendar",
                 category = WidgetCategory.Calendar,
                 metadata = WidgetMetadata.read(context, R.xml.calendar_agenda_meta),
                 addedAtMillis = catalogAddedAtMillis,
@@ -219,7 +219,7 @@ object WidgetCatalog {
             ),
             WidgetItem(
                 id = ID_YEAR_PROGRESS,
-                name = "Year Progress",
+                name = "Year progress",
                 category = WidgetCategory.System,
                 metadata = WidgetMetadata.read(context, R.xml.year_progress_meta),
                 addedAtMillis = catalogAddedAtMillis,
@@ -229,7 +229,7 @@ object WidgetCatalog {
             ),
             WidgetItem(
                 id = ID_MONTH_PROGRESS,
-                name = "Month Progress",
+                name = "Month progress",
                 category = WidgetCategory.System,
                 metadata = WidgetMetadata.read(context, R.xml.month_progress_meta),
                 addedAtMillis = monthProgressAddedAtMillis,
@@ -249,7 +249,7 @@ object WidgetCatalog {
             ),
             WidgetItem(
                 id = "world_clock_widget",
-                name = "World Clock",
+                name = "World clock",
                 category = WidgetCategory.Clock,
                 metadata = WidgetMetadata.read(context, R.xml.world_clock_widget_meta),
                 addedAtMillis = monthProgressAddedAtMillis,
@@ -259,7 +259,7 @@ object WidgetCatalog {
             ),
             WidgetItem(
                 id = "moon_widget",
-                name = "Moon Phase",
+                name = "Moon phase",
                 category = WidgetCategory.System,
                 metadata = WidgetMetadata.read(context, R.xml.moon_widget_meta),
                 addedAtMillis = monthProgressAddedAtMillis,
@@ -269,7 +269,7 @@ object WidgetCatalog {
             ),
             WidgetItem(
                 id = "sun_widget",
-                name = "Sunrise & Sunset",
+                name = "Sunrise & sunset",
                 category = WidgetCategory.Weather,
                 metadata = WidgetMetadata.read(context, R.xml.sun_widget_meta),
                 addedAtMillis = monthProgressAddedAtMillis,
@@ -289,7 +289,7 @@ object WidgetCatalog {
             ),
             WidgetItem(
                 id = "note_widget",
-                name = "Quick Note",
+                name = "Quick note",
                 category = WidgetCategory.System,
                 metadata = WidgetMetadata.read(context, R.xml.note_widget_meta),
                 addedAtMillis = monthProgressAddedAtMillis,
@@ -310,7 +310,7 @@ object WidgetCatalog {
             ),
             WidgetItem(
                 id = "dice_widget",
-                name = "Dice & Coin",
+                name = "Dice & coin",
                 category = WidgetCategory.System,
                 metadata = WidgetMetadata.read(context, R.xml.dice_widget_meta),
                 addedAtMillis = monthProgressAddedAtMillis,
@@ -330,7 +330,7 @@ object WidgetCatalog {
             ),
             WidgetItem(
                 id = "rps_widget",
-                name = "Rock Paper Scissors",
+                name = "Rock paper scissors",
                 category = WidgetCategory.System,
                 metadata = WidgetMetadata.read(context, R.xml.rps_widget_meta),
                 addedAtMillis = monthProgressAddedAtMillis,
@@ -340,7 +340,7 @@ object WidgetCatalog {
             ),
             WidgetItem(
                 id = "hilo_widget",
-                name = "Higher or Lower",
+                name = "Higher or lower",
                 category = WidgetCategory.System,
                 metadata = WidgetMetadata.read(context, R.xml.hilo_widget_meta),
                 addedAtMillis = monthProgressAddedAtMillis,
@@ -360,7 +360,7 @@ object WidgetCatalog {
             ),
             WidgetItem(
                 id = "memory_widget",
-                name = "Memory Pairs",
+                name = "Memory pairs",
                 category = WidgetCategory.System,
                 metadata = WidgetMetadata.read(context, R.xml.memory_widget_meta),
                 addedAtMillis = monthProgressAddedAtMillis,
@@ -390,7 +390,7 @@ object WidgetCatalog {
             ),
             WidgetItem(
                 id = "glyph_list_widget",
-                name = "Glyph Carousel",
+                name = "Glyph carousel",
                 category = WidgetCategory.System,
                 metadata = WidgetMetadata.read(context, R.xml.glyph_list_widget_meta),
                 addedAtMillis = monthProgressAddedAtMillis,
@@ -401,7 +401,7 @@ object WidgetCatalog {
             ),
             WidgetItem(
                 id = "glyph_status_widget",
-                name = "Glyph Status",
+                name = "Glyph status",
                 category = WidgetCategory.System,
                 metadata = WidgetMetadata.read(context, R.xml.glyph_status_meta),
                 addedAtMillis = monthProgressAddedAtMillis,
@@ -411,7 +411,7 @@ object WidgetCatalog {
             ),
             WidgetItem(
                 id = "media_status_widget",
-                name = "Media Now Playing",
+                name = "Media now playing",
                 category = WidgetCategory.System,
                 metadata = WidgetMetadata.read(context, R.xml.media_status_meta),
                 addedAtMillis = monthProgressAddedAtMillis,
@@ -421,7 +421,7 @@ object WidgetCatalog {
             ),
             WidgetItem(
                 id = "next_event_widget",
-                name = "Next Event",
+                name = "Next event",
                 category = WidgetCategory.Calendar,
                 metadata = WidgetMetadata.read(context, R.xml.next_event_widget_meta),
                 addedAtMillis = monthProgressAddedAtMillis,
@@ -441,7 +441,7 @@ object WidgetCatalog {
             ),
             WidgetItem(
                 id = "day_progress_widget",
-                name = "Day Progress",
+                name = "Day progress",
                 category = WidgetCategory.Clock,
                 metadata = WidgetMetadata.read(context, R.xml.day_progress_widget_meta),
                 addedAtMillis = monthProgressAddedAtMillis,
@@ -451,7 +451,7 @@ object WidgetCatalog {
             ),
             WidgetItem(
                 id = "water_widget",
-                name = "Water Tracker",
+                name = "Water tracker",
                 category = WidgetCategory.System,
                 metadata = WidgetMetadata.read(context, R.xml.water_widget_meta),
                 addedAtMillis = monthProgressAddedAtMillis,
@@ -461,7 +461,7 @@ object WidgetCatalog {
             ),
             WidgetItem(
                 id = "habit_widget",
-                name = "Habit Streak",
+                name = "Habit streak",
                 category = WidgetCategory.System,
                 metadata = WidgetMetadata.read(context, R.xml.habit_widget_meta),
                 addedAtMillis = monthProgressAddedAtMillis,
@@ -471,7 +471,7 @@ object WidgetCatalog {
             ),
             WidgetItem(
                 id = "eight_ball_widget",
-                name = "Magic 8-Ball",
+                name = "Magic 8-ball",
                 category = WidgetCategory.System,
                 metadata = WidgetMetadata.read(context, R.xml.eight_ball_widget_meta),
                 addedAtMillis = monthProgressAddedAtMillis,
@@ -481,7 +481,7 @@ object WidgetCatalog {
             ),
             WidgetItem(
                 id = "quote_widget",
-                name = "Daily Thought",
+                name = "Daily thought",
                 category = WidgetCategory.System,
                 metadata = WidgetMetadata.read(context, R.xml.quote_widget_meta),
                 addedAtMillis = monthProgressAddedAtMillis,
@@ -502,7 +502,7 @@ object WidgetCatalog {
             ),
             WidgetItem(
                 id = "glyph_clock_widget",
-                name = "Glyph Clock",
+                name = "Glyph clock",
                 category = WidgetCategory.Clock,
                 metadata = WidgetMetadata.read(context, R.xml.glyph_clock_widget_meta),
                 addedAtMillis = monthProgressAddedAtMillis,
@@ -512,7 +512,7 @@ object WidgetCatalog {
             ),
             WidgetItem(
                 id = ID_FOCUS_SESSION,
-                name = "Focus Session",
+                name = "Focus session",
                 category = WidgetCategory.System,
                 metadata = WidgetMetadata.read(context, R.xml.focus_session_meta),
                 addedAtMillis = catalogAddedAtMillis,

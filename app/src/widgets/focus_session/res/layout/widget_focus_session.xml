@@ -12,7 +12,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:fontFamily="serif"
-        android:text="FOCUS SESSION"
+        android:text="Focus session"
         android:textColor="#BDBDBD"
         android:textSize="16sp"
         android:textStyle="bold" />

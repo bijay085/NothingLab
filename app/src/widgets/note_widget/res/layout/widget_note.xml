@@ -7,6 +7,6 @@
     android:orientation="vertical"
     android:padding="16dp"
     android:background="@drawable/utility_widget_background">
-        <TextView android:id="@+id/note_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="serif" android:includeFontPadding="false" android:text="NOTE" android:textColor="#A5A5A5" android:textSize="12sp"  />
+        <TextView android:id="@+id/note_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="serif" android:includeFontPadding="false" android:text="Note" android:textColor="#A5A5A5" android:textSize="12sp"  />
         <TextView android:id="@+id/note_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="serif" android:includeFontPadding="false" android:text="Tap to write a note" android:textColor="#FFFFFF" android:textSize="17sp" android:layout_marginTop="6dp" android:ellipsize="end" android:maxLines="6" />
 </LinearLayout>

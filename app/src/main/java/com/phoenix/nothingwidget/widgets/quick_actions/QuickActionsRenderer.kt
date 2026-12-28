@@ -96,7 +96,7 @@ object QuickActionsRenderer {
             val cameraPermissionMissing = action == QuickActionType.FLASHLIGHT &&
                 ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED
             val label = when {
-                cameraPermissionMissing -> "ALLOW CAMERA"
+                cameraPermissionMissing -> "Allow camera"
                 action == QuickActionType.FLASHLIGHT && QuickActionsFlashlight.isOn(context) ->
                     context.getString(R.string.widget_quick_actions_flash_on)
                 else -> action.label

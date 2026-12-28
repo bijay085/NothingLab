@@ -19,7 +19,7 @@
             android:layout_weight="1"
             android:fontFamily="monospace"
             android:includeFontPadding="false"
-            android:text="DECEMBER"
+            android:text="December"
             android:textColor="#FFFFFF"
             android:textSize="17sp"
             android:textStyle="bold" />
@@ -31,7 +31,7 @@
             android:layout_marginEnd="10dp"
             android:fontFamily="monospace"
             android:includeFontPadding="false"
-            android:text="TODAY 07"
+            android:text="Today 07"
             android:textColor="#FF3B3B"
             android:textSize="11sp"
             android:textStyle="bold" />

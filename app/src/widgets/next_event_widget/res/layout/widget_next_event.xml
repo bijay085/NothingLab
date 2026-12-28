@@ -7,8 +7,8 @@
     android:orientation="vertical"
     android:padding="16dp"
     android:background="@drawable/utility_widget_background">
-        <TextView android:id="@+id/ne_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="serif" android:includeFontPadding="false" android:text="NEXT EVENT" android:textColor="#A5A5A5" android:textSize="12sp"  />
+        <TextView android:id="@+id/ne_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="serif" android:includeFontPadding="false" android:text="Next event" android:textColor="#A5A5A5" android:textSize="12sp"  />
         <TextView android:id="@+id/ne_title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="serif" android:includeFontPadding="false" android:text="Team standup" android:textColor="#FFFFFF" android:textSize="20sp" android:textStyle="bold" android:layout_marginTop="4dp" android:maxLines="2" android:ellipsize="end" />
         <TextView android:id="@+id/ne_time" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="serif" android:includeFontPadding="false" android:text="10:30 AM" android:textColor="#A5A5A5" android:textSize="13sp" android:layout_marginTop="6dp" />
-        <TextView android:id="@+id/ne_in" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="serif" android:includeFontPadding="false" android:text="IN 35M" android:textColor="#FF3038" android:textSize="12sp" android:layout_marginTop="2dp" />
+        <TextView android:id="@+id/ne_in" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="serif" android:includeFontPadding="false" android:text="In 35m" android:textColor="#FF3038" android:textSize="12sp" android:layout_marginTop="2dp" />
 </LinearLayout>

@@ -31,7 +31,7 @@ object DayProgressWidget : SimpleWidget {
         }
         return RemoteViews(context.packageName, R.layout.widget_day_progress).apply {
             setTextViewText(R.id.dp_percent, "${minutes * 100 / 1440}%")
-            setTextViewText(R.id.dp_left, "${left / 60}H ${left % 60}M LEFT")
+            setTextViewText(R.id.dp_left, "${left / 60}h ${left % 60}m left")
             setTextViewText(R.id.dp_dots, dotsColored(dots, perRow = 12))
             TapApp.pendingIntent(context, appWidgetId)?.let { setOnClickPendingIntent(R.id.widget_day_progress_root, it) }
         }
@@ -131,7 +131,7 @@ object HabitWidget : SimpleWidget {
         }
         return RemoteViews(context.packageName, R.layout.widget_habit).apply {
             setTextViewText(R.id.habit_streak, streak.toString())
-            setTextViewText(R.id.habit_caption, if (doneToday) "DAY STREAK · DONE TODAY" else "DAY STREAK · TAP TO CHECK IN")
+            setTextViewText(R.id.habit_caption, if (doneToday) "Day streak · done today" else "Day streak · tap to check in")
             setTextViewText(R.id.habit_dots, dotsColored(dots))
             setOnClickPendingIntent(
                 R.id.widget_habit_root,
@@ -157,7 +157,7 @@ class HabitReceiver : SimpleWidgetReceiver() {
 object EightBallWidget : SimpleWidget {
     const val ACTION_ASK = "com.phoenix.nothingwidget.widgets.utility.BALL_ASK"
     private val answers = listOf(
-        "YES", "NO", "MAYBE", "DEFINITELY", "UNLIKELY", "ASK LATER", "NOT NOW", "GO FOR IT",
+        "Yes", "No", "Maybe", "Definitely", "Unlikely", "Ask later", "Not now", "Go for it",
     )
 
     fun randomAnswer(): String = answers.random()

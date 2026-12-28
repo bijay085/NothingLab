@@ -22,7 +22,7 @@ fun InstalledWidgetsScreen(
     isLoading: Boolean = false,
 ) {
     SpecialDestinationScaffold(
-        title = "Installed Widgets",
+        title = "Installed widgets",
         widgets = widgets,
         favoriteIds = favoriteIds,
         placedWidgetIds = placedWidgetIds,
@@ -50,7 +50,7 @@ fun NewlyIntroducedScreen(
     isLoading: Boolean = false,
 ) {
     SpecialDestinationScaffold(
-        title = "Newly Introduced",
+        title = "Newly introduced",
         widgets = widgets,
         favoriteIds = favoriteIds,
         placedWidgetIds = placedWidgetIds,

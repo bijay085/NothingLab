@@ -32,10 +32,10 @@ object BatteryWidget : SimpleWidget {
             setTextViewText(
                 R.id.battery_status,
                 when {
-                    charging -> "CHARGING"
-                    full -> "FULL"
-                    low -> "LOW"
-                    else -> "ON BATTERY"
+                    charging -> "Charging"
+                    full -> "Full"
+                    low -> "Low"
+                    else -> "On battery"
                 },
             )
             (TapApp.pendingIntent(context, appWidgetId) ?: SimpleWidgetReceiver.openAppIntent(context))?.let {
@@ -55,9 +55,9 @@ class BatteryReceiver : SimpleWidgetReceiver() {
 object WorldClockWidget : SimpleWidget {
     /** Label to time zone id. Edit this list to change the cities. */
     private val zones = listOf(
-        "LOCAL" to TimeZone.getDefault().id,
-        "LONDON" to "Europe/London",
-        "NEW YORK" to "America/New_York",
+        "Local" to TimeZone.getDefault().id,
+        "London" to "Europe/London",
+        "New York" to "America/New_York",
     )
     private val cityIds = intArrayOf(R.id.wc_city_1, R.id.wc_city_2, R.id.wc_city_3)
     private val timeIds = intArrayOf(R.id.wc_time_1, R.id.wc_time_2, R.id.wc_time_3)
@@ -119,7 +119,7 @@ object StopwatchWidget : SimpleWidget {
         return RemoteViews(context.packageName, R.layout.widget_stopwatch).apply {
             // The Chronometer counts on its own while running; paused it shows the saved time.
             setChronometer(R.id.sw_chrono, shownBase, null, isRunning)
-            setTextViewText(R.id.sw_toggle, if (isRunning) "PAUSE" else "START")
+            setTextViewText(R.id.sw_toggle, if (isRunning) "Pause" else "Start")
             setOnClickPendingIntent(
                 R.id.sw_toggle,
                 SimpleWidgetReceiver.actionIntent(context, StopwatchReceiver::class.java, ACTION_TOGGLE, appWidgetId),

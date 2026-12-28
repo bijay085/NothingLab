@@ -37,7 +37,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="serif"
                 android:includeFontPadding="false"
-                android:text="DECEMBER"
+                android:text="December"
                 android:textColor="#FFFFFF"
                 android:textSize="16sp"
                 android:textStyle="bold" />
@@ -62,7 +62,7 @@
         android:layout_marginTop="4dp"
         android:fontFamily="serif"
         android:includeFontPadding="false"
-        android:text="MONDAY"
+        android:text="Monday"
         android:textColor="#FF3B3B"
         android:textSize="14sp"
         android:textStyle="bold" />

@@ -371,7 +371,7 @@ object GlyphListWidget : SimpleWidget {
                 SimpleWidgetReceiver.actionIntent(context, receiver, "glyph_list.IGNORE_TAP", appWidgetId),
             )
             if (list.isEmpty()) {
-                setTextViewText(R.id.glyph_title, "NO GLYPHS")
+                setTextViewText(R.id.glyph_title, "No Glyphs")
                 setViewVisibility(R.id.glyph_activate, View.GONE)
                 return@apply
             }
@@ -382,7 +382,7 @@ object GlyphListWidget : SimpleWidget {
             setImageViewBitmap(R.id.glyph_main_image, thumbnail(context, main.id, phone3, 180))
             setImageViewBitmap(R.id.glyph_prev_image, thumbnail(context, prevEntry.id, phone3, 96))
             setImageViewBitmap(R.id.glyph_next_image, thumbnail(context, nextEntry.id, phone3, 96))
-            setTextViewText(R.id.glyph_title, main.title.uppercase())
+            setTextViewText(R.id.glyph_title, main.title)
             setTextViewText(R.id.glyph_state, "${index + 1}/${list.size}")
             val activated = isActive(context, appWidgetId)
             setTextViewText(R.id.glyph_activate, if (activated) "Activated" else "Activate")
@@ -492,13 +492,13 @@ object GlyphStatusWidget : SimpleWidget {
             else -> GlyphPatterns.entry(store.selectedId).title
         }
         val state = when {
-            activeNotification != null -> "NOTIFICATION"
-            activeTrigger != null -> "TRIGGER"
-            else -> "READY"
+            activeNotification != null -> "Notification"
+            activeTrigger != null -> "Trigger"
+            else -> "Ready"
         }
         return RemoteViews(context.packageName, R.layout.widget_glyph_status).apply {
-            setTextViewText(R.id.glyph_status_title, "GLYPH STATUS")
-            setTextViewText(R.id.glyph_status_value, label.uppercase())
+            setTextViewText(R.id.glyph_status_title, "Glyph status")
+            setTextViewText(R.id.glyph_status_value, label)
             setTextViewText(R.id.glyph_status_state, state + "  " + if (phone3) "PHONE 3" else "4A PRO")
             SimpleWidgetReceiver.openAppIntent(context)?.let { setOnClickPendingIntent(R.id.widget_glyph_status_root, it) }
         }
@@ -530,9 +530,9 @@ object MediaWidget : SimpleWidget {
     override fun build(context: Context, appWidgetId: Int): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_media_status)
         if (!hasNotificationAccess(context)) {
-            views.setTextViewText(R.id.media_title, "ENABLE NOTIFICATION ACCESS")
+            views.setTextViewText(R.id.media_title, "Enable notification access")
             views.setTextViewText(R.id.media_artist, "Tap to allow media controls")
-            views.setTextViewText(R.id.media_state, "PERMISSION")
+            views.setTextViewText(R.id.media_state, "Permission")
             views.setViewVisibility(R.id.media_toggle, View.GONE)
             val settingsIntent = PendingIntent.getActivity(
                 context,
@@ -556,24 +556,24 @@ object MediaWidget : SimpleWidget {
             null
         }
         if (controller == null) {
-            views.setTextViewText(R.id.media_title, "NO MEDIA")
+            views.setTextViewText(R.id.media_title, "No media")
             views.setTextViewText(R.id.media_artist, "Start playback to see it here")
-            views.setTextViewText(R.id.media_state, "MEDIA SESSION")
+            views.setTextViewText(R.id.media_state, "Media session")
             views.setViewVisibility(R.id.media_toggle, View.GONE)
         } else {
             val title = controller.metadata
                 ?.getString(android.media.MediaMetadata.METADATA_KEY_TITLE)
                 .orEmpty()
-                .ifBlank { "UNKNOWN TRACK" }
+                .ifBlank { "Unknown track" }
             val artist = controller.metadata
                 ?.getString(android.media.MediaMetadata.METADATA_KEY_ARTIST)
                 .orEmpty()
-                .ifBlank { "UNKNOWN ARTIST" }
+                .ifBlank { "Unknown artist" }
             val playing = controller.playbackState?.state == android.media.session.PlaybackState.STATE_PLAYING
             views.setTextViewText(R.id.media_title, title)
             views.setTextViewText(R.id.media_artist, artist)
-            views.setTextViewText(R.id.media_state, if (playing) "PLAYING" else "PAUSED")
-            views.setTextViewText(R.id.media_toggle, if (playing) "PAUSE" else "PLAY")
+            views.setTextViewText(R.id.media_state, if (playing) "Playing" else "Paused")
+            views.setTextViewText(R.id.media_toggle, if (playing) "Pause" else "Play")
             views.setViewVisibility(R.id.media_toggle, View.VISIBLE)
             val toggle = SimpleWidgetReceiver.actionIntent(context, MediaReceiver::class.java, ACTION_TOGGLE, appWidgetId)
             views.setOnClickPendingIntent(R.id.media_toggle, toggle)

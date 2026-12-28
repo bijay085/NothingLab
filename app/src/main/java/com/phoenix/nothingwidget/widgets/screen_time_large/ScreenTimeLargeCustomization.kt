@@ -100,7 +100,7 @@ object ScreenTimeLargeCustomization : WidgetCustomization {
     override val elementSpecs = listOf(
         ElementSpec(
             elementId = ELEMENT_TOTAL,
-            title = "Total Screen Time",
+            title = "Total screen time",
             properties = setOf(ElementProperty.COLOR, ElementProperty.FONT, ElementProperty.SIZE),
             colorChoices = StylePresets.textColors,
             fontChoices = fonts,
@@ -108,7 +108,7 @@ object ScreenTimeLargeCustomization : WidgetCustomization {
         ),
         ElementSpec(
             elementId = ELEMENT_LABEL,
-            title = "Today Label",
+            title = "Today label",
             properties = setOf(ElementProperty.COLOR, ElementProperty.FONT, ElementProperty.SIZE),
             colorChoices = StylePresets.textColors + ColorChoice("Soft", COLOR_SECONDARY),
             fontChoices = fonts,
@@ -116,7 +116,7 @@ object ScreenTimeLargeCustomization : WidgetCustomization {
         ),
         ElementSpec(
             elementId = ELEMENT_SECTION,
-            title = "Top Apps Label",
+            title = "Top apps label",
             properties = setOf(ElementProperty.COLOR, ElementProperty.FONT, ElementProperty.SIZE),
             colorChoices = StylePresets.textColors + ColorChoice("Accent", COLOR_ACCENT),
             fontChoices = fonts,
@@ -124,7 +124,7 @@ object ScreenTimeLargeCustomization : WidgetCustomization {
         ),
         ElementSpec(
             elementId = ELEMENT_APP,
-            title = "App Names",
+            title = "App names",
             properties = setOf(ElementProperty.COLOR, ElementProperty.FONT, ElementProperty.SIZE),
             colorChoices = StylePresets.textColors,
             fontChoices = fonts,
@@ -132,7 +132,7 @@ object ScreenTimeLargeCustomization : WidgetCustomization {
         ),
         ElementSpec(
             elementId = ELEMENT_TIME,
-            title = "App Times",
+            title = "App times",
             properties = setOf(ElementProperty.COLOR, ElementProperty.FONT, ElementProperty.SIZE),
             colorChoices = StylePresets.textColors + ColorChoice("Soft", COLOR_SECONDARY),
             fontChoices = fonts,
@@ -140,21 +140,21 @@ object ScreenTimeLargeCustomization : WidgetCustomization {
         ),
         ElementSpec(
             elementId = ELEMENT_PRIVACY_TITLE,
-            title = "Privacy Title",
+            title = "Privacy title",
             properties = setOf(ElementProperty.COLOR, ElementProperty.SIZE),
             colorChoices = StylePresets.textColors + ColorChoice("Soft", COLOR_SECONDARY),
             sizeChoices = listOf(SizeChoice("S", 12), SizeChoice("M", 14), SizeChoice("L", 16)),
         ),
         ElementSpec(
             elementId = ELEMENT_PRIVACY_APP,
-            title = "Privacy App Name",
+            title = "Privacy app name",
             properties = setOf(ElementProperty.COLOR, ElementProperty.SIZE),
             colorChoices = StylePresets.textColors,
             sizeChoices = listOf(SizeChoice("S", 13), SizeChoice("M", 15), SizeChoice("L", 17)),
         ),
         ElementSpec(
             elementId = ELEMENT_PRIVACY_TIME,
-            title = "Privacy Time",
+            title = "Privacy time",
             properties = setOf(ElementProperty.COLOR, ElementProperty.SIZE),
             colorChoices = StylePresets.textColors + ColorChoice("Accent", COLOR_ACCENT),
             sizeChoices = listOf(SizeChoice("S", 11), SizeChoice("M", 12), SizeChoice("L", 14)),

@@ -8,6 +8,6 @@
     android:padding="16dp"
     android:background="@drawable/utility_widget_background">
         <TextView android:id="@+id/moon_icon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="serif" android:includeFontPadding="false" android:text="&#127765;" android:textColor="#FFFFFF" android:textSize="44sp"  />
-        <TextView android:id="@+id/moon_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="serif" android:includeFontPadding="false" android:text="FULL MOON" android:textColor="#FFFFFF" android:textSize="14sp" android:textStyle="bold" android:layout_marginTop="6dp" />
+        <TextView android:id="@+id/moon_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="serif" android:includeFontPadding="false" android:text="Full moon" android:textColor="#FFFFFF" android:textSize="14sp" android:textStyle="bold" android:layout_marginTop="6dp" />
         <TextView android:id="@+id/moon_detail" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="serif" android:includeFontPadding="false" android:text="98% &#183; NEW IN 15D" android:textColor="#A5A5A5" android:textSize="12sp" android:layout_marginTop="4dp" />
 </LinearLayout>

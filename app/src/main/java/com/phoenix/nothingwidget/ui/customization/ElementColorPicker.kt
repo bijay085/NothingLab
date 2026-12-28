@@ -116,7 +116,7 @@ private fun AdvancedColorPickerDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text(text = "Custom Color", style = typography.cardTitle, color = colors.textPrimary)
+            Text(text = "Custom color", style = typography.cardTitle, color = colors.textPrimary)
         },
         text = {
             Column(

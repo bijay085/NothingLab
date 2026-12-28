@@ -149,7 +149,7 @@ object RectangularClockCustomization : WidgetCustomization {
 
     override val backgroundChoices = listOf(
         ColorChoice("Current default", COLOR_DARK),
-        ColorChoice("Dark Navy", COLOR_DARK_NAVY),
+        ColorChoice("Dark navy", COLOR_DARK_NAVY),
         ColorChoice("Black", COLOR_BLACK),
         ColorChoice("Transparent", 0x00000000),
     )
@@ -157,7 +157,7 @@ object RectangularClockCustomization : WidgetCustomization {
     override val elementSpecs = listOf(
         ElementSpec(
             elementId = ELEMENT_CORNER,
-            title = "Corner Radius",
+            title = "Corner radius",
             properties = setOf(ElementProperty.ICON_STYLE),
             iconStyleChoices = listOf(
                 IconStyleChoice("Small", CORNER_SMALL),
@@ -223,7 +223,7 @@ object RectangularClockCustomization : WidgetCustomization {
         ),
         ElementSpec(
             elementId = ELEMENT_ALARM_ICON,
-            title = "Alarm Icon",
+            title = "Alarm icon",
             properties = setOf(ElementProperty.COLOR),
             colorChoices = StylePresets.textColors + ColorChoice("Red", 0xFFFF3038.toInt()),
         ),
@@ -246,7 +246,7 @@ object RectangularClockCustomization : WidgetCustomization {
         ),
         ElementSpec(
             elementId = ELEMENT_GLOW,
-            title = "Red Glow",
+            title = "Red glow",
             properties = setOf(
                 ElementProperty.ENABLED,
                 ElementProperty.COLOR,
@@ -269,7 +269,7 @@ object RectangularClockCustomization : WidgetCustomization {
         ),
         ElementSpec(
             elementId = ELEMENT_LAYOUT,
-            title = "Time Layout",
+            title = "Time layout",
             properties = setOf(ElementProperty.ICON_STYLE),
             iconStyleChoices = listOf(
                 IconStyleChoice("Left time + right date", LAYOUT_SPLIT),

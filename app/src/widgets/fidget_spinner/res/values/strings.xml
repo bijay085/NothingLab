@@ -1,4 +1,4 @@
 <resources>
-    <string name="widget_fidget_spinner_name">Fidget Spinner</string>
+    <string name="widget_fidget_spinner_name">Fidget spinner</string>
     <string name="widget_fidget_spinner_description">Tap to spin a Nothing-style fidget spinner</string>
 </resources>

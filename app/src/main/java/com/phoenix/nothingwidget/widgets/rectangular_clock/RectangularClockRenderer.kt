@@ -343,7 +343,7 @@ object RectangularClockRenderer {
             RectangularClockConfig.ALARM_TIME_FORMAT,
             Locale.getDefault(),
         )
-        return formatter.format(Date(triggerTimeMs)).uppercase(Locale.getDefault())
+        return formatter.format(Date(triggerTimeMs))
     }
 
     private fun glowAlpha(remainingMs: Long): Int {

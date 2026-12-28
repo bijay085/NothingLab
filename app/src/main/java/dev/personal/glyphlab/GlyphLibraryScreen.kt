@@ -126,7 +126,7 @@ fun GlyphLibraryScreen(
     val selected = GlyphPatterns.entries.firstOrNull { it.id == selectedId }
         ?: GlyphPatterns.entries.first()
     val activeTitle = if (selectedId == "custom" && pattern.encode().none { it == '1' }) {
-        "No active glyph"
+        "No active Glyph"
     } else {
         personalAnimations?.firstOrNull { it.id == activePersonalId }?.name ?: selected.title
     }
@@ -252,7 +252,7 @@ fun GlyphLibraryScreen(
 
         // No header item (and no empty gap) when there is nothing to show above the filters.
         val hasHeader = activeFilter == "Notification" || activeFilter == "Trigger" ||
-            activeTitle != "No active glyph" || connected || glyphEnabled != true
+            activeTitle != "No active Glyph" || connected || glyphEnabled != true
         if (hasHeader) item(key = "glyph-header", contentType = "header") {
             Column(verticalArrangement = Arrangement.spacedBy(dimensions.large)) {
                 if (activeFilter == "Notification" || activeFilter == "Trigger") {
@@ -273,13 +273,13 @@ fun GlyphLibraryScreen(
                             glyphEnabled == null -> "Glyph Interface status could not be verified. Check Glyph settings."
                             alwaysOnActive == false -> "Always-on Glyph Toy is off or Personal Glyph Lab is not selected. Turn it on and choose Personal Glyph Lab."
                             alwaysOnActive == null -> "Always-on Glyph Toy status could not be verified. Check the Toy settings."
-                            activeFilter == "Notification" && !notificationAccessEnabled -> "Notification Access is off. Allow it before notification Glyphs can fire."
+                            activeFilter == "Notification" && !notificationAccessEnabled -> "Notification access is off. Allow it before notification Glyphs can fire."
                             else -> null
                         }
                         val missingAction = when {
                             glyphEnabled != true -> "Open Glyph settings" to onOpenGlyphSettings
-                            alwaysOnActive != true -> "Choose Always-on Toy" to onOpenToySettings
-                            activeFilter == "Notification" && !notificationAccessEnabled -> "Allow Notification Access" to onOpenNotificationSettings
+                            alwaysOnActive != true -> "Choose Always-on Glyph Toy" to onOpenToySettings
+                            activeFilter == "Notification" && !notificationAccessEnabled -> "Allow notification access" to onOpenNotificationSettings
                             else -> null
                         }
                         if (missing != null) {
@@ -326,11 +326,11 @@ fun GlyphLibraryScreen(
                             )
                         }
                     }
-                } else if (activeTitle != "No active glyph" || connected || glyphEnabled != true) {
+                } else if (activeTitle != "No active Glyph" || connected || glyphEnabled != true) {
                     // The card only represents a real active design or a live preview. With nothing
-                    // active, a card titled "No active glyph" (plus a Clear button) is misleading,
+                    // active, a card titled "No active Glyph" (plus a Clear button) is misleading,
                     // so only the status warning below is shown.
-                    if (activeTitle != "No active glyph" || connected) GlyphCatalogCard(
+                    if (activeTitle != "No active Glyph" || connected) GlyphCatalogCard(
                         title = activeTitle,
                         pattern = pattern,
                         tags = buildList {
@@ -339,7 +339,7 @@ fun GlyphLibraryScreen(
                                     glyphEnabled == false -> "Glyph disabled"
                                     glyphEnabled == null -> "Glyph status unavailable"
                                     connected -> "Showing on rear Glyph"
-                                    alwaysOnActive == true -> "Ready for Always-on"
+                                    alwaysOnActive == true -> "Ready for always-on"
                                     else -> "Ready to preview"
                                 },
                             )
@@ -425,7 +425,7 @@ fun GlyphLibraryScreen(
                 ) {
                     Text(
                         when {
-                            searching -> "No glyphs found"
+                            searching -> "No Glyphs found"
                             activeFilter == "Favorites" -> "No favorites yet"
                             else -> "Nothing here yet"
                         },
@@ -435,8 +435,8 @@ fun GlyphLibraryScreen(
                     Text(
                         when {
                             searching -> "Try another search or clear the current search."
-                            activeFilter == "Favorites" -> "Tap the heart on a glyph in All to add it here."
-                            else -> "There are no glyphs in this filter for your phone."
+                            activeFilter == "Favorites" -> "Tap the heart on a Glyph in All to add it here."
+                            else -> "There are no Glyphs in this filter for your phone."
                         },
                         style = AppTheme.typography.subtitle,
                         color = colors.textSecondary,

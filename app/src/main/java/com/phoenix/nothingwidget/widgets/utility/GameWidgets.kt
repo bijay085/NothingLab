@@ -102,16 +102,16 @@ object TicTacToeWidget : SimpleWidget {
             setTextViewText(
                 R.id.ttt_status,
                 when {
-                    won == 'X' -> "YOU WIN · TAP TO REPLAY"
-                    won == 'O' -> "PHONE WINS · TAP TO REPLAY"
-                    isFull(board) -> "DRAW · TAP TO REPLAY"
-                    else -> "YOUR TURN · YOU ARE X"
+                    won == 'X' -> "You win · tap to replay"
+                    won == 'O' -> "Phone wins · tap to replay"
+                    isFull(board) -> "Draw · tap to replay"
+                    else -> "Your turn · you are X"
                 },
             )
             setTextColor(R.id.ttt_status, if (won == 'X') COLOR_WIN else if (won == 'O') COLOR_ACCENT else COLOR_MUTED)
             setTextViewText(
                 R.id.ttt_score,
-                "YOU ${prefs.getInt("ttt_w_$appWidgetId", 0)} · PHONE ${prefs.getInt("ttt_l_$appWidgetId", 0)} · DRAW ${prefs.getInt("ttt_d_$appWidgetId", 0)}",
+                "You ${prefs.getInt("ttt_w_$appWidgetId", 0)} · phone ${prefs.getInt("ttt_l_$appWidgetId", 0)} · draw ${prefs.getInt("ttt_d_$appWidgetId", 0)}",
             )
             for (i in 0..8) {
                 val mark = board[i]
@@ -148,7 +148,7 @@ class TicTacToeReceiver : SimpleWidgetReceiver() {
 
 object RpsWidget : SimpleWidget {
     const val ACTION_PLAY = "com.phoenix.nothingwidget.widgets.utility.RPS_PLAY_"
-    private val NAMES = arrayOf("ROCK", "PAPER", "SCISSORS")
+    private val NAMES = arrayOf("Rock", "Paper", "Scissors")
 
     /** [pick]: 0 rock, 1 paper, 2 scissors. Outcome: 0 draw, 1 you win, 2 you lose. */
     fun play(context: Context, id: Int, pick: Int) {
@@ -182,17 +182,17 @@ object RpsWidget : SimpleWidget {
             setTextViewText(
                 R.id.rps_result,
                 when (outcome) {
-                    1 -> "YOU WIN"
-                    2 -> "YOU LOSE"
-                    0 -> "DRAW"
-                    else -> "PICK ONE"
+                    1 -> "You win"
+                    2 -> "You lose"
+                    0 -> "Draw"
+                    else -> "Pick one"
                 },
             )
             setTextColor(R.id.rps_result, when (outcome) { 1 -> COLOR_WIN; 2 -> COLOR_ACCENT; else -> COLOR_TEXT })
             setTextViewText(R.id.rps_detail, last?.firstOrNull().orEmpty())
             setTextViewText(
                 R.id.rps_streak,
-                "STREAK ${prefs.getInt("rps_streak_$appWidgetId", 0)} · BEST ${prefs.getInt("rps_best_$appWidgetId", 0)}",
+                "Streak ${prefs.getInt("rps_streak_$appWidgetId", 0)} · best ${prefs.getInt("rps_best_$appWidgetId", 0)}",
             )
             setOnClickPendingIntent(R.id.rps_rock, tap(0))
             setOnClickPendingIntent(R.id.rps_paper, tap(1))
@@ -239,15 +239,15 @@ object HiLoWidget : SimpleWidget {
         var streak = prefs.getInt("hilo_streak_$id", 0)
         var best = prefs.getInt("hilo_best_$id", 0)
         val verdict = when {
-            next == current -> "SAME"
+            next == current -> "Same"
             (next > current) == higher -> {
                 streak++
                 best = maxOf(best, streak)
-                "RIGHT"
+                "Right"
             }
             else -> {
                 streak = 0
-                "WRONG"
+                "Wrong"
             }
         }
         prefs.edit {
@@ -264,20 +264,20 @@ object HiLoWidget : SimpleWidget {
         fun tap(action: String) =
             SimpleWidgetReceiver.actionIntent(context, HiLoReceiver::class.java, action, appWidgetId)
         return RemoteViews(context.packageName, R.layout.widget_hilo).apply {
-            setTextViewText(R.id.hilo_msg, message ?: "HIGHER OR LOWER?")
+            setTextViewText(R.id.hilo_msg, message ?: "Higher or lower?")
             setTextColor(
                 R.id.hilo_msg,
                 when {
                     message == null -> COLOR_MUTED
-                    message.endsWith("RIGHT") -> COLOR_WIN
-                    message.endsWith("WRONG") -> COLOR_ACCENT
+                    message.endsWith("Right", ignoreCase = true) -> COLOR_WIN
+                    message.endsWith("Wrong", ignoreCase = true) -> COLOR_ACCENT
                     else -> COLOR_MUTED
                 },
             )
             setTextViewText(R.id.hilo_card, label(prefs.getInt("hilo_card_$appWidgetId", 8)))
             setTextViewText(
                 R.id.hilo_streak,
-                "STREAK ${prefs.getInt("hilo_streak_$appWidgetId", 0)} · BEST ${prefs.getInt("hilo_best_$appWidgetId", 0)}",
+                "Streak ${prefs.getInt("hilo_streak_$appWidgetId", 0)} · best ${prefs.getInt("hilo_best_$appWidgetId", 0)}",
             )
             setOnClickPendingIntent(R.id.hilo_higher, tap(ACTION_HIGHER))
             setOnClickPendingIntent(R.id.hilo_lower, tap(ACTION_LOWER))

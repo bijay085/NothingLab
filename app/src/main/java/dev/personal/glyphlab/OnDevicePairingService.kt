@@ -13,6 +13,7 @@ import android.content.pm.ServiceInfo
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.provider.Settings
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.RemoteInput
@@ -49,6 +50,8 @@ internal object OnDevicePairingSession {
     val message = _message.asStateFlow()
     private val _requiresCode = MutableStateFlow(true)
     val requiresCode = _requiresCode.asStateFlow()
+    private val _wirelessDebuggingOn = MutableStateFlow(false)
+    val wirelessDebuggingOn = _wirelessDebuggingOn.asStateFlow()
 
     internal fun update(
         stage: OnDevicePairingStage,
@@ -60,24 +63,30 @@ internal object OnDevicePairingSession {
         if (requiresCode != null) _requiresCode.value = requiresCode
     }
 
+    internal fun updateWirelessDebugging(on: Boolean) {
+        _wirelessDebuggingOn.value = on
+    }
+
     internal fun reset(requiresCode: Boolean = true) {
         _requiresCode.value = requiresCode
+        _wirelessDebuggingOn.value = false
         update(OnDevicePairingStage.IDLE, null)
     }
 }
 
 /**
  * Keeps a pairing prompt in the notification shade while the user stays in Settings,
- * then pairs, finds the Wireless debugging port, and updates the Nothing OS key apps.
+ * then pairs, finds the Wireless debugging port, and updates the Nothing OS Essential apps.
  */
 class OnDevicePairingService : Service() {
     companion object {
         private const val TAG = "OnDevicePairing"
-        private const val CHANNEL_ID = "essential_key_pairing"
+        private const val PROMPT_CHANNEL_ID = "essential_key_pairing_prompt"
         private const val NOTIFICATION_ID = 4302
         private const val KEY_REPLY_CODE = "pairing_code"
         private const val EXTRA_OPERATION = "operation"
         private const val EXTRA_PAIRING_PORT = "pairing_port"
+        private const val EXTRA_QUIET = "quiet"
         private const val ACTION_START = "dev.personal.glyphlab.action.START_KEY_PAIRING"
         private const val ACTION_REPLY = "dev.personal.glyphlab.action.KEY_PAIRING_REPLY"
         private const val ACTION_CANCEL = "dev.personal.glyphlab.action.CANCEL_KEY_PAIRING"
@@ -87,12 +96,21 @@ class OnDevicePairingService : Service() {
         private const val CONNECT_TIMEOUT_MS = 20_000L
         private const val IDLE_TIMEOUT_MS = 5 * 60_000L
 
-        internal fun start(context: Context, operation: StockKeyAppOperation) {
+        internal fun start(
+            context: Context,
+            operation: StockKeyAppOperation,
+            quiet: Boolean = false,
+        ) {
             val intent = Intent(context, OnDevicePairingService::class.java).apply {
                 action = ACTION_START
                 putExtra(EXTRA_OPERATION, operation.name)
+                putExtra(EXTRA_QUIET, quiet)
             }
-            ContextCompat.startForegroundService(context, intent)
+            if (quiet) {
+                context.startService(intent)
+            } else {
+                ContextCompat.startForegroundService(context, intent)
+            }
         }
 
         internal fun stop(context: Context) {
@@ -109,6 +127,7 @@ class OnDevicePairingService : Service() {
     private val prefs by lazy { OnDeviceAdbPrefs(this) }
 
     private var operation = StockKeyAppOperation.DISABLE
+    private var quiet = false
     private var active = false
     private var completed = false
     private var pairingInProgress = false
@@ -119,6 +138,8 @@ class OnDevicePairingService : Service() {
     private var pairingDiscovery: AdbMdns? = null
     private var connectDiscovery: AdbMdns? = null
     private var connectTimeout: Job? = null
+    private var operationJob: Job? = null
+    private var runGeneration = 0L
 
     private val idleTimeout = Runnable {
         if (!completed && !pairingInProgress && !applying) {
@@ -130,14 +151,14 @@ class OnDevicePairingService : Service() {
         super.onCreate()
         notificationManager.createNotificationChannel(
             NotificationChannel(
-                CHANNEL_ID,
-                "Essential Key pairing",
-                NotificationManager.IMPORTANCE_DEFAULT,
+                PROMPT_CHANNEL_ID,
+                "Essential Key setup",
+                NotificationManager.IMPORTANCE_HIGH,
             ).apply {
-                description = "Shows the pairing prompt and setup result"
-                setSound(null, null)
-                enableVibration(false)
-                setShowBadge(false)
+                description = "Setup steps, pairing code prompt, and result"
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 250)
+                setShowBadge(true)
             },
         )
     }
@@ -155,22 +176,38 @@ class OnDevicePairingService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        cleanupRun()
         handler.removeCallbacksAndMessages(null)
-        connectTimeout?.cancel()
-        stopDiscoveryInternal()
         scope.cancel()
-        if (!completed && active) {
-            OnDevicePairingSession.update(OnDevicePairingStage.CANCELLED, null)
-            if (canNotify()) notificationManager.cancel(NOTIFICATION_ID)
+        if (active && !completed) {
+            OnDevicePairingSession.update(OnDevicePairingStage.CANCELLED)
         }
+        if (!quiet && !completed && active && canNotify()) notificationManager.cancel(NOTIFICATION_ID)
+        OnDevicePairingSession.updateWirelessDebugging(false)
         active = false
         super.onDestroy()
     }
 
     private fun handleStart(intent: Intent?) {
         val requested = parseOperation(intent)
-        if (active && !completed && requested == operation) return
+        val requestedQuiet = intent?.getBooleanExtra(EXTRA_QUIET, false) ?: false
+        if (active && !completed && requested == operation) {
+            if (quiet && !requestedQuiet) {
+                quiet = false
+                val notification = if (pairingInProgress || applying) {
+                    buildProgressNotification("Essential Key setup", "Setup is in progress.")
+                } else {
+                    pairingPort?.let { buildReadyNotification(it, OnDevicePairingSession.message.value) }
+                        ?: buildWaitingNotification(OnDevicePairingSession.message.value, alert = false)
+                }
+                startForegroundCompat(notification)
+            }
+            return
+        }
         if (active || completed) cleanupRun()
+        quiet = requestedQuiet
+        val wirelessOn = Settings.Global.getInt(contentResolver, "adb_wifi_enabled", 0) != 0
+        OnDevicePairingSession.updateWirelessDebugging(wirelessOn)
         operation = requested
         active = true
         completed = false
@@ -185,13 +222,21 @@ class OnDevicePairingService : Service() {
             null,
             requiresCode = !knownPaired,
         )
-        startForegroundCompat(buildWaitingNotification(null))
+        if (!quiet) {
+            startForegroundCompat(buildWaitingNotification(null, alert = false))
+        } else {
+            removeForeground()
+            if (canNotify()) notificationManager.cancel(NOTIFICATION_ID)
+        }
         startDiscovery()
         scheduleIdleTimeout()
     }
 
     private fun handleReply(intent: Intent) {
-        operation = parseOperation(intent)
+        val requested = parseOperation(intent)
+        if (completed || pairingInProgress || applying || paired) return
+        if (active && requested != operation) return
+        operation = requested
         val newlyActive = !active
         if (newlyActive) {
             active = true
@@ -201,19 +246,26 @@ class OnDevicePairingService : Service() {
             applying = false
             OnDevicePairingSession.update(OnDevicePairingStage.WAITING, null)
         }
-        startForegroundCompat(buildProgressNotification("Pairing…", "Keep the pairing popup open."))
+        startForegroundCompat(buildProgressNotification("Pairing", "Keep the pairing popup open."))
         if (newlyActive) {
             startDiscovery()
             scheduleIdleTimeout()
         }
 
-        val code = replyCode(intent)?.filter { it.isDigit() }.orEmpty()
-        val port = intent.getIntExtra(EXTRA_PAIRING_PORT, -1).takeIf { it > 0 } ?: pairingPort
+        val reply = replyCode(intent)?.trim().orEmpty()
+        val groups = Regex("\\d+").findAll(reply).map { it.value }.toList()
+        val code = groups.firstOrNull { it.length == 6 }.orEmpty()
+        val replyPort = groups.lastOrNull { it != code && it.length <= 5 }
+            ?.toIntOrNull()
+            ?.takeIf { it in 1..65535 }
+        val port = replyPort
+            ?: intent.getIntExtra(EXTRA_PAIRING_PORT, -1).takeIf { it in 1..65535 }
+            ?: pairingPort
         if (code.length != 6) {
             if (port != null) {
-                showReady(port, "That code was not 6 digits. Tap Reply and try again.")
+                showReady(port, "Reply with the 6-digit Wi-Fi pairing code.")
             } else {
-                val message = "Enter the 6-digit code from Wireless debugging."
+                val message = "Enter the Wi-Fi pairing code in Reply."
                 OnDevicePairingSession.update(OnDevicePairingStage.WAITING, message)
                 notifyOngoing(buildWaitingNotification(message))
             }
@@ -225,12 +277,10 @@ class OnDevicePairingService : Service() {
             notifyOngoing(buildWaitingNotification(message))
             return
         }
-        if (completed || pairingInProgress || paired) return
-
         pairingInProgress = true
         pairingPort = port
         OnDevicePairingSession.update(OnDevicePairingStage.PAIRING, null)
-        scope.launch {
+        operationJob = scope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching { OnDeviceAdb.pair(applicationContext, port, code) }
             }
@@ -246,7 +296,7 @@ class OnDevicePairingService : Service() {
                     requiresCode = false,
                 )
                 notifyOngoing(
-                    buildProgressNotification("Finishing setup…", "Keep Wireless debugging on."),
+                    buildProgressNotification("Finishing setup", "Keep Wireless debugging on."),
                 )
                 scheduleConnectTimeout()
                 tryApply()
@@ -263,6 +313,7 @@ class OnDevicePairingService : Service() {
     private fun onPairingPort(port: Int) {
         if (completed || paired || pairingInProgress) return
         if (port > 0) {
+            OnDevicePairingSession.updateWirelessDebugging(true)
             if (pairingPort == port && OnDevicePairingSession.stage.value == OnDevicePairingStage.READY) return
             pairingPort = port
             showReady(port, null)
@@ -283,11 +334,19 @@ class OnDevicePairingService : Service() {
 
     private fun onConnectPort(port: Int) {
         if (completed) return
-        if (port > 0) {
+        val on = port > 0
+        val wasOn = OnDevicePairingSession.wirelessDebuggingOn.value
+        OnDevicePairingSession.updateWirelessDebugging(on)
+        if (on) {
             connectPort = port
             if (paired) tryApply()
         } else if (!applying) {
             connectPort = null
+        }
+        if (wasOn != on && !completed && !paired && !pairingInProgress &&
+            OnDevicePairingSession.message.value == null
+        ) {
+            notifyOngoing(buildWaitingNotification(null, alert = false))
         }
     }
 
@@ -298,8 +357,8 @@ class OnDevicePairingService : Service() {
         connectTimeout?.cancel()
         connectTimeout = null
         OnDevicePairingSession.update(OnDevicePairingStage.APPLYING, null)
-        notifyOngoing(buildApplyingNotification(operation))
-        scope.launch {
+        if (!quiet) notifyOngoing(buildApplyingNotification(operation))
+        operationJob = scope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
                     OnDeviceAdb.applyStockKeyAppOperation(applicationContext, operation, port)
@@ -315,7 +374,7 @@ class OnDevicePairingService : Service() {
                 finishWithSuccess()
             } else {
                 val error = result.exceptionOrNull()
-                Log.w(TAG, "Applying key app change failed", error)
+                Log.w(TAG, "Applying Essential app change failed", error)
                 applying = false
                 val needsPairing = (error as? OnDeviceAdbException)?.needsPairing == true
                 if (needsPairing) {
@@ -351,15 +410,21 @@ class OnDevicePairingService : Service() {
 
     private fun finishWithSuccess() {
         val title = when (operation) {
-            StockKeyAppOperation.DISABLE -> "Nothing OS key apps are off"
-            StockKeyAppOperation.RESTORE -> "Nothing OS key apps are back on"
+            StockKeyAppOperation.DISABLE -> "The default key handler is off"
+            StockKeyAppOperation.DISABLE_ALL -> "Nothing OS Essential Apps are off"
+            StockKeyAppOperation.RESTORE -> "Nothing OS Essential Apps are back on"
         }
         val text = when (operation) {
-            StockKeyAppOperation.DISABLE -> "Nothing Lab's press actions now work on the Essential Key. You can turn off Wireless debugging."
-            StockKeyAppOperation.RESTORE -> "Nothing OS opens its own screens for the Essential Key again. You can turn off Wireless debugging."
+            StockKeyAppOperation.DISABLE,
+            StockKeyAppOperation.DISABLE_ALL ->
+                "The default key handler is off. Accessibility access is required for your press actions. You can turn off Wireless debugging."
+            StockKeyAppOperation.RESTORE ->
+                "Nothing Essential screens open for the Essential Key again. You can turn off Wireless debugging."
         }
         removeForeground()
-        if (canNotify()) notificationManager.notify(NOTIFICATION_ID, buildFinalNotification(title, text))
+        if (!quiet && canNotify()) {
+            notificationManager.notify(NOTIFICATION_ID, buildFinalNotification(title, text))
+        }
         stopSelf()
     }
 
@@ -370,7 +435,7 @@ class OnDevicePairingService : Service() {
         cleanupRun()
         OnDevicePairingSession.update(OnDevicePairingStage.FAILED, message)
         removeForeground()
-        if (canNotify()) {
+        if (!quiet && canNotify()) {
             notificationManager.notify(NOTIFICATION_ID, buildFinalNotification("Couldn't finish setup", message))
         }
         stopSelf()
@@ -382,7 +447,7 @@ class OnDevicePairingService : Service() {
         cleanupRun()
         OnDevicePairingSession.update(OnDevicePairingStage.CANCELLED, null)
         removeForeground()
-        if (canNotify()) notificationManager.cancel(NOTIFICATION_ID)
+        if (!quiet && canNotify()) notificationManager.cancel(NOTIFICATION_ID)
         stopSelf()
     }
 
@@ -394,6 +459,9 @@ class OnDevicePairingService : Service() {
     }
 
     private fun cleanupRun() {
+        runGeneration++
+        operationJob?.cancel()
+        operationJob = null
         handler.removeCallbacks(idleTimeout)
         connectTimeout?.cancel()
         connectTimeout = null
@@ -411,21 +479,27 @@ class OnDevicePairingService : Service() {
 
     private fun ensurePairingDiscovery() {
         if (pairingDiscovery != null || paired) return
+        val generation = runGeneration
         pairingDiscovery = AdbMdns(
             applicationContext,
             AdbMdns.SERVICE_TYPE_TLS_PAIRING,
         ) { _, port ->
-            handler.post { onPairingPort(port) }
+            handler.post {
+                if (active && generation == runGeneration) onPairingPort(port)
+            }
         }.also { it.start() }
     }
 
     private fun ensureConnectDiscovery() {
         if (connectDiscovery != null) return
+        val generation = runGeneration
         connectDiscovery = AdbMdns(
             applicationContext,
             AdbMdns.SERVICE_TYPE_TLS_CONNECT,
         ) { _, port ->
-            handler.post { onConnectPort(port) }
+            handler.post {
+                if (active && generation == runGeneration) onConnectPort(port)
+            }
         }.also { it.start() }
     }
 
@@ -455,7 +529,7 @@ class OnDevicePairingService : Service() {
     }
 
     private fun notifyOngoing(notification: Notification) {
-        if (canNotify()) notificationManager.notify(NOTIFICATION_ID, notification)
+        if (!quiet && canNotify()) notificationManager.notify(NOTIFICATION_ID, notification)
     }
 
     private fun canNotify(): Boolean =
@@ -471,28 +545,68 @@ class OnDevicePairingService : Service() {
         return results.getCharSequence(KEY_REPLY_CODE)?.toString()
     }
 
-    private fun buildWaitingNotification(message: String?): Notification {
-        val text = message ?: if (!OnDevicePairingSession.requiresCode.value) {
-            "Turn on Wireless debugging to finish. Nothing Lab handles the rest."
-        } else {
-            "In Settings, open Developer options > Wireless debugging, turn it on, and tap Pair device with pairing code."
+    private fun buildWaitingNotification(message: String?, alert: Boolean = true): Notification {
+        val requiresCode = OnDevicePairingSession.requiresCode.value
+        val wirelessOn = OnDevicePairingSession.wirelessDebuggingOn.value
+        val title = when {
+            message != null -> "Pairing failed"
+            wirelessOn && requiresCode -> "Start pairing"
+            wirelessOn -> "Connecting automatically"
+            else -> "Turn on wireless debugging"
         }
-        return baseBuilder("Waiting for Wireless debugging", text)
+        val text = message ?: when {
+            !wirelessOn -> if (requiresCode) {
+                "In Developer options, turn on Wireless debugging."
+            } else {
+                "In Developer options, turn on Wireless debugging to connect."
+            }
+            requiresCode -> "Open Wireless debugging, then tap Pair device with pairing code."
+            else -> "Nothing Lab is connecting automatically."
+        }
+        return setupBuilder(title, text, silent = !alert)
             .addAction(R.drawable.ic_launcher_monochrome, "Cancel", cancelIntent())
             .build()
     }
 
     private fun buildReadyNotification(port: Int, message: String?): Notification {
         val text = message
-            ?: "Tap Reply and enter the 6-digit code shown in Wireless debugging."
-        return baseBuilder("Enter pairing code", text)
+            ?: "Reply with Wi-Fi pairing code."
+        return setupBuilder("Pairing code", text)
             .addAction(buildReplyAction(port))
             .addAction(R.drawable.ic_launcher_monochrome, "Cancel", cancelIntent())
             .build()
     }
 
+    private fun setupBuilder(
+        title: String,
+        text: String,
+        silent: Boolean = false,
+        ongoing: Boolean = true,
+    ): NotificationCompat.Builder {
+        return NotificationCompat.Builder(this, PROMPT_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_launcher_monochrome)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentIntent(openAppIntent())
+            .setOnlyAlertOnce(false)
+            .setSilent(silent)
+            .setOngoing(ongoing)
+            .setAutoCancel(!ongoing)
+            .setCategory(
+                if (ongoing) NotificationCompat.CATEGORY_PROGRESS else NotificationCompat.CATEGORY_STATUS,
+            )
+            .setPriority(if (silent) NotificationCompat.PRIORITY_DEFAULT else NotificationCompat.PRIORITY_MAX)
+            .apply {
+                if (!silent) {
+                    setDefaults(NotificationCompat.DEFAULT_ALL)
+                    setVibrate(longArrayOf(0, 250))
+                }
+            }
+    }
+
     private fun buildProgressNotification(title: String, text: String): Notification {
-        return baseBuilder(title, text)
+        return setupBuilder(title, text, silent = true)
             .setProgress(0, 0, true)
             .addAction(R.drawable.ic_launcher_monochrome, "Cancel", cancelIntent())
             .build()
@@ -500,33 +614,15 @@ class OnDevicePairingService : Service() {
 
     private fun buildApplyingNotification(operation: StockKeyAppOperation): Notification {
         val title = when (operation) {
-            StockKeyAppOperation.DISABLE -> "Turning off Nothing OS key apps…"
-            StockKeyAppOperation.RESTORE -> "Turning Nothing OS key apps back on…"
+            StockKeyAppOperation.DISABLE -> "Turning off Essential Recorder…"
+            StockKeyAppOperation.DISABLE_ALL -> "Turning off all Nothing OS Essential Apps…"
+            StockKeyAppOperation.RESTORE -> "Turning Nothing OS Essential Apps back on…"
         }
         return buildProgressNotification(title, "Keep Wireless debugging on for a moment.")
     }
 
     private fun buildFinalNotification(title: String, text: String): Notification {
-        return baseBuilder(title, text)
-            .setOngoing(false)
-            .setAutoCancel(true)
-            .setCategory(NotificationCompat.CATEGORY_STATUS)
-            .build()
-    }
-
-    private fun baseBuilder(title: String, text: String): NotificationCompat.Builder {
-        return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_launcher_monochrome)
-            .setContentTitle(title)
-            .setContentText(text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-            .setContentIntent(openAppIntent())
-            .setOnlyAlertOnce(true)
-            .setSilent(true)
-            .setOngoing(true)
-            .setAutoCancel(false)
-            .setCategory(NotificationCompat.CATEGORY_PROGRESS)
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+        return setupBuilder(title, text, ongoing = false).build()
     }
 
     private fun openAppIntent(): PendingIntent {

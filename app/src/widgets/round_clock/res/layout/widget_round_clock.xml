@@ -110,7 +110,7 @@
                     android:format12Hour="a"
                     android:format24Hour="a"
                     android:includeFontPadding="false"
-                    android:textAllCaps="true"
+                    android:textAllCaps="false"
                     android:textColor="@color/round_clock_text_clock"
                     android:textSize="11sp" />
             </LinearLayout>

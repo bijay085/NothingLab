@@ -323,7 +323,7 @@ object ScreenTimeLargeRenderer {
     }
 
     /**
-     * Map widget height (dp) to Top Apps rows.
+     * Map widget height (dp) to Top apps rows.
      * Uses max(min,max) height so launchers that report a low min still fill the cell.
      * 4×2 → 2 | 4×3 → 4 | 4×4 → 6 | 4×5 → 9 | 4×6+ → 12
      */

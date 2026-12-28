@@ -129,7 +129,7 @@ class GlyphListEditActivity : ComponentActivity() {
                     BackButton(onClick = { finish() })
                     Column {
                         Text(
-                            "Glyph Carousel",
+                            "Glyph carousel",
                             style = AppTheme.typography.section.copy(fontWeight = FontWeight.Bold),
                             color = colors.textPrimary,
                         )

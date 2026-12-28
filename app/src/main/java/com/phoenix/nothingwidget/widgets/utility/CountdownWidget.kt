@@ -62,17 +62,17 @@ object CountdownWidget : SimpleWidget {
         val title = title(context, appWidgetId)
         val left = target?.minus(LocalDate.now().toEpochDay())
         return RemoteViews(context.packageName, R.layout.widget_countdown).apply {
-            setTextViewText(R.id.cd_label, title.uppercase().ifEmpty { "COUNTDOWN" })
+            setTextViewText(R.id.cd_label, title.ifEmpty { "Countdown" })
             setTextViewText(R.id.cd_days, if (left == null) "--" else kotlin.math.abs(left).toString())
             setTextViewText(
                 R.id.cd_caption,
                 when {
-                    left == null -> "TAP TO SET A DATE"
-                    left == 0L -> "TODAY"
-                    left == 1L -> "DAY LEFT"
-                    left > 1 -> "DAYS LEFT"
-                    left == -1L -> "DAY AGO"
-                    else -> "DAYS AGO"
+                    left == null -> "Tap to set a date"
+                    left == 0L -> "Today"
+                    left == 1L -> "Day left"
+                    left > 1 -> "Days left"
+                    left == -1L -> "Day ago"
+                    else -> "Days ago"
                 },
             )
             setOnClickPendingIntent(

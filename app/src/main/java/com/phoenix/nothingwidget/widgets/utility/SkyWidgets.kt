@@ -25,8 +25,8 @@ object MoonWidget : SimpleWidget {
     private const val NEW_MOON_REFERENCE_MS = 947_182_440_000L // 2000-01-06 18:14 UTC
     private const val DAY_MS = 86_400_000.0
     private val names = listOf(
-        "NEW MOON", "WAXING CRESCENT", "FIRST QUARTER", "WAXING GIBBOUS",
-        "FULL MOON", "WANING GIBBOUS", "LAST QUARTER", "WANING CRESCENT",
+        "New moon", "Waxing crescent", "First quarter", "Waxing gibbous",
+        "Full moon", "Waning gibbous", "Last quarter", "Waning crescent",
     )
 
     override fun build(context: Context, appWidgetId: Int): RemoteViews {
@@ -35,7 +35,7 @@ object MoonWidget : SimpleWidget {
         val illumination = ((1 - cos(2 * PI * age / SYNODIC_DAYS)) / 2 * 100).toInt()
         val daysToFull = (SYNODIC_DAYS / 2 - age + SYNODIC_DAYS) % SYNODIC_DAYS
         val daysToNew = (SYNODIC_DAYS - age) % SYNODIC_DAYS
-        val next = if (daysToFull <= daysToNew) "FULL IN ${daysToFull.toInt() + 1}D" else "NEW IN ${daysToNew.toInt() + 1}D"
+        val next = if (daysToFull <= daysToNew) "Full in ${daysToFull.toInt() + 1}d" else "New in ${daysToNew.toInt() + 1}d"
         return RemoteViews(context.packageName, R.layout.widget_moon).apply {
             // U+1F311..U+1F318 are the eight moon-phase emoji, in cycle order.
             setTextViewText(R.id.moon_icon, String(Character.toChars(0x1F311 + phase)))
@@ -69,9 +69,9 @@ object SunWidget : SimpleWidget {
                 R.id.sun_footer,
                 if (rise != null && set != null) {
                     val minutes = ((set - rise) / 60_000).toInt()
-                    "DAY LENGTH ${minutes / 60}H ${minutes % 60}M"
+                    "Day length ${minutes / 60}h ${minutes % 60}m"
                 } else {
-                    "OPEN THE WEATHER WIDGET TO SET LOCATION"
+                    "Open the weather widget to set location"
                 },
             )
         }

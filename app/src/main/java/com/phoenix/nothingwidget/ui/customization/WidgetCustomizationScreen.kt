@@ -245,7 +245,7 @@ fun WidgetCustomizationScreen(
         ) {
             BackButton(onClick = ::closeEditor)
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = "CUSTOMIZE", style = typography.chip, color = colors.textMuted)
+                Text(text = "Customize", style = typography.chip, color = colors.textMuted)
                 Text(
                     text = widgetName,
                     style = typography.title.copy(fontSize = 22.sp, fontWeight = FontWeight.Bold),
@@ -586,7 +586,7 @@ private fun PropertyRow(label: String, showLabel: Boolean = true, content: @Comp
     val colors = AppTheme.colors
     val typography = AppTheme.typography
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (showLabel) Text(text = label.uppercase(), style = typography.chip, color = colors.textMuted)
+        if (showLabel) Text(text = label, style = typography.chip, color = colors.textMuted)
         content()
     }
 }

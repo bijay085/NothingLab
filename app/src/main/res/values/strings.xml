@@ -3,7 +3,7 @@
     <string name="app_name">Nothing Lab</string>
     <string name="toy_name">Personal Glyph Lab</string>
     <string name="toy_summary">Shows the Glyph you pick in Nothing Lab on the rear Glyph Matrix.</string>
-    <string name="widget_customization_label">Widget Customization</string>
+    <string name="widget_customization_label">Widget customization</string>
     <string name="video_wallpaper_description">Plays your chosen video behind the home and lock screen.</string>
     <string name="essential_key_service_label">Nothing Lab Essential Key</string>
     <string name="essential_key_accessibility_description">Lets Nothing Lab recognize the Essential Key and run the action you assign to single, double and long presses. Other keys are passed to the phone unchanged.</string>

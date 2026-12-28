@@ -32,7 +32,7 @@ Free and open source. No ads, no account, no tracking.
 - **Live wallpapers** from your own photos, videos and GIFs, for the home and lock screen, with Smart crop and battery-saving playback.
 - **Over 110 Glyph Matrix animations** for Phone (3) and Phone (4a) Pro, plus a live Glyph clock, notification Glyphs for 34 built-in apps plus any app you add, a Quick Settings tile, a charging Glyph and Always-on Glyph.
 - **Your own Glyph animations**, imported as JSON files.
-- **Essential Key remapping** for supported Nothing phones: assign single, double, and long press actions, and turn Nothing OS key apps off or back on from the phone with guided Wireless debugging setup.
+- **Essential Key remapping** for supported Nothing phones: assign single, double, and long press actions, and turn Nothing OS Essential apps off or back on from the phone with guided Wireless debugging setup.
 - **Backup and restore** for your Glyph, wallpaper, and Essential Key settings.
 - **Four appearances:** System, Dark, Light, and OLED Black.
 - **In-app updates** with release notes.
@@ -49,6 +49,8 @@ For future updates, open **Settings** in the app to check for new releases, read
 
 Only download APKs from this repository's [Releases page](https://github.com/bijay085/NothingLab/releases). See [SECURITY.md](SECURITY.md) for download verification. Newly published releases may take a few minutes to include the APK.
 
+Official release APKs use reproducible CI builds: every release `.apk` is compiled automatically by GitHub Actions directly from the public repository workflows in [.github/workflows/](https://github.com/bijay085/NothingLab/tree/master/.github/workflows) (`auto-release.yml` and `release-apk.yml`). Release builds are produced in CI from the tagged source, not compiled locally or uploaded manually by the maintainer. Each release APK also gets a GitHub build provenance attestation; verify it with `gh attestation verify NothingLab-vX.Y.apk --repo bijay085/NothingLab`. Users can inspect the public workflow and build from the same source.
+
 ### First steps
 
 - **Add a widget:** long-press your home screen, open **Widgets**, find **Nothing Lab** and drag a widget onto the screen. Long-press it later to change its settings.
@@ -64,6 +66,7 @@ Requires Android 14 or newer.
 | Device | Widgets & wallpapers | Glyph Matrix | Testing status |
 |---|---|---|---|
 | Nothing Phone (4a) Pro | Supported | 13×13 (137 LEDs) | Tested |
+| Nothing Phone (3a) Lite | Supported | Not supported by Nothing Lab | Community report: app works well |
 | Nothing Phone (3) | Supported | 25×25 (489 LEDs) | Not yet tested on a real device |
 | Other Nothing phones | Supported | Not supported by Nothing Lab | Not yet tested on a real device |
 
@@ -78,20 +81,21 @@ Nothing Lab's Glyph features support only the Glyph Matrix on Phone (3) and Phon
 
 #### Essential Key compatibility
 
-Nothing Lab's Essential Key tools require a phone with the Essential Key and Nothing OS's Essential Key apps. The **Nothing OS Essential Key** row appears only when those apps are found. The Essential Key remapper and setup have been tested on Phone (4a) Pro only. Nothing has also used the Essential Key on other models, but support in Nothing Lab is not yet verified there:
+Nothing Lab's Essential Key tools require a phone with the Essential Key and Nothing OS Essential apps. The **Nothing OS Essential Key** row appears only when those apps are found. The Essential Key remapper and setup have been tested in-house on Phone (4a) Pro. A Phone (3a) Lite user reports the app works well, but full Essential Key gesture testing on that model is not documented. Other models are not yet verified:
 
 | Device | Essential Key remapper |
 |---|---|
 | Nothing Phone (4a) Pro | Tested |
+| Nothing Phone (3a) Lite | Community report: app works well |
 | Nothing Phone (3) | Not yet tested |
-| Nothing Phone (3a) series | Not yet tested |
+| Nothing Phone (3a) / (3a) Pro | Not yet tested |
 | Nothing Phone (4a) | Not yet tested |
 | CMF Phone 2 Pro | Not yet tested |
-| Other Nothing or CMF phones | Not verified. Requires the phone's Essential Key and Nothing OS's Essential Key apps |
+| Other Nothing or CMF phones | Not verified. Requires the phone's Essential Key and Nothing OS Essential apps |
 
 The app automatically detects your phone and loads animations for its matrix. You can override the model in **Settings**.
 
-Only Phone (4a) Pro has been tested on a real device so far, including the Essential Key remapper. Have another Nothing phone? [Share your results](CONTRIBUTING.md#device-testing).
+Phone (4a) Pro is the only device tested in-house so far, including the Essential Key remapper. Phone (3a) Lite has a community report of the app working well. Have another Nothing phone? [Share your results](CONTRIBUTING.md#device-testing).
 
 ## Features
 
@@ -244,45 +248,62 @@ Row 13:  5 LEDs          ● ● ● ● ●
 
 ### Essential Key
 
-Available on Nothing phones with the Essential Key and Nothing OS's Essential Key apps. Tested on Phone (4a) Pro only; support on other Essential Key phones is not yet verified. See [Essential Key compatibility](#essential-key-compatibility).
+Available on Nothing phones with the Essential Key and Nothing OS Essential apps. Tested in-house on Phone (4a) Pro. Phone (3a) Lite has a community report of the app working well; full Essential Key gesture testing on that model is not documented. See [Essential Key compatibility](#essential-key-compatibility).
 
 Nothing Lab can replace the Essential Key actions with your own choices. It needs **Accessibility access** to recognize the key.
 
 <p align="center">
   <img src="docs/screenshots/essential-key.png" alt="Essential Key settings" width="225">
   &nbsp;
-  <img src="docs/screenshots/essential-key-setup.png" alt="Nothing OS key apps setup" width="225">
+  <img src="docs/screenshots/essential-key-setup.png" alt="Nothing OS Essential apps setup" width="225">
   &nbsp;
   <img src="docs/screenshots/essential-key-guided.png" alt="Guided on-phone setup" width="225">
 </p>
-<p align="center"><sub>Essential Key settings, the Nothing OS key apps list, and guided setup on the phone</sub></p>
+<p align="center"><sub>Essential Key settings, the Nothing OS Essential apps list, and guided setup on the phone</sub></p>
 
 | Gesture | What you can do |
 |---|---|
-| Single press | Open camera, turn the flashlight on or off, change the ringer, take a screenshot, open the notification shade or quick settings, go back, go home, show recent apps, start split screen, lock the screen, open the power menu, and more |
+| Single press | Open camera, turn the flashlight on or off, change the ringer, toggle Do Not Disturb, take a screenshot, open or close the notification shade or quick settings, open assistant, toggle Focus Session, open common settings pages, go back, go home, show recent apps, lock the screen, open the power menu, and more |
 | Double press | Assign a second action |
 | Long press | Assign a third action |
 
 **Actions you can choose**
 
 - Do nothing
+- Open an app
 - Open camera
 - Flashlight on / off
 - Ringer: sound / vibrate
+- Ringer: sound / vibrate / silent (needs Do Not Disturb access)
+- Do Not Disturb on / off (needs Do Not Disturb access)
 - Take screenshot
-- Notification shade
-- Quick settings
+- Notification shade on / off
+- Quick settings on / off
+- Open assistant
+- Open voice recorder
+- Toggle Focus Session
+- Open Wi-Fi settings
+- Open Bluetooth settings
+- Open sound settings
+- Open display settings
+- Open battery settings
+- Open accessibility settings
 - Back
 - Home
 - Recent apps
-- Split screen
 - Lock screen
 - Power menu
 - Play / pause
+- Previous track
 - Next track
-- Open an app
+- Volume up
+- Volume down
 
 For **Open an app**, pick any installed app from the list.
+
+Under **Press actions**, turn on **Different actions while locked** to assign separate Single press, Double press, and Long press actions for the lock screen. They appear in the **While locked** section.
+
+**Ringer: sound / vibrate / silent** and **Do Not Disturb on / off** need Do Not Disturb access. After choosing either, tap **Do Not Disturb access** under **Setup** and allow Nothing Lab. Without access, the ringer only switches between sound and vibrate and Do Not Disturb shows a hint.
 
 <p align="center">
   <img src="docs/screenshots/essential-key-actions.png" alt="Choose an Essential Key press action" width="240">
@@ -292,32 +313,36 @@ For **Open an app**, pick any installed app from the list.
 #### Set up the Essential Key from scratch
 
 1. Open Nothing Lab, tap the **Settings** icon, scroll to **Essential Key**, and tap **Press actions**.
-2. Under **Setup**, tap **Accessibility access** and turn on **Nothing Lab Essential Key**. If Android greys out the switch, open Nothing Lab's App info, open the menu, choose **Allow restricted settings**, then try again.
+2. Under **Setup**, tap **Accessibility access** and turn on **Nothing Lab Essential Key**. For a blocked switch, open Nothing Lab's App info, open the menu, choose **Allow restricted settings**, then turn it on.
 3. Go back to Essential Key. Under **Press actions**, tap **Single press**, **Double press**, and **Long press** and choose what each one should do. If you choose **Open an app**, pick the app.
 4. Return to **Setup** and check **Nothing OS Essential Key**:
-   - **Active** means Nothing OS still opens its own screens first. Tap it and use the guided setup below to turn off Nothing OS's key apps.
-   - **Inactive** means Nothing OS key apps are off and your press actions handle the key.
-5. Press the Essential Key once to test. If a Nothing OS screen opens first, the Nothing OS key apps are still active. Tap **Nothing OS Essential Key** and turn them off.
-6. To let Nothing OS handle the key again, tap **Nothing OS Essential Key** and follow the guided setup to turn its key apps back on.
+   - **Enabled** means Essential Recorder still handles the key first. Tap it and use the guided setup below to turn it off.
+   - **Disabled** means Essential Recorder is off and your press actions handle the key.
+5. Press the Essential Key once to test. If a Nothing Essential screen opens first, tap **Nothing OS Essential Key** and turn off Essential Recorder. If it still happens with Essential Recorder off, use the fallback to turn off all Essential apps.
+6. To let Nothing OS handle the key again, tap **Nothing OS Essential Key** and follow the guided setup to turn its Essential apps back on.
 
 You can change press actions at any time without repeating Wireless debugging setup.
 
 #### Make press actions replace Nothing OS
 
-Nothing OS opens its own Essential Key screens before Nothing Lab's actions unless Nothing OS key apps stop handling the key. Open **Settings**, tap **Press actions** under **Essential Key**, then use these setup rows:
+Nothing Essential screens open before Nothing Lab's actions unless Nothing OS Essential apps stop handling the key. Open **Settings**, tap **Press actions** under **Essential Key**, then use these setup rows:
 
-- **Accessibility access**: turn this on so Nothing Lab recognizes the Essential Key. If Android greys out the switch, open Nothing Lab's App info, open the menu, and choose **Allow restricted settings**.
-- **Nothing OS Essential Key**: shows **Active** while Nothing OS still handles the key first, and **Inactive** after its key apps are turned off. The row explains what each state means for your press actions.
+- **Accessibility access**: turn this on so Nothing Lab recognizes the Essential Key. For a blocked switch, open Nothing Lab's App info, open the menu, choose **Allow restricted settings**, then turn it on.
+- **Nothing OS Essential Key**: shows **Enabled** while Essential Recorder still handles the key first, and **Disabled** after it is turned off. The row explains what each state means for your press actions.
 - **Press actions**: tap each gesture to choose its action.
 
-When **Nothing OS Essential Key** is **Active**, tap it and choose **Continue on this phone** to turn off Nothing OS key apps. When it is **Inactive**, tap it and choose **Continue on this phone** to turn them back on. The setup lists each Nothing OS key app and its status before changing anything: **Will be disabled**, **Already disabled**, **Will be enabled**, **Already enabled**, or **Not installed**. Nothing is uninstalled.
+By default, Nothing Lab only turns off **Essential Recorder**, the Essential app that blocks single and long press actions. Essential Space, Essential Apps, and Essential Intelligence stay on.
+
+When **Nothing OS Essential Key** is **Enabled**, tap it and choose **Continue on this phone** to turn off Essential Recorder. When it is **Disabled**, tap it and choose **Continue on this phone** to turn the Essential apps back on. The setup lists all four Nothing OS Essential apps and their status before changing anything: **Will be turned off**, **Stays on**, **Already off**, **Will be turned on**, **Already on**, or **Not installed**. Nothing is uninstalled.
+
+**Fallback if Nothing Essential screens still open:** if press actions still open Nothing Essential screens with Essential Recorder off, turn off all Essential apps. On the Essential Key screen, tap **Nothing Essential screens still open?** and **Turn off all**. Or in the turn-off setup, tap **Turn off all Essential apps**. This disables Essential Space, Essential Recorder, Essential Apps, and Essential Intelligence. Use this if an issue appears later or on another phone model. Turning the Essential apps back on restores every disabled Essential app.
 
 #### Guided setup on the phone (no computer)
 
 Use this after turning on **Accessibility access** and choosing your press actions.
 
 <details>
-<summary>Step-by-step: turn Nothing OS key apps off or back on</summary>
+<summary>Step-by-step: turn Nothing OS Essential apps off or back on</summary>
 
 1. Open **Settings**, tap **Press actions** under **Essential Key**, then tap **Nothing OS Essential Key**.
 2. Tap **Continue on this phone**.
@@ -325,32 +350,50 @@ Use this after turning on **Accessibility access** and choosing your press actio
 4. If Developer options is off, tap **Open About phone**, find **About phone**, and tap **Build number** 7 times. Return to Nothing Lab; the steps update automatically.
 5. Tap **Open settings**. In Settings, open **System > Developer options > Wireless debugging**. Turn on **Wireless debugging**, then tap **Pair device with pairing code**. Wait for the Nothing Lab notification to change to **Enter pairing code**.
 6. Pull down notifications, tap **Reply**, and enter the 6-digit code shown in Wireless debugging.
-7. Keep Wireless debugging on for a moment while Nothing Lab pairs, finds the port automatically, turns the key apps off or back on, and shows the result. A notification appears when it finishes. You can then turn Wireless debugging off.
+7. Keep Wireless debugging on for a moment while Nothing Lab pairs, finds the port automatically, turns the Essential apps off or back on, and shows the result. A notification appears when it finishes. You can then turn Wireless debugging off.
 
 </details>
 
 **Notes**
 
-- Disabling Nothing OS key apps turns off their Essential Key actions and screens until you turn them back on from **Nothing OS Essential Key**. Nothing is uninstalled.
-- While Nothing OS key apps remain active, Nothing OS opens its own screens first and your press actions do not fully replace it.
-- Guided setup needs Wi-Fi. After pairing, the phone remembers the connection, so turning the key apps back on usually needs no pairing code. If Android asks for a new pairing code, follow the same steps again.
+- By default, Nothing Lab only disables Essential Recorder. Essential Space, Essential Apps, and Essential Intelligence stay on.
+- **Fallback for later issues or other phone models:** if the key still opens Nothing Essential screens with Essential Recorder off, turn off all Nothing OS Essential apps. This disables Essential Space, Essential Apps, and Essential Intelligence too. Nothing Lab asks before changing all four apps.
+- Disabling Essential apps turns off their Essential Key actions and screens until you turn them back on from **Nothing OS Essential Key**. Nothing is uninstalled.
+- Tap any installed app in the setup list to open its Android App info.
+- While Essential Recorder is on, Nothing Essential screens open first and your press actions do not fully replace it.
+- Guided setup needs Wi-Fi. After pairing, the phone remembers the connection, so turning the Essential apps back on usually needs no pairing code. If Android asks for a new pairing code, follow the same steps again.
 - The pairing key stays in private app storage and is not included in backups.
-- **Other setup options** contains advanced alternatives: Shizuku, if it is installed and running, and ADB commands for a computer. For Shizuku, open it, allow Nothing Lab, then tap **Check again**.
+- **Use PC / laptop** contains advanced alternatives: Shizuku, if it is installed and running, and ADB commands for a computer. For Shizuku, open it, allow Nothing Lab, then tap **Check again**.
 - If notifications or local network access are denied, or port detection is unavailable, choose **Use split-screen setup instead** and enter the pairing code and ports manually in split screen.
 - If setup stops, open Nothing Lab and tap **Nothing OS Essential Key** again. After a successful setup, Nothing Lab shows a result notification and the setup screen closes.
-- **Turn Nothing OS key apps back on:** open **Settings > Press actions > Nothing OS Essential Key** when it is **Inactive**, tap **Continue on this phone**, and turn on **Wireless debugging** when guided. Since pairing is remembered, it usually finishes without a new pairing code. Nothing OS's own screens return when the key apps are back on.
+- **Turn Nothing OS Essential apps back on:** open **Settings > Press actions > Nothing OS Essential Key** when it is **Disabled**, tap **Continue on this phone**, and turn on **Wireless debugging** when guided. Since pairing is remembered, it usually finishes without a new pairing code. Nothing OS's own screens return when the Essential apps are back on.
+
+#### Testing Essential Key remapping
+
+Tested on Phone (4a) Pro with Accessibility access on. Each case left one Nothing OS Essential app enabled at a time and the others disabled.
+
+| Enabled Nothing OS Essential app | Disabled Nothing OS Essential apps | Result |
+|---|---|---|
+| None | Essential Space, Essential Recorder, Essential Apps, Essential Intelligence | Remapping worked |
+| Essential Space | Essential Recorder, Essential Apps, Essential Intelligence | Remapping worked |
+| Essential Recorder | Essential Space, Essential Apps, Essential Intelligence | Single press and long press did not work properly. Double press worked. |
+| Essential Apps | Essential Space, Essential Recorder, Essential Intelligence | Remapping worked for all 3 gestures: single, double, and long press |
+| Essential Intelligence | Essential Space, Essential Recorder, Essential Apps | Remapping worked for all 3 gestures: single, double, and long press |
+| Combined: Essential Space, Essential Apps, Essential Intelligence | Essential Recorder | Remapping worked for all 3 gestures: single, double, and long press |
+
+Current confirmed requirement: only Essential Recorder needs to stay disabled for single and long press to work reliably. Essential Space, Essential Apps, and Essential Intelligence can stay enabled. If a different phone model or a later update still opens Nothing Essential screens, use the fallback to turn off all Essential apps.
 
 ### Settings and backup
 
 - Choose **System**, **Dark**, **Light**, or **OLED Black** appearance.
-- Show Essential Key controls: turn on **Accessibility access**, see whether Nothing OS or Nothing Lab handles the Essential Key, and turn Nothing OS key apps off or back on from the phone.
+- Show Essential Key controls: turn on **Accessibility access**, see whether Nothing OS or Nothing Lab handles the Essential Key, and turn Nothing OS Essential apps off or back on from the phone.
 - Check Glyph Matrix, Always-on Glyph Toy, and notification permissions.
 - Select your phone model manually or use automatic detection.
 - Set Glyph brightness from 1 to 100%.
 - Allow exact alarms so Focus Session ends on time.
 - Check for updates, view release notes and release history, and install new versions.
 - Save settings to a file and restore them later. This includes Glyph, wallpaper, and Essential Key settings. Widget settings, wallpaper media, and the Wireless debugging pairing are not included.
-- Send feedback from Settings. It opens a public GitHub issue in your browser with your message filled in. Don't include personal information.
+- Send feedback from Settings. **Send on GitHub** opens a public GitHub issue in your browser. **Send email** opens your email app with the message ready to send. Don't include personal information.
 
 <p align="center">
   <img src="docs/screenshots/settings.png" alt="Nothing Lab settings" width="320">
@@ -371,6 +414,7 @@ Permissions are requested only when you enable a feature that needs them.
 | Glyph animations | Glyph Matrix access |
 | Essential Key remapper | Accessibility access |
 | Essential Key setup on this phone | Notifications and Nearby devices (Android 17); Wireless debugging is turned on by you in Settings |
+| Essential Key: silent mode and Do Not Disturb | Do Not Disturb access |
 | Update alerts | Notifications |
 | Wallpapers and image picking | Media access |
 | Weather widget | Location |
@@ -385,16 +429,19 @@ Optional Shizuku setup uses Shizuku's own approval prompt. Nearby devices on And
 ## FAQ
 
 **Will it work on my Nothing phone?**
-Widgets and live wallpapers work on any Nothing phone with Android 14 or newer. Glyph features work only on Phone (3) and Phone (4a) Pro. Essential Key tools require the phone's Essential Key and Nothing OS's Essential Key apps. They have been tested on Phone (4a) Pro only; other Essential Key models are not yet tested. See [Compatibility](#compatibility).
+Widgets and live wallpapers work on any Nothing phone with Android 14 or newer. Glyph features work only on Phone (3) and Phone (4a) Pro. Essential Key tools require the phone's Essential Key and Nothing OS Essential apps. Phone (4a) Pro is the only model tested in-house for Essential Key. A Phone (3a) Lite user reports the app works well; full Essential Key gesture testing on that model is not documented. Other Essential Key models are not yet tested. See [Compatibility](#compatibility).
 
 **Why does Nothing OS still open its own screen when I press the Essential Key?**
-Nothing OS key apps are still handling the key. Open **Settings**, tap **Press actions** under **Essential Key**, then tap **Nothing OS Essential Key** and turn its key apps off with the guided setup. Make sure **Accessibility access** is on and choose your actions under **Press actions**.
+Essential Recorder is still handling the key. Open **Settings**, tap **Press actions** under **Essential Key**, then tap **Nothing OS Essential Key** and turn off Essential Recorder with the guided setup. Make sure **Accessibility access** is on and choose your actions under **Press actions**. If Nothing Essential screens still open with Essential Recorder off, tap **Nothing Essential screens still open?** and **Turn off all** to disable all Essential apps.
 
 **Do I need a computer to set up the Essential Key?**
-No. Guided setup uses Wireless debugging in Settings and a notification reply for the 6-digit code. You need Wi-Fi, and on Android 17 you need to allow Nearby devices and Notifications. A computer is only needed for the optional ADB commands under **Other setup options**. Shizuku is another optional advanced route.
+No. Guided setup uses Wireless debugging in Settings and a notification reply for the 6-digit code. You need Wi-Fi, and on Android 17 you need to allow Nearby devices and Notifications. A computer is only needed for the optional ADB commands under **Use PC / laptop**. Shizuku is another optional advanced route.
 
-**Will turning off Nothing OS key apps remove Essential Space or Recorder?**
-No. The apps are disabled, not uninstalled. Their Essential Key screens and actions stay off until you turn the key apps back on from **Nothing OS Essential Key**.
+**Do I need a rooted phone?**
+No. Nothing Lab does not need root for any feature. Developer options and Wireless debugging are only needed if you want to remap the Essential Key, because Nothing Lab has to turn off Nothing OS Essential apps. If you do not remap the key, you do not need Developer options at all. During Essential Key setup, turn on Developer options and Wireless debugging temporarily. After setup, you can turn Wireless debugging off and turn Developer options off again. The remapper keeps working through Accessibility access. Turn them on again only if you want to turn Nothing OS Essential apps off or back on.
+
+**Will turning off Nothing OS Essential apps remove Essential Space or Recorder?**
+No. Nothing Lab only disables apps, never uninstalls them. By default only Essential Recorder is turned off and Essential Space stays on. The fallback can turn off all Essential apps (Essential Space, Essential Recorder, Essential Apps, and Essential Intelligence) if needed. Their Essential Key actions stay off until you turn them back on from **Nothing OS Essential Key**.
 
 **Are Essential Key settings included in backups?**
 Yes. Backup and restore includes your chosen press actions and app choices. The Wireless debugging pairing stays on this phone and is not included in backups.

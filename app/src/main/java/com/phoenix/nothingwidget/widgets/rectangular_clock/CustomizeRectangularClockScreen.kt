@@ -11,7 +11,7 @@ fun CustomizeRectangularClockScreen(
     onAddToHome: (() -> Unit)? = null,
 ) {
     WidgetCustomizationScreen(
-        widgetName = "Rectangular Clock",
+        widgetName = "Rectangular clock",
         previewCircular = false,
         customization = RectangularClockCustomization,
         onBack = onBack,

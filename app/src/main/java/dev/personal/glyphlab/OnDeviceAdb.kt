@@ -115,7 +115,7 @@ internal object OnDeviceAdb {
         operation: StockKeyAppOperation,
         connectPort: Int,
     ) {
-        val apps = stockKeyAppsFor(operation, defaultKeyAppStates(context))
+        val apps = stockKeyAppsFor(operation, allKeyAppStates(context))
         if (apps.isEmpty()) return
         allowTlsKeyingMaterial()
         val local = manager(context)
@@ -180,7 +180,7 @@ internal object OnDeviceAdb {
 
             val deadline = SystemClock.uptimeMillis() + OPERATION_TIMEOUT_MS
             while (SystemClock.uptimeMillis() < deadline) {
-                if (stockKeyAppsFor(operation, defaultKeyAppStates(context)).isEmpty()) return
+                if (stockKeyAppsFor(operation, allKeyAppStates(context)).isEmpty()) return
                 try {
                     Thread.sleep(150L)
                 } catch (error: InterruptedException) {
@@ -189,7 +189,7 @@ internal object OnDeviceAdb {
                 }
             }
             throw OnDeviceAdbException(
-                "Nothing OS key apps did not finish updating. Check Wireless debugging and try again.",
+                "Nothing OS Essential apps did not finish updating. Check Wireless debugging and try again.",
             )
         } finally {
             if (stream != null) {

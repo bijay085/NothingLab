@@ -16,7 +16,7 @@ enum class AppThemeMode(val label: String, val description: String) {
     FOLLOW_SYSTEM("System", "Follow your phone"),
     NOTHING_PREMIUM("Dark", "Soft charcoal violet"),
     STUDIO_CLEAN("Light", "Warm paper lavender"),
-    OLED_BLACK("OLED Black", "True black monochrome"),
+    OLED_BLACK("OLED black", "True black monochrome"),
     ;
 
     fun resolve(systemDark: Boolean): AppThemeMode = when (this) {

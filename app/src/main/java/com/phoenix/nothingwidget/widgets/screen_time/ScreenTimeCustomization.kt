@@ -78,7 +78,7 @@ object ScreenTimeCustomization : WidgetCustomization {
     override val elementSpecs = listOf(
         ElementSpec(
             elementId = ELEMENT_TOTAL,
-            title = "Total Screen Time",
+            title = "Total screen time",
             properties = setOf(ElementProperty.COLOR, ElementProperty.FONT, ElementProperty.SIZE),
             colorChoices = StylePresets.textColors,
             fontChoices = fonts,
@@ -86,7 +86,7 @@ object ScreenTimeCustomization : WidgetCustomization {
         ),
         ElementSpec(
             elementId = ELEMENT_LABEL,
-            title = "Label Text",
+            title = "Label text",
             properties = setOf(ElementProperty.COLOR, ElementProperty.FONT, ElementProperty.SIZE),
             colorChoices = StylePresets.textColors + ColorChoice("Soft", COLOR_SECONDARY),
             fontChoices = fonts,
@@ -94,7 +94,7 @@ object ScreenTimeCustomization : WidgetCustomization {
         ),
         ElementSpec(
             elementId = ELEMENT_APP,
-            title = "Top App",
+            title = "Top app",
             properties = setOf(ElementProperty.COLOR, ElementProperty.FONT, ElementProperty.SIZE),
             colorChoices = StylePresets.textColors + ColorChoice("Accent", COLOR_ACCENT),
             fontChoices = fonts,
@@ -102,7 +102,7 @@ object ScreenTimeCustomization : WidgetCustomization {
         ),
         ElementSpec(
             elementId = ELEMENT_INDICATOR,
-            title = "Usage Indicator",
+            title = "Usage indicator",
             properties = setOf(ElementProperty.COLOR, ElementProperty.ICON_STYLE),
             colorChoices = StylePresets.textColors + ColorChoice("Accent", COLOR_ACCENT),
             iconStyleChoices = listOf(

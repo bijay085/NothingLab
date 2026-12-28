@@ -204,7 +204,7 @@ internal fun glyphDescription(entry: GlyphPatterns.Entry): String = when (entry.
     "uber_notification" -> "Identifies Uber trip updates."
     "github_notification" -> "Identifies GitHub activity and updates."
     "meet_notification" -> "Identifies Google Meet alerts."
-    else -> "A personal light design for the Glyph matrix."
+    else -> "A personal light design for the Glyph Matrix."
 }
 
 internal fun parseTriggerWindows(value: String): List<Pair<Int, Int>> =

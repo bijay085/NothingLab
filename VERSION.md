@@ -60,6 +60,19 @@ Always use `X.Y` in this template, never a real version number. Release automati
 
 ---
 
+## [0.7] - 2026-12-28
+
+### Newly Added
+- More Essential Key actions: previous track, volume up and down, ringer sound / vibrate / silent, Do Not Disturb on / off, notification shade and quick settings on / off, open assistant, open voice recorder, and shortcuts to Wi-Fi, Bluetooth, sound, display, battery, and accessibility settings. Silent ringer mode and Do Not Disturb need Do Not Disturb access in Setup.
+- Lock screen shortcuts for the Essential Key: separate Single press, Double press, and Long press actions while the phone is locked.
+- Essential Key setup: turns off only Essential Recorder by default and keeps Essential Space, Essential Apps, and Essential Intelligence on. A fallback can turn off all Nothing OS Essential apps if Nothing Essential screens still open.
+- Guided Essential Key setup: clear steps and progress, the result stays on the same page, and one notification that alerts only when you need to act. Already-paired setup runs quietly.
+- Send feedback by email from Settings, alongside the GitHub issue option.
+- Refined labels with consistent sentence case across the app, widgets, and Glyphs.
+
+### Fixes
+- None.
+
 ## [0.6] - 2026-12-27
 
 ### Newly Added

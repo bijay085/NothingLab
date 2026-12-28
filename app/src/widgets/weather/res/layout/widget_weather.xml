@@ -76,14 +76,14 @@
                     android:id="@+id/weather_unit"
                     style="@style/WeatherSecondaryText"
                     android:text="@string/widget_weather_mock_unit"
-                    android:textAllCaps="true"
+                    android:textAllCaps="false"
                     android:textSize="@dimen/weather_text_unit" />
 
                 <TextView
                     android:id="@+id/weather_unit_clean"
                     style="@style/WeatherSecondaryText.Clean"
                     android:text="@string/widget_weather_mock_unit"
-                    android:textAllCaps="true"
+                    android:textAllCaps="false"
                     android:textSize="@dimen/weather_text_unit"
                     android:visibility="gone" />
 
@@ -91,7 +91,7 @@
                     android:id="@+id/weather_unit_digital"
                     style="@style/WeatherSecondaryText.Digital"
                     android:text="@string/widget_weather_mock_unit"
-                    android:textAllCaps="true"
+                    android:textAllCaps="false"
                     android:textSize="@dimen/weather_text_unit"
                     android:visibility="gone" />
 
@@ -99,7 +99,7 @@
                     android:id="@+id/weather_unit_futuristic"
                     style="@style/WeatherSecondaryText.Futuristic"
                     android:text="@string/widget_weather_mock_unit"
-                    android:textAllCaps="true"
+                    android:textAllCaps="false"
                     android:textSize="@dimen/weather_text_unit"
                     android:visibility="gone" />
             </FrameLayout>

@@ -76,7 +76,7 @@ object MonthProgressRenderer {
         return RemoteViews(context.packageName, R.layout.widget_month_progress).apply {
             setTextViewText(
                 R.id.month_progress_label,
-                DateFormatSymbols().months[now.get(Calendar.MONTH)].uppercase(Locale.getDefault()),
+                DateFormatSymbols().months[now.get(Calendar.MONTH)],
             )
             setTextViewText(R.id.month_progress_percent, "$percent%")
             TapApp.pendingIntent(context, appWidgetId)?.let { setOnClickPendingIntent(R.id.widget_month_progress_root, it) }

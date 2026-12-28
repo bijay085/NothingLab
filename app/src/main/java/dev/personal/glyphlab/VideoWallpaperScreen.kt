@@ -184,7 +184,7 @@ fun VideoWallpaperScreen(
                             cacheRevision = wallpaperAssetRevision,
                         )
                     } else {
-                        Text("ON", style = AppTheme.typography.cardTitle, color = colors.primary)
+                        Text("On", style = AppTheme.typography.cardTitle, color = colors.primary)
                     }
                 }
         }
@@ -285,7 +285,7 @@ fun VideoWallpaperScreen(
                             .padding(dimensions.cardPadding),
                         verticalArrangement = Arrangement.spacedBy(dimensions.small),
                     ) {
-                        Text("ACCESS YOUR MEDIA", style = AppTheme.typography.chip, color = colors.primary)
+                        Text("Access your media", style = AppTheme.typography.chip, color = colors.primary)
                         Text(
                             "Allow image access to list ${if (isImageTab) "images" else "GIFs"} on this device.",
                             style = AppTheme.typography.subtitle,
@@ -439,7 +439,7 @@ private fun WallpaperFitSelector(
 ) {
     val colors = AppTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("WALLPAPER FIT", style = AppTheme.typography.chip, color = colors.textSecondary)
+        Text("Wallpaper fit", style = AppTheme.typography.chip, color = colors.textSecondary)
         CategoryChipRow(
             categories = WallpaperFitMode.entries.map { it.label },
             selected = selected.label,
@@ -657,7 +657,7 @@ private fun mediaTags(widthPx: Int, heightPx: Int, verdict: String): List<String
         }
         "${widthPx / a}:${heightPx / a}"
     } else {
-        "ratio unknown"
+        "Ratio unknown"
     }
     return listOf("${widthPx}x${heightPx}", ratio, verdict)
 }

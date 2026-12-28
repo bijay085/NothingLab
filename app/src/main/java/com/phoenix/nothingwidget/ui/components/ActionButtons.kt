@@ -90,6 +90,7 @@ fun SecondaryActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     accent: Boolean = true,
+    enabled: Boolean = true,
 ) {
     val colors = AppTheme.colors
     val dimensions = AppTheme.dimensions
@@ -105,6 +106,7 @@ fun SecondaryActionButton(
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             onClick()
         },
+        enabled = enabled,
         interactionSource = interactionSource,
         modifier = modifier
             .height(dimensions.buttonHeight)
@@ -115,6 +117,8 @@ fun SecondaryActionButton(
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = if (accent) colors.primary.copy(alpha = 0.04f) else Color.Transparent,
             contentColor = contentColor,
+            disabledContainerColor = Color.Transparent,
+            disabledContentColor = colors.textMuted,
         ),
     ) {
         Text(

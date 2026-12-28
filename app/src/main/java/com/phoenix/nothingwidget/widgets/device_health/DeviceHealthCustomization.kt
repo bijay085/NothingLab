@@ -63,14 +63,14 @@ object DeviceHealthCustomization : WidgetCustomization {
     override val elementSpecs = listOf(
         ElementSpec(
             elementId = DeviceHealthConfig.ELEMENT_BATTERY_PERCENT,
-            title = "Battery · Percentage",
+            title = "Battery · percentage",
             properties = setOf(ElementProperty.COLOR, ElementProperty.FONT),
             colorChoices = StylePresets.textColors,
             fontChoices = fonts,
         ),
         ElementSpec(
             elementId = DeviceHealthConfig.ELEMENT_BATTERY_CHARGING,
-            title = "Battery · Charging",
+            title = "Battery · charging",
             properties = setOf(ElementProperty.COLOR, ElementProperty.FONT),
             colorChoices = StylePresets.textColors + ColorChoice("Accent", COLOR_ACCENT),
             fontChoices = fonts,
@@ -91,7 +91,7 @@ object DeviceHealthCustomization : WidgetCustomization {
         ),
         ElementSpec(
             elementId = DeviceHealthConfig.ELEMENT_PERF_TEMP,
-            title = "Performance · Temperature",
+            title = "Performance · temperature",
             properties = setOf(ElementProperty.COLOR, ElementProperty.FONT),
             colorChoices = StylePresets.textColors + ColorChoice("Soft", COLOR_SECONDARY),
             fontChoices = fonts,

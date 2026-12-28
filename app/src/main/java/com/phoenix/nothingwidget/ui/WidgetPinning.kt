@@ -34,7 +34,7 @@ fun installedWidgetSnapshot(context: Context, catalog: List<WidgetItem>): Instal
 }
 
 /**
- * App-side "Add to Home Screen" using [AppWidgetManager.requestPinAppWidget].
+ * App-side "Add to home screen" using [AppWidgetManager.requestPinAppWidget].
  */
 fun requestAddWidgetToHome(
     context: Context,
@@ -58,7 +58,7 @@ fun requestAddWidgetToHome(
         requestUsageAccess?.invoke()
         Toast.makeText(
             context,
-            "Allow usage access first, then add Screen Time again.",
+            "Allow usage access first, then add Screen time again.",
             Toast.LENGTH_LONG,
         ).show()
         return

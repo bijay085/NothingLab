@@ -85,14 +85,14 @@ object QuickActionsCustomization : WidgetCustomization {
     )
 
     override val elementSpecs = listOf(
-        requiredSlotSpec(QuickActionsConfig.ELEMENT_SLOT1, "Choose Action 1"),
-        requiredSlotSpec(QuickActionsConfig.ELEMENT_SLOT2, "Choose Action 2"),
-        requiredSlotSpec(QuickActionsConfig.ELEMENT_SLOT3, "Choose Action 3"),
-        optionalSlotSpec(QuickActionsConfig.ELEMENT_SLOT4, "Choose Action 4"),
-        optionalSlotSpec(QuickActionsConfig.ELEMENT_SLOT5, "Choose Action 5"),
-        optionalSlotSpec(QuickActionsConfig.ELEMENT_SLOT6, "Choose Action 6"),
-        optionalSlotSpec(QuickActionsConfig.ELEMENT_SLOT7, "Choose Action 7"),
-        optionalSlotSpec(QuickActionsConfig.ELEMENT_SLOT8, "Choose Action 8"),
+        requiredSlotSpec(QuickActionsConfig.ELEMENT_SLOT1, "Choose action 1"),
+        requiredSlotSpec(QuickActionsConfig.ELEMENT_SLOT2, "Choose action 2"),
+        requiredSlotSpec(QuickActionsConfig.ELEMENT_SLOT3, "Choose action 3"),
+        optionalSlotSpec(QuickActionsConfig.ELEMENT_SLOT4, "Choose action 4"),
+        optionalSlotSpec(QuickActionsConfig.ELEMENT_SLOT5, "Choose action 5"),
+        optionalSlotSpec(QuickActionsConfig.ELEMENT_SLOT6, "Choose action 6"),
+        optionalSlotSpec(QuickActionsConfig.ELEMENT_SLOT7, "Choose action 7"),
+        optionalSlotSpec(QuickActionsConfig.ELEMENT_SLOT8, "Choose action 8"),
         // Info-only row (no properties): rendered as secondary note in customize UI.
         ElementSpec(
             elementId = QuickActionsConfig.INFO_NOTE_ID,

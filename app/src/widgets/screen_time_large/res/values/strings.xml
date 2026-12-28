@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widget_screen_time_large_name">Screen Time Large</string>
+    <string name="widget_screen_time_large_name">Screen time large</string>
     <string name="widget_screen_time_large_description">Screen time, top apps, and privacy access</string>
     <string name="widget_screen_time_large_today">Today</string>
-    <string name="widget_screen_time_large_top_apps">Top Apps</string>
+    <string name="widget_screen_time_large_top_apps">Top apps</string>
     <string name="widget_screen_time_large_grant_access">Grant access</string>
     <string name="widget_screen_time_large_mock_total">4h 14m</string>
     <string name="widget_screen_time_large_mock_app1">Instagram</string>

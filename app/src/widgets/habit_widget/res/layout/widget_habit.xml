@@ -7,8 +7,8 @@
     android:orientation="vertical"
     android:padding="16dp"
     android:background="@drawable/utility_widget_background">
-        <TextView android:id="@+id/habit_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="serif" android:includeFontPadding="false" android:text="HABIT" android:textColor="#A5A5A5" android:textSize="12sp"  />
+        <TextView android:id="@+id/habit_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="serif" android:includeFontPadding="false" android:text="Habit" android:textColor="#A5A5A5" android:textSize="12sp"  />
         <TextView android:id="@+id/habit_streak" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="serif" android:includeFontPadding="false" android:text="5" android:textColor="#FFFFFF" android:textSize="44sp" android:textStyle="bold" android:layout_marginTop="2dp" />
         <TextView android:id="@+id/habit_dots" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="serif" android:includeFontPadding="false" android:text="&#9679;" android:textColor="#333333" android:textSize="13sp" android:layout_marginTop="4dp" />
-        <TextView android:id="@+id/habit_caption" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="serif" android:includeFontPadding="false" android:text="DAY STREAK" android:textColor="#A5A5A5" android:textSize="11sp" android:layout_marginTop="6dp" />
+        <TextView android:id="@+id/habit_caption" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="serif" android:includeFontPadding="false" android:text="Day streak" android:textColor="#A5A5A5" android:textSize="11sp" android:layout_marginTop="6dp" />
 </LinearLayout>

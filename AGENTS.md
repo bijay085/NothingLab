@@ -20,6 +20,8 @@ Every feature or setting must serve a real user need and produce a real result.
 - Keep the UI simple. Prefer one useful, working control over multiple unnecessary ones.
 - If device testing is needed, perform it only when requested and report any unverified behavior.
 - Do not restore previously removed controls, including alert length and quiet hours for notification Glyphs.
+- Split screen is a removed Essential Key press action because it did not work reliably. Do not add it back to the press-action picker or suggest it as a press action.
+- This restriction does not apply to split screen used during pairing setup. Keep the existing manual split-screen pairing option visible without requiring automatic pairing to fail first. Disable it while pairing or applying changes is in progress and after setup succeeds.
 
 ## 3. Glyph content and contributions
 

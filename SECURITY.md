@@ -8,6 +8,7 @@ Only the latest release of Nothing Lab gets security fixes. Versions from before
 
 - Download Nothing Lab only from the official [Releases page](https://github.com/bijay085/NothingLab/releases).
 - Each release includes the APK and a matching `.sha256` file. Before installing, check that the APK's SHA-256 checksum matches the one in that file. If they do not match, do not install it.
+- Each release APK has a GitHub build provenance attestation from the repository's GitHub Actions workflow. Verify it with `gh attestation verify NothingLab-vX.Y.apk --repo bijay085/NothingLab`.
 - Do not install modified APKs or copies from other websites, and only import Glyph files from people you trust.
 
 To get the APK's checksum, run one of these in the folder where you saved it:

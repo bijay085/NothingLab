@@ -62,7 +62,7 @@ object RoundClockCustomization : WidgetCustomization {
 
     override val backgroundChoices = listOf(
         ColorChoice("Black", COLOR_BLACK),
-        ColorChoice("Dark Navy", COLOR_DARK_NAVY),
+        ColorChoice("Dark navy", COLOR_DARK_NAVY),
         ColorChoice("Transparent", 0x00000000),
     )
 

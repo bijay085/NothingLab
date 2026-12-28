@@ -67,7 +67,7 @@ object WeatherCustomization : WidgetCustomization {
     )
 
     override val backgroundChoices = listOf(
-        ColorChoice("Dark Navy", COLOR_DARK_NAVY),
+        ColorChoice("Dark navy", COLOR_DARK_NAVY),
         ColorChoice("Black", COLOR_BLACK),
         ColorChoice("Light", COLOR_LIGHT),
         ColorChoice("Transparent", StylePresets.TRANSPARENT),
@@ -106,7 +106,7 @@ object WeatherCustomization : WidgetCustomization {
         ),
         ElementSpec(
             elementId = ELEMENT_ICON,
-            title = "Weather Icon",
+            title = "Weather icon",
             properties = setOf(ElementProperty.ICON_STYLE, ElementProperty.COLOR),
             colorChoices = StylePresets.textColors + ColorChoice("Gray", StylePresets.GRAY),
             iconStyleChoices = listOf(

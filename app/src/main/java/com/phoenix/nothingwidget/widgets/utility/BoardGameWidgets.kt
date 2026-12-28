@@ -126,16 +126,16 @@ object Connect4Widget : SimpleWidget {
             setTextViewText(
                 R.id.c4_status,
                 when {
-                    won == 'X' -> "YOU WIN · TAP TO REPLAY"
-                    won == 'O' -> "PHONE WINS · TAP TO REPLAY"
-                    isFull(board) -> "DRAW · TAP TO REPLAY"
-                    else -> "YOUR TURN · TAP A COLUMN"
+                    won == 'X' -> "You win · tap to replay"
+                    won == 'O' -> "Phone wins · tap to replay"
+                    isFull(board) -> "Draw · tap to replay"
+                    else -> "Your turn · tap a column"
                 },
             )
             setTextColor(R.id.c4_status, if (won == 'X') BOARD_WIN else if (won == 'O') COLOR_ACCENT else BOARD_MUTED)
             setTextViewText(
                 R.id.c4_score,
-                "YOU ${prefs.getInt("c4_w_$appWidgetId", 0)} · PHONE ${prefs.getInt("c4_l_$appWidgetId", 0)} · DRAW ${prefs.getInt("c4_d_$appWidgetId", 0)}",
+                "You ${prefs.getInt("c4_w_$appWidgetId", 0)} · phone ${prefs.getInt("c4_l_$appWidgetId", 0)} · draw ${prefs.getInt("c4_d_$appWidgetId", 0)}",
             )
             for (i in CELLS.indices) {
                 setTextColor(
@@ -253,13 +253,13 @@ object MemoryWidget : SimpleWidget {
             setTextViewText(
                 R.id.mem_status,
                 when {
-                    done -> "DONE IN $moves MOVES · TAP TO REPLAY"
-                    states.count { it == '1' } == 2 -> "NO MATCH · TAP TO CONTINUE"
-                    else -> "FIND THE PAIRS"
+                    done -> "Done in $moves moves · tap to replay"
+                    states.count { it == '1' } == 2 -> "No match · tap to continue"
+                    else -> "Find the pairs"
                 },
             )
             setTextColor(R.id.mem_status, if (done) BOARD_WIN else BOARD_MUTED)
-            setTextViewText(R.id.mem_score, "MOVES $moves · BEST ${if (best == 0) "-" else best.toString()}")
+            setTextViewText(R.id.mem_score, "Moves $moves · best ${if (best == 0) "-" else best.toString()}")
             for (i in CARDS.indices) {
                 val up = layout != null && states[i] != '0'
                 setTextViewText(CARDS[i], if (up) SYMBOLS[layout!![i] - 'A'] else "?")

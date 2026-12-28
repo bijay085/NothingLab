@@ -10,10 +10,10 @@ enum class WidgetCategory(val label: String) {
     System("System"),
     Battery("Battery"),
     Calendar("Calendar"),
-    Character("Character Widgets"),
+    Character("Character widgets"),
 }
 
-/** Category navigation only: never Installed / Newly Introduced / Favorites. */
+/** Category navigation only: never Installed / Newly introduced / Favorites. */
 sealed class LibraryFilter {
     abstract val label: String
 
