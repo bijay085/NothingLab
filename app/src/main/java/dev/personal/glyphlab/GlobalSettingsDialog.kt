@@ -15,8 +15,9 @@ import android.net.Uri
 import android.provider.Settings
 import com.phoenix.nothingwidget.ui.rememberWeatherLocationPermissionRequester
 import com.phoenix.nothingwidget.ui.settings.FeedbackFilter
+import com.phoenix.nothingwidget.ui.components.FilledSecondaryActionButton
+import com.phoenix.nothingwidget.ui.components.PillChip
 import com.phoenix.nothingwidget.ui.components.PrimaryActionButton
-import com.phoenix.nothingwidget.ui.components.SecondaryActionButton
 import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
@@ -24,6 +25,7 @@ import kotlin.concurrent.thread
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Spacer
@@ -559,25 +561,48 @@ internal fun GlobalSettingsScreen(
  * Feedback box. There is no server, so Send opens a prefilled GitHub issue in the browser:
  * nothing here exposes an email address, and the text is checked first by [FeedbackFilter].
  */
+private enum class FeedbackKind(val label: String, val title: String, val githubLabel: String) {
+    GENERAL("General", "Nothing Lab general message", "general"),
+    ISSUE("Issue", "Nothing Lab issue", "issue"),
+    FEATURE_REQUEST("Feature request", "Nothing Lab feature request", "feature request"),
+    BUG("Bug", "Nothing Lab bug", "bug"),
+}
+
 @Composable
 private fun FeedbackGroup() {
     val colors = AppTheme.colors
     val context = LocalContext.current
     var text by remember { mutableStateOf("") }
+    var kind by remember { mutableStateOf(FeedbackKind.GENERAL) }
     var error by remember { mutableStateOf<String?>(null) }
     var feedbackHeight by remember { mutableFloatStateOf(132f) }
     val density = androidx.compose.ui.platform.LocalDensity.current.density
     val validation = FeedbackFilter.validate(text)
-    val contentCount = FeedbackFilter.contentCount(text)
     val feedbackNeedsScroll = text.length > 120 || text.count { it == '\n' } >= 3
     val canSend = validation == null
     SettingsGroup("Feedback") {
         Text(
-            "Tell me what to fix or add. Send on GitHub opens a public issue in your browser and needs a GitHub account. Send email opens your email app with the message ready to send. Don't include personal info.",
+            "Choose General, Issue, Feature request, or Bug. Send on GitHub opens a public issue in your browser and needs a GitHub account. Send email opens your email app with the message ready to send. Don't include personal info.",
             style = AppTheme.typography.category,
             color = colors.textSecondary,
             modifier = Modifier.padding(top = 10.dp, bottom = 8.dp),
         )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            FeedbackKind.entries.forEach { option ->
+                PillChip(
+                    label = option.label,
+                    selected = kind == option,
+                    onClick = { kind = option },
+                    role = Role.RadioButton,
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -597,7 +622,7 @@ private fun FeedbackGroup() {
             isError = text.isNotBlank() && (error != null || validation != null),
             supportingText = {
                 Text(
-                    text = error ?: validation ?: "Minimum met • $contentCount/${FeedbackFilter.MAX_LENGTH} letters/numbers",
+                    text = error ?: validation ?: "${text.length}/${FeedbackFilter.MAX_LENGTH} characters",
                     color = if (error != null || (text.isNotBlank() && validation != null)) colors.accent else colors.textMuted,
                     maxLines = 1,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
@@ -665,8 +690,18 @@ private fun FeedbackGroup() {
                 onClick = {
                     error = validation
                     if (validation == null) {
-                        val url = "https://github.com/bijay085/NothingLab/issues/new?labels=feedback&title=" +
-                            Uri.encode("Feedback") + "&body=" + Uri.encode(text.trim())
+                        val url = Uri.Builder()
+                            .scheme("https")
+                            .authority("github.com")
+                            .appendPath("bijay085")
+                            .appendPath("NothingLab")
+                            .appendPath("issues")
+                            .appendPath("new")
+                            .appendQueryParameter("title", kind.title)
+                            .appendQueryParameter("body", text.trim())
+                            .appendQueryParameter("labels", kind.githubLabel)
+                            .build()
+                            .toString()
                         try {
                             context.startActivity(
                                 Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
@@ -678,17 +713,21 @@ private fun FeedbackGroup() {
                 },
                 modifier = Modifier.weight(1f),
             )
-            SecondaryActionButton(
+            FilledSecondaryActionButton(
                 text = "Send email",
+                enabled = canSend,
                 onClick = {
                     error = validation
                     if (validation == null) {
-                        val intent = Intent(
-                            Intent.ACTION_SENDTO,
-                            Uri.fromParts("mailto", FEEDBACK_EMAIL, null),
-                        ).apply {
-                            putExtra(Intent.EXTRA_SUBJECT, "Nothing Lab feedback")
-                            putExtra(Intent.EXTRA_TEXT, text.trim())
+                        val subject = kind.title
+                        val body = text.trim()
+                        val mailto = Uri.parse(
+                            "mailto:$FEEDBACK_EMAIL?subject=${Uri.encode(subject)}&body=${Uri.encode(body)}",
+                        )
+                        val intent = Intent(Intent.ACTION_SENDTO, mailto).apply {
+                            putExtra(Intent.EXTRA_EMAIL, arrayOf(FEEDBACK_EMAIL))
+                            putExtra(Intent.EXTRA_SUBJECT, subject)
+                            putExtra(Intent.EXTRA_TEXT, body)
                             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         }
                         try {
@@ -704,7 +743,7 @@ private fun FeedbackGroup() {
     }
 }
 
-private const val FEEDBACK_EMAIL = "bijaykorala003@gmail.com"
+private const val FEEDBACK_EMAIL = "bijaykoirala003@gmail.com"
 
 private data class ReleaseGroup(
     val title: String,

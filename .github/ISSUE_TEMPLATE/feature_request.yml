@@ -1,6 +1,6 @@
 name: Feature request
 description: Suggest a new animation, widget, trigger or improvement
-labels: ["enhancement"]
+labels: ["feature request"]
 body:
   - type: textarea
     id: problem

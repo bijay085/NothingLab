@@ -404,7 +404,7 @@ Current confirmed requirement: only Essential Recorder needs to stay disabled fo
 - Allow exact alarms so Focus Session ends on time.
 - Check for updates, view release notes and release history, and install new versions.
 - Save settings to a file and restore them later. This includes Glyph, wallpaper, and Essential Key settings. Widget settings, wallpaper media, and the Wireless debugging pairing are not included.
-- Send feedback from Settings. **Send on GitHub** opens a public GitHub issue in your browser. **Send email** opens your email app with the message ready to send. Don't include personal information.
+- Send feedback from Settings. Choose **General**, **Issue**, **Feature request**, or **Bug**, then use **Send on GitHub** to open a public issue with the matching label, or **Send email** to open your email app with the message ready to send. Don't include personal information.
 
 <p align="center">
   <img src="docs/screenshots/settings.png" alt="Nothing Lab settings" width="320">

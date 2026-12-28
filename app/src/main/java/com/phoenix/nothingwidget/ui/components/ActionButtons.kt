@@ -130,3 +130,50 @@ fun SecondaryActionButton(
         )
     }
 }
+
+/** Filled secondary action button, using the accent color to sit beside a primary action. */
+@Composable
+fun FilledSecondaryActionButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val colors = AppTheme.colors
+    val dimensions = AppTheme.dimensions
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val haptic = LocalHapticFeedback.current
+
+    Button(
+        onClick = {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onClick()
+        },
+        enabled = enabled,
+        interactionSource = interactionSource,
+        modifier = modifier
+            .height(dimensions.buttonHeight)
+            .pressScale(pressed),
+        shape = RoundedCornerShape(dimensions.controlRadius),
+        contentPadding = PaddingValues(horizontal = 14.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = Color(0xFF0E7A45),
+            contentColor = Color.White,
+            disabledContainerColor = colors.surfaceVariant,
+            disabledContentColor = colors.textMuted,
+        ),
+        elevation = ButtonDefaults.buttonElevation(
+            defaultElevation = 0.dp,
+            pressedElevation = 0.dp,
+            disabledElevation = 0.dp,
+        ),
+    ) {
+        Text(
+            text = text,
+            style = AppTheme.typography.button,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
