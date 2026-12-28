@@ -83,4 +83,4 @@ Send proposals through an [issue](https://github.com/bijay085/NothingLab/issues/
 
 ## License
 
-By contributing, you agree that your contribution is shared under the project's [MIT License](LICENSE). If you submit work made by someone else, you must have their written permission to share it under these terms, and you must include their credit.
+By contributing, you agree that your contribution is shared under the project's [Nothing Lab License 1.0](LICENSE). If you submit work made by someone else, you must have their written permission to share it under these terms, and you must include their credit.

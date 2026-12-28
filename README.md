@@ -1,13 +1,13 @@
 # Nothing Lab
 
-**Customize your Nothing phone with home screen widgets, live wallpapers, Glyph Matrix animations, and Essential Key remapping.**
+**Customize your Nothing or CMF phone with home screen widgets, live wallpapers, Glyph Matrix animations, and Essential Key remapping.**
 
 [![Latest release](https://img.shields.io/github/v/release/bijay085/NothingLab)](https://github.com/bijay085/NothingLab/releases/latest)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
+[![License: Source-available](https://img.shields.io/badge/license-source--available-lightgrey)](./LICENSE)
 ![Android 14+](https://img.shields.io/badge/Android-14%2B-3DDC84)
 ![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF)
 
-Free and open source. No ads, no account, no tracking.
+Free to download and use. Source-available on GitHub under the Nothing Lab License. No ads, no account, no tracking. Runs on Nothing and CMF phones with Android 14 or newer, not only Phone (4a) Pro, Phone (3), or Phone (3a).
 
 **[Download the latest APK](https://github.com/bijay085/NothingLab/releases/latest)** · [Report a bug or request a feature](https://github.com/bijay085/NothingLab/issues/new/choose)
 
@@ -20,7 +20,7 @@ Free and open source. No ads, no account, no tracking.
   &nbsp;
   <img src="docs/screenshots/settings.png" alt="Settings" width="195">
 </p>
-<p align="center"><sub>Nothing Lab on Phone (4a) Pro: widgets, Glyph library, Essential Key, and settings</sub></p>
+<p align="center"><sub>Nothing Lab on Phone (4a) Pro: widgets, Glyph library, Essential Key, and settings. Widgets and live wallpapers also work on other Nothing and CMF phones.</sub></p>
 
 ## Contents
 
@@ -32,7 +32,7 @@ Free and open source. No ads, no account, no tracking.
 - **Live wallpapers** from your own photos, videos and GIFs, for the home and lock screen, with Smart crop and battery-saving playback.
 - **Over 110 Glyph Matrix animations** for Phone (3) and Phone (4a) Pro, plus a live Glyph clock, notification Glyphs for 34 built-in apps plus any app you add, a Quick Settings tile, a charging Glyph and Always-on Glyph.
 - **Your own Glyph animations**, imported as JSON files.
-- **Essential Key remapping** for supported Nothing phones: assign single, double, and long press actions, and turn Nothing OS Essential apps off or back on from the phone with guided Wireless debugging setup.
+- **Essential Key remapping** for Nothing and CMF phones with the Essential Key and Nothing OS Essential apps: assign single, double, and long press actions, and turn Nothing OS Essential apps off or back on from the phone with guided Wireless debugging setup.
 - **Backup and restore** for your Glyph, wallpaper, and Essential Key settings.
 - **Four appearances:** System, Dark, Light, and OLED Black.
 - **In-app updates** with release notes.
@@ -61,41 +61,43 @@ Official release APKs use reproducible CI builds: every release `.apk` is compil
 
 ## Compatibility
 
-Requires Android 14 or newer.
+Requires Android 14 or newer. Nothing Lab is not only for Phone (4a) Pro, Phone (3), or Phone (3a). It runs on Nothing and CMF phones; which features work depends on the phone.
 
 | Device | Widgets & wallpapers | Glyph Matrix | Testing status |
 |---|---|---|---|
-| Nothing Phone (4a) Pro | Supported | 13×13 (137 LEDs) | Tested |
-| Nothing Phone (3a) Lite | Supported | Not supported by Nothing Lab | Community report: app works well |
+| Nothing Phone (4a) Pro | Supported | 13×13 (137 LEDs) | Tested in-house |
 | Nothing Phone (3) | Supported | 25×25 (489 LEDs) | Not yet tested on a real device |
-| Other Nothing phones | Supported | Not supported by Nothing Lab | Not yet tested on a real device |
+| Nothing Phone (3a) Lite | Supported | No Glyph Matrix | Community report: app works well |
+| Other Nothing and CMF phones | Supported | No Glyph Matrix | Untested; testing and reports welcome |
 
-Widgets and live wallpapers should work on every Nothing phone running Android 14 or newer, including:
+**Widgets and live wallpapers** are built for every Nothing and CMF phone running Android 14 or newer, including:
 
 - Nothing Phone (1), Phone (2), Phone (2a) and Phone (2a) Plus
-- Nothing Phone (3a), Phone (3a) Pro and Phone (3a) Lite
-- Nothing Phone (4a) and Phone (4b)
+- Nothing Phone (3), Phone (3a), Phone (3a) Pro and Phone (3a) Lite
+- Nothing Phone (4a), Phone (4a) Pro and Phone (4b)
 - CMF Phone 1 and CMF Phone 2 Pro
 
-Nothing Lab's Glyph features support only the Glyph Matrix on Phone (3) and Phone (4a) Pro.
+Many of these models are not yet tested. You can still install Nothing Lab, test what works on your phone, and report bugs or request features.
+
+**Glyph Matrix** features are available only on Phone (3) and Phone (4a) Pro, because only those phones have a Glyph Matrix. Other phones can use the rest of Nothing Lab.
 
 #### Essential Key compatibility
 
-Nothing Lab's Essential Key tools require a phone with the Essential Key and Nothing OS Essential apps. The **Nothing OS Essential Key** row appears only when those apps are found. The Essential Key remapper and setup have been tested in-house on Phone (4a) Pro. A Phone (3a) Lite user reports the app works well, but full Essential Key gesture testing on that model is not documented. Other models are not yet verified:
+Nothing Lab's Essential Key tools require a phone with the Essential Key and Nothing OS Essential apps. The **Nothing OS Essential Key** row appears only when those apps are found. Phone (4a) Pro is the only model tested in-house so far. Phone (3a) Lite has a community report that the app works well, but full Essential Key gesture testing on that model is not documented. Other models are untested, not unsupported: if your phone has the Essential Key and the required apps, you can try the remapper and report what happens.
 
 | Device | Essential Key remapper |
 |---|---|
-| Nothing Phone (4a) Pro | Tested |
+| Nothing Phone (4a) Pro | Tested in-house |
 | Nothing Phone (3a) Lite | Community report: app works well |
 | Nothing Phone (3) | Not yet tested |
 | Nothing Phone (3a) / (3a) Pro | Not yet tested |
 | Nothing Phone (4a) | Not yet tested |
 | CMF Phone 2 Pro | Not yet tested |
-| Other Nothing or CMF phones | Not verified. Requires the phone's Essential Key and Nothing OS Essential apps |
+| Other Nothing or CMF phones | Not yet tested. Requires the phone's Essential Key and Nothing OS Essential apps |
 
 The app automatically detects your phone and loads animations for its matrix. You can override the model in **Settings**.
 
-Phone (4a) Pro is the only device tested in-house so far, including the Essential Key remapper. Phone (3a) Lite has a community report of the app working well. Have another Nothing phone? [Share your results](CONTRIBUTING.md#device-testing).
+Have another Nothing or CMF phone? Install Nothing Lab, test what works, and [report bugs or request features](https://github.com/bijay085/NothingLab/issues/new/choose). You can also [share your testing results](CONTRIBUTING.md#device-testing).
 
 ## Features
 
@@ -156,7 +158,7 @@ Available on Phone (3) and Phone (4a) Pro.
 | Charging Glyph | Show a battery that fills row by row during charging and stops at your chosen level. |
 | Custom animations | Import your own JSON animations into the library. |
 
-If Settings detects a phone that is not a Phone (3) or Phone (4a) Pro, it shows a note not to use the Glyph features. Choosing a model by hand in Settings hides that note.
+If Settings detects a phone that is not a Phone (3) or Phone (4a) Pro, it shows a note not to use the Glyph features. Choosing a model by hand in Settings hides that note. Other Nothing and CMF phones can still use widgets and live wallpapers, plus Essential Key tools where supported.
 
 <p align="center">
   <img src="docs/screenshots/glyph-library.png" alt="Glyph library" width="320">
@@ -248,7 +250,7 @@ Row 13:  5 LEDs          ● ● ● ● ●
 
 ### Essential Key
 
-Available on Nothing phones with the Essential Key and Nothing OS Essential apps. Tested in-house on Phone (4a) Pro. Phone (3a) Lite has a community report of the app working well; full Essential Key gesture testing on that model is not documented. See [Essential Key compatibility](#essential-key-compatibility).
+Available on Nothing and CMF phones with the Essential Key and Nothing OS Essential apps. Phone (4a) Pro is tested in-house; Phone (3a) Lite has a community report that the app works well. Other models are untested but can try it and report results. Full Essential Key gesture testing on models other than Phone (4a) Pro is not documented. See [Essential Key compatibility](#essential-key-compatibility).
 
 Nothing Lab can replace the Essential Key actions with your own choices. It needs **Accessibility access** to recognize the key.
 
@@ -428,8 +430,8 @@ Optional Shizuku setup uses Shizuku's own approval prompt. Nearby devices on And
 
 ## FAQ
 
-**Will it work on my Nothing phone?**
-Widgets and live wallpapers work on any Nothing phone with Android 14 or newer. Glyph features work only on Phone (3) and Phone (4a) Pro. Essential Key tools require the phone's Essential Key and Nothing OS Essential apps. Phone (4a) Pro is the only model tested in-house for Essential Key. A Phone (3a) Lite user reports the app works well; full Essential Key gesture testing on that model is not documented. Other Essential Key models are not yet tested. See [Compatibility](#compatibility).
+**Is Nothing Lab only for Phone (4a) Pro and Phone (3a)?**
+No. Nothing Lab runs on Nothing and CMF phones with Android 14 or newer, not only Phone (4a) Pro, Phone (3), or the Phone (3a) series. Widgets and live wallpapers are built for every supported model. Glyph Matrix features are only on Phone (3) and Phone (4a) Pro, because only those phones have a Glyph Matrix. Essential Key tools require the phone's Essential Key and Nothing OS Essential apps: Phone (4a) Pro is tested in-house, Phone (3a) Lite has a community report that the app works well, and other models are untested. You can install Nothing Lab on another model, test what works, and [report bugs or request features](https://github.com/bijay085/NothingLab/issues/new/choose) or use **Settings > Feedback** in the app. See [Compatibility](#compatibility).
 
 **Why does Nothing OS still open its own screen when I press the Essential Key?**
 Essential Recorder is still handling the key. Open **Settings**, tap **Press actions** under **Essential Key**, then tap **Nothing OS Essential Key** and turn off Essential Recorder with the guided setup. Make sure **Accessibility access** is on and choose your actions under **Press actions**. If Nothing Essential screens still open with Essential Recorder off, tap **Nothing Essential screens still open?** and **Turn off all** to disable all Essential apps.
@@ -454,7 +456,7 @@ Export your Glyph, wallpaper, and Essential Key settings in **Settings** and res
 
 ## Contributing
 
-Bug reports, device testing, widget ideas, Glyph animations and code are all welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to help and how contributors are credited. To report a security problem privately, see [SECURITY.md](SECURITY.md).
+Bug reports, device testing, compatibility questions, feature requests, widget ideas, Glyph animations and code are all welcome. Using a phone other than Phone (4a) Pro? Try Nothing Lab, test what works, and [share your results](CONTRIBUTING.md#device-testing). [CONTRIBUTING.md](CONTRIBUTING.md) explains how to help and how contributors are credited. To report a security problem privately, see [SECURITY.md](SECURITY.md).
 
 ## Build from source
 
@@ -521,7 +523,7 @@ The generator fills missing registered files for each supported phone and preser
 
 ## License
 
-Nothing Lab is free and open source under the [MIT License](LICENSE), which also explains how you can reuse its code and Glyphs.
+Nothing Lab is source-available under the [Nothing Lab License 1.0](LICENSE). You may use the official APK and fork the repository with attribution. Copying the code or assets elsewhere, integrating them into another project, or using them with AI tools requires prior written permission. See [LICENSE](LICENSE) for the full terms.
 
 Nothing Lab is not affiliated with Nothing Technology Limited. "Nothing Phone" and "Nothing OS" are trademarks of their respective owner.
 
