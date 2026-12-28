@@ -44,7 +44,7 @@ Share your animation in an issue, or open a pull request if you want to add it y
 
 Tell us the name or username you want credited, plus any website, social profile or project links.
 
-Accepted contributions are credited on GitHub. An in-app **Credits** section will be added later, once more people contribute Glyphs or help fix major bugs. Credits are kept in one place instead of on every Glyph animation, to keep the app clean. Original authorship details in a file must stay in place.
+Accepted contributions are credited on GitHub and, where needed, in the README. A larger contribution will also be credited in the app once the in-app **Credits** section is available. Credits are kept in one place instead of on every Glyph animation, to keep the app clean. Original authorship details in a file must stay in place.
 
 ## Glyph website integrations
 
@@ -58,7 +58,7 @@ An integration needs:
 - Simple browsing and importing, with no complicated setup for users.
 - Nothing Lab listed on the partner website as an app that supports its Glyphs.
 
-Integration partners are credited on GitHub now, and in the in-app **Credits** section once it is added. Integrations that cannot meet these requirements will not be accepted.
+Integration partners are credited on GitHub and in the README now, and in the in-app **Credits** section once it is added. Integrations that cannot meet these requirements will not be accepted.
 
 Send proposals through an [issue](https://github.com/bijay085/NothingLab/issues/new/choose) or by email at [bijaykoirala003@gmail.com](mailto:bijaykoirala003@gmail.com).
 
